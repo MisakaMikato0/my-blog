@@ -163,6 +163,9 @@ export const en: Translation = {
 	[Key.bangumiEmpty]: "No Data",
 	[Key.bangumiEmptyReason]:
 		"Possible reasons: username does not exist, network connection issue, or API limit",
+	[Key.bangumiUserIdMissing]: "Bangumi user ID not configured",
+	[Key.bangumiUserIdMissingReason]:
+		"Please set your Bangumi user ID in src/config/siteConfig.ts",
 	[Key.bangumiUsername]: "Username",
 	[Key.bangumiApi]: "API",
 	[Key.bangumiConfigTip]:

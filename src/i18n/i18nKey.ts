@@ -206,6 +206,8 @@ enum I18nKey {
 	bangumiNoDataDescription = "bangumiNoDataDescription",
 	bangumiEmpty = "bangumiEmpty",
 	bangumiEmptyReason = "bangumiEmptyReason",
+	bangumiUserIdMissing = "bangumiUserIdMissing",
+	bangumiUserIdMissingReason = "bangumiUserIdMissingReason",
 	bangumiUsername = "bangumiUsername",
 	bangumiApi = "bangumiApi",
 	bangumiConfigTip = "bangumiConfigTip",

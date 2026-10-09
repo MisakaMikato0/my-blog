@@ -12,10 +12,15 @@ interface Props {
 const { sectionId, subjectType } = Astro.props;
 const userId = siteConfig.bangumi?.userId || "";
 
-const cfg = {
-	userId,
-	subjectType,
+/**
+ * 交给客户端控制器的运行时配置。
+ *
+ * 客户端拿不到 `i18n()`（那要读 siteConfig），文案在这里随 HTML 下发。
+ */
+const refreshConfig = {
 	sectionId,
+	subjectType,
+	userId,
 	texts: {
 		refresh: i18n(I18nKey.bangumiRefresh),
 		refreshing: i18n(I18nKey.bangumiRefreshing),
@@ -26,157 +31,214 @@ const cfg = {
 };
 ---
 
-<button
-	type="button"
-	class="btn-card flex items-center rounded-(--radius-large) px-3 h-8 text-xs gap-1.5 shrink-0"
-	data-bangumi-refresh
-	data-section={sectionId}
-	title={cfg.texts.refresh}
->
-	<span class="bangumi-refresh-icon" aria-hidden="true">
-		<Icon name="material-symbols:refresh" is:inline class="text-[1.1rem]" />
-	</span>
-	<span data-bangumi-refresh-label>{cfg.texts.refresh}</span>
-</button>
+<div data-bangumi-refresh-root data-section={sectionId} class="shrink-0">
+	<button
+		type="button"
+		class="btn-card flex items-center rounded-(--radius-large) px-3 h-8 text-xs gap-1.5"
+		data-bangumi-refresh
+		data-section={sectionId}
+		title={refreshConfig.texts.refresh}
+	>
+		<span class="bangumi-refresh-icon" aria-hidden="true">
+			<Icon name="material-symbols:refresh" is:inline class="text-[1.1rem]" />
+		</span>
+		<span data-bangumi-refresh-label>{refreshConfig.texts.refresh}</span>
+	</button>
+	<script
+		type="application/json"
+		data-bangumi-refresh-config
+		is:inline
+		set:html={JSON.stringify(refreshConfig)}
+	/>
+</div>
 
-<script is:inline define:vars={{ cfg }}>
-	(function () {
-		var sectionId = cfg.sectionId;
-		var API =
-			"https://api.bgm.tv/v0/users/" +
-			encodeURIComponent(cfg.userId) +
-			"/collections";
+<script>
+	import { formatDateI18nWithTime } from "@/utils/date-utils";
+	import { fetchBangumiCollectionsFromApi } from "@/utils/bangumi-fetch";
+	import { definePageIsland } from "@/utils/swup-lifecycle";
 
-		function fetchJson(url, attempt) {
-			attempt = attempt || 0;
-			var controller = new AbortController();
-			var timer = setTimeout(function () {
-				controller.abort();
-			}, 15000);
-			return fetch(url, {
-				headers: {
-					"User-Agent": "YuuOuRou Blog",
-					Accept: "application/json",
-				},
-				signal: controller.signal,
-			})
-				.then(function (res) {
-					clearTimeout(timer);
-					if (res.ok) return res.json();
-					if (attempt < 3) {
-						return new Promise(function (resolve) {
-							setTimeout(resolve, 1000 * (attempt + 1));
-						}).then(function () {
-							return fetchJson(url, attempt + 1);
-						});
-					}
-					throw new Error("HTTP " + res.status);
-				})
-				.catch(function (err) {
-					clearTimeout(timer);
-					if (attempt < 3) {
-						return new Promise(function (resolve) {
-							setTimeout(resolve, 1000 * (attempt + 1));
-						}).then(function () {
-							return fetchJson(url, attempt + 1);
-						});
-					}
-					throw err;
-				});
+	interface RefreshConfig {
+		readonly sectionId: string;
+		readonly subjectType: number;
+		readonly userId: string;
+		readonly texts: {
+			readonly refresh: string;
+			readonly refreshing: string;
+			readonly success: string;
+			readonly failed: string;
+			readonly lastUpdated: string;
+		};
+	}
+
+	type ButtonState = "idle" | "loading" | "success" | "failed";
+
+	const ROOT_SELECTOR = "[data-bangumi-refresh-root]";
+	const CONFIG_SELECTOR = "[data-bangumi-refresh-config]";
+	const TIMESTAMP_SELECTOR = "[data-bangumi-updated-at]";
+
+	/** 成功态停留时长 */
+	const SUCCESS_RESET_MS = 2000;
+	/** 失败态停留时长（略长，给用户看清错误的机会） */
+	const FAILED_RESET_MS = 2500;
+
+	function readConfig(node: Element): RefreshConfig | null {
+		const raw = node.textContent ?? "";
+		if (!raw.trim()) {
+			return null;
 		}
-
-		function fetchAll() {
-			var limit = 50;
-			var offset = 0;
-			var all = [];
-			function next() {
-				var url =
-					API +
-					"?subject_type=" +
-					cfg.subjectType +
-					"&limit=" +
-					limit +
-					"&offset=" +
-					offset;
-				return fetchJson(url).then(function (data) {
-					var batch = (data && data.data) || [];
-					all = all.concat(batch);
-					offset += limit;
-					if (batch.length < limit) return all;
-					return next();
-				});
-			}
-			return next();
+		try {
+			return JSON.parse(raw) as RefreshConfig;
+		} catch (error) {
+			console.error("[bangumi-refresh] 配置解析失败:", error);
+			return null;
 		}
+	}
 
-		function updateTimestamp() {
-			var el = document.querySelector("[data-bangumi-updated-at]");
-			if (!el) return;
-			var now = new Date();
-			el.textContent =
-				cfg.texts.lastUpdated +
-				" " +
-				now.toLocaleString("zh-CN", { hour12: false });
-		}
+	class BangumiRefreshController {
+		private readonly abortController = new AbortController();
+		private readonly button: HTMLButtonElement;
+		private readonly config: RefreshConfig;
+		private readonly label: HTMLElement | null;
+		private readonly icon: HTMLElement | null;
 
-		function setButtonState(state) {
-			var btn = document.querySelector(
-				'[data-bangumi-refresh][data-section="' + sectionId + '"]',
+		private resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+		constructor(
+			root: HTMLElement,
+			button: HTMLButtonElement,
+			config: RefreshConfig,
+		) {
+			this.button = button;
+			this.config = config;
+			this.label = root.querySelector<HTMLElement>(
+				"[data-bangumi-refresh-label]",
 			);
-			if (!btn) return;
-			var label = btn.querySelector("[data-bangumi-refresh-label]");
-			var icon = btn.querySelector(".bangumi-refresh-icon");
-			var isBusy = state === "loading";
-			btn.disabled = isBusy;
-			if (icon) icon.classList.toggle("animate-spin", isBusy);
-			if (!label) return;
-			label.textContent =
-				state === "loading"
-					? cfg.texts.refreshing
-					: state === "success"
-						? cfg.texts.success
-						: state === "failed"
-							? cfg.texts.failed
-							: cfg.texts.refresh;
-			if (state === "success" || state === "failed") {
-				clearTimeout(btn._bangumiResetTimer);
-				btn._bangumiResetTimer = setTimeout(function () {
-					setButtonState("idle");
-				}, state === "success" ? 2000 : 2500);
-			}
+			this.icon = root.querySelector<HTMLElement>(".bangumi-refresh-icon");
 		}
 
-		function init() {
-			var btn = document.querySelector(
-				'[data-bangumi-refresh][data-section="' + sectionId + '"]',
-			);
-			if (!btn) return;
-			if (btn.dataset.bound === "true") return;
-			btn.dataset.bound = "true";
-			btn.addEventListener("click", function () {
-				if (btn.disabled) return;
-				setButtonState("loading");
-				fetchAll()
-					.then(function (items) {
-						document.dispatchEvent(
-							new CustomEvent("bangumi:refreshed", {
-								detail: { sectionId: sectionId, items: items },
-							}),
-						);
-						updateTimestamp();
-						setButtonState("success");
-					})
-					.catch(function () {
-						setButtonState("failed");
-					});
+		public init(): boolean {
+			this.button.addEventListener("click", this.handleClick, {
+				signal: this.abortController.signal,
 			});
+			return true;
 		}
 
-		if (document.readyState === "loading") {
-			document.addEventListener("DOMContentLoaded", init);
-		} else {
-			init();
+		public destroy(): void {
+			this.abortController.abort();
+			if (this.resetTimer !== null) {
+				clearTimeout(this.resetTimer);
+				this.resetTimer = null;
+			}
 		}
-		document.addEventListener("astro:page-load", init);
-	})();
+
+		private readonly handleClick = (): void => {
+			if (this.button.disabled) {
+				return;
+			}
+			this.setState("loading");
+
+			// 客户端读不到 BANGUMI_TOKEN（无 PUBLIC_ 前缀），这里只请求公开收藏；
+			// 私有条目仍由构建期带令牌抓取的那一份负责。
+			void fetchBangumiCollectionsFromApi({
+				userId: this.config.userId,
+				subjectType: this.config.subjectType,
+				signal: this.abortController.signal,
+			})
+				.then((items) => {
+					if (this.abortController.signal.aborted) {
+						return;
+					}
+					document.dispatchEvent(
+						new CustomEvent("bangumi:refreshed", {
+							detail: { sectionId: this.config.sectionId, items },
+						}),
+					);
+					this.updateTimestamp();
+					this.setState("success");
+				})
+				.catch((error) => {
+					if (this.abortController.signal.aborted) {
+						return;
+					}
+					console.error("[bangumi-refresh] 刷新失败:", error);
+					this.setState("failed");
+				});
+		};
+
+		/**
+		 * 改写时间戳。
+		 *
+		 * 复用 `formatDateI18nWithTime`，与构建期 `bangumi.astro` 写下的那串格式完全一致
+		 * —— 之前这里硬编码 `toLocaleString("zh-CN")`，刷新一次格式就变了。
+		 */
+		private updateTimestamp(): void {
+			const element = document.querySelector(TIMESTAMP_SELECTOR);
+			if (!element) {
+				return;
+			}
+			element.textContent = `${this.config.texts.lastUpdated} ${formatDateI18nWithTime(new Date())}`;
+		}
+
+		private setState(state: ButtonState): void {
+			const isBusy = state === "loading";
+			this.button.disabled = isBusy;
+			this.icon?.classList.toggle("animate-spin", isBusy);
+
+			if (this.label) {
+				this.label.textContent =
+					state === "loading"
+						? this.config.texts.refreshing
+						: state === "success"
+							? this.config.texts.success
+							: state === "failed"
+								? this.config.texts.failed
+								: this.config.texts.refresh;
+			}
+
+			if (this.resetTimer !== null) {
+				clearTimeout(this.resetTimer);
+				this.resetTimer = null;
+			}
+			if (state === "success" || state === "failed") {
+				this.resetTimer = setTimeout(
+					() => this.setState("idle"),
+					state === "success" ? SUCCESS_RESET_MS : FAILED_RESET_MS,
+				);
+			}
+		}
+	}
+
+	let controllers: BangumiRefreshController[] = [];
+
+	function teardown(): void {
+		for (const controller of controllers) {
+			controller.destroy();
+		}
+		controllers = [];
+	}
+
+	function mount(): void {
+		teardown();
+
+		for (const root of document.querySelectorAll<HTMLElement>(ROOT_SELECTOR)) {
+			const button = root.querySelector<HTMLButtonElement>("[data-bangumi-refresh]");
+			const config = readConfig(
+				root.querySelector(CONFIG_SELECTOR) ?? root,
+			);
+			if (!button || !config) {
+				continue;
+			}
+
+			const controller = new BangumiRefreshController(root, button, config);
+			if (controller.init()) {
+				controllers.push(controller);
+			}
+		}
+	}
+
+	definePageIsland({
+		name: "bangumi-refresh",
+		mount,
+		unmount: teardown,
+	});
 </script>

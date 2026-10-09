@@ -161,6 +161,9 @@ export const zh_CN: Translation = {
 	[Key.bangumiNoDataDescription]: "该分类下还没有任何条目",
 	[Key.bangumiEmpty]: "暂无数据",
 	[Key.bangumiEmptyReason]: "可能的原因：用户名不存在、网络连接问题或API限制",
+	[Key.bangumiUserIdMissing]: "未配置 Bangumi 用户ID",
+	[Key.bangumiUserIdMissingReason]:
+		"请在 src/config/siteConfig.ts 中配置你的 Bangumi 用户ID",
 	[Key.bangumiUsername]: "用户名",
 	[Key.bangumiApi]: "API",
 	[Key.bangumiConfigTip]: "提示：请在页面配置中设置正确的Bangumi用户名",

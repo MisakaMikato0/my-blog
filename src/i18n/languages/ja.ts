@@ -162,6 +162,9 @@ export const ja: Translation = {
 	[Key.bangumiEmpty]: "データなし",
 	[Key.bangumiEmptyReason]:
 		"考えられる理由：ユーザー名が存在しない、ネットワーク接続の問題、またはAPI制限",
+	[Key.bangumiUserIdMissing]: "Bangumi ユーザーIDが未設定です",
+	[Key.bangumiUserIdMissingReason]:
+		"src/config/siteConfig.ts で Bangumi ユーザーIDを設定してください",
 	[Key.bangumiUsername]: "ユーザー名",
 	[Key.bangumiApi]: "API",
 	[Key.bangumiConfigTip]:

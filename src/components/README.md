@@ -100,10 +100,9 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `AdvancedSearch.svelte` - 高级搜索组件
 
 **pages/bangumi/** - 番组计划页面组件
-- `BangumiSection.astro` - 番组分类展示组件
-- `Card.astro` - 番组卡片组件
+- `BangumiGrid.astro` - 番组网格：筛选、分页与首屏渲染
 - `FilterControls.astro` - 筛选控制组件
-- `TabNav.astro` - 标签导航组件
+- `BangumiRefreshButton.astro` - 收藏数据刷新按钮
 
 ### 💬 comment/ - 评论系统组件
 

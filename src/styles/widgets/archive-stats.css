@@ -1,28 +1,32 @@
 .archive-stats {
-	margin: 0 0 1.25rem;
-	padding: 0 0.25rem;
+	margin: 0 0 2rem;
 	color: var(--deep-text);
 }
 
+/* 四张统计小卡片，与导航页 / 文章列表卡片同一套细边框底面 */
 .archive-stats__grid {
-	display: flex;
-	width: max-content;
-	max-width: 100%;
-	gap: 1.5rem;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.75rem;
 }
 
 .archive-stats__metric {
-	flex: 0 0 6rem;
+	display: flex;
 	min-width: 0;
+	flex-direction: column;
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--line-divider);
+	border-radius: var(--radius-large);
+	background: color-mix(in oklch, var(--deep-text) 3%, var(--page-bg));
 }
 
 .archive-stats__value {
 	display: block;
 	min-height: 2.2rem;
-	font-size: 2rem;
-	font-weight: 400;
+	font-size: 1.9rem;
+	font-weight: 800;
 	line-height: 1.1;
-	letter-spacing: 0;
+	letter-spacing: -0.02em;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -35,15 +39,33 @@
 }
 
 .archive-stats__label {
-	margin-top: 0.55rem;
-	font-size: 0.85rem;
-	color: color-mix(in oklch, var(--deep-text) 58%, transparent);
+	margin-top: 0.35rem;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: color-mix(in oklch, var(--deep-text) 62%, transparent);
 }
 
 .archive-stats__goal {
-	margin-top: 0.15rem;
+	margin-top: 0.1rem;
 	font-size: 0.72rem;
-	color: color-mix(in oklch, var(--deep-text) 42%, transparent);
+	color: color-mix(in oklch, var(--deep-text) 45%, transparent);
+}
+
+/* 年进度条：宽度由数字动画同步驱动 */
+.archive-stats__bar {
+	display: block;
+	height: 4px;
+	margin-top: 0.6rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: color-mix(in oklch, var(--deep-text) 10%, transparent);
+}
+
+.archive-stats__bar > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--primary);
 }
 
 .archive-stats__status {
@@ -55,20 +77,20 @@
 
 @media (max-width: 768px) {
 	.archive-stats {
-		margin-bottom: 1rem;
-		padding-inline: 0;
+		margin-bottom: 1.5rem;
 	}
 
 	.archive-stats__grid {
-		gap: 0.75rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
 	}
 
 	.archive-stats__metric {
-		flex-basis: 5rem;
+		padding: 0.75rem 0.85rem;
 	}
 
 	.archive-stats__value {
-		font-size: 1.45rem;
+		font-size: 1.5rem;
 	}
 
 	.archive-stats__label {

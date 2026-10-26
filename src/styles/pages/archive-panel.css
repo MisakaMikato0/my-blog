@@ -7,10 +7,26 @@
 	position: relative;
 }
 
+/* 竖向时间轴：--archive-rail-x 是轴线中心，--archive-rail-pad 是内容左缩进 */
 .archive-panel__body {
+	--archive-rail-x: 0.45rem;
+	--archive-rail-pad: 1.75rem;
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	row-gap: 3rem;
+	padding-left: var(--archive-rail-pad);
+}
+
+.archive-panel__body::before {
+	position: absolute;
+	top: 0.6rem;
+	bottom: 0;
+	left: calc(var(--archive-rail-x) - 1px);
+	width: 2px;
+	border-radius: 999px;
+	background: linear-gradient(to bottom, var(--line-divider) 85%, transparent);
+	content: "";
 }
 
 /* ── 年份分组 ── */
@@ -28,9 +44,24 @@
 }
 
 .archive-panel__month-header {
+	position: relative;
 	display: flex;
 	align-items: baseline;
 	gap: 0.75rem;
+}
+
+/* 月份节点：轴线上的圆环 */
+.archive-panel__month-header::before {
+	position: absolute;
+	top: 0.45rem;
+	left: calc(var(--archive-rail-x) - var(--archive-rail-pad) - 6px);
+	width: 12px;
+	height: 12px;
+	box-sizing: border-box;
+	border: 3px solid var(--primary);
+	border-radius: 50%;
+	background: var(--page-bg);
+	content: "";
 }
 
 .archive-panel__month-title {
@@ -88,19 +119,47 @@
 }
 
 .archive-panel__post-link {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 0.9rem;
-	padding: 0.2rem 0.5rem 0.2rem 0.4rem;
-	border: 2px solid transparent;
+	padding: 0.45rem 0.6rem 0.45rem 0.5rem;
 	border-radius: var(--radius-medium);
 	text-decoration: none;
-	transition: border-color 150ms ease;
+	transition: background-color 180ms ease;
 }
 
-/* 悬停只出加粗边框，不铺背景：与文章列表置顶卡片的 2px 粗边框一致 */
-.archive-panel__post-link:hover {
-	border-color: var(--deep-text);
+/* 文章节点：轴线上的分类色小圆点，悬停时放大并带光圈 */
+.archive-panel__post-link::before {
+	position: absolute;
+	top: 50%;
+	left: calc(var(--archive-rail-x) - var(--archive-rail-pad) - 4px);
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--archive-cat, var(--content-meta));
+	box-shadow: 0 0 0 3px var(--page-bg);
+	content: "";
+	transform: translateY(-50%);
+	transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.archive-panel__post-link:hover,
+.archive-panel__post-link:focus-visible {
+	background: color-mix(in oklch, var(--deep-text) 5%, transparent);
+}
+
+.archive-panel__post-link:hover::before,
+.archive-panel__post-link:focus-visible::before {
+	box-shadow:
+		0 0 0 3px var(--page-bg),
+		0 0 0 6px color-mix(in oklch, var(--archive-cat, var(--content-meta)) 35%, transparent);
+	transform: translateY(-50%) scale(1.35);
+}
+
+.archive-panel__post-link:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
 }
 
 .archive-panel__date {
@@ -108,6 +167,7 @@
 	width: 3rem;
 	font-size: 0.875rem;
 	color: var(--content-meta);
+	font-family: var(--font-mono, monospace);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 	text-align: left;
@@ -123,7 +183,11 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	transition: color 150ms ease;
+	transition: color 150ms ease, transform 180ms ease;
+}
+
+.archive-panel__post-link:hover .archive-panel__title {
+	transform: translateX(3px);
 }
 
 .archive-panel__meta {
@@ -146,7 +210,7 @@
 	font-weight: 700;
 	white-space: nowrap;
 	flex-shrink: 0;
-	color: var(--content-meta);
+	color: var(--archive-cat, var(--content-meta));
 }
 
 .archive-panel__meta-divider {
@@ -172,7 +236,14 @@
 /* ── 移动端：文章行收紧，标签换行 ── */
 @media (max-width: 768px) {
 	.archive-panel__body {
+		--archive-rail-x: 0.35rem;
+		--archive-rail-pad: 1.25rem;
 		row-gap: 2.25rem;
+	}
+
+	/* 手机端标题会折行，圆点对齐首行而不是整行中线 */
+	.archive-panel__post-link::before {
+		top: 0.95rem;
 	}
 
 	.archive-panel__month-year {
@@ -225,6 +296,10 @@
 
 	.archive-panel__meta-gap {
 		display: none;
+	}
+
+	.archive-panel__post-link:hover .archive-panel__title {
+		transform: none;
 	}
 
 	.archive-panel__category {

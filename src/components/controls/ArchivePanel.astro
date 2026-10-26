@@ -85,9 +85,10 @@ Array.from(categorySet)
 		);
 	});
 
+// 行级 CSS 变量：分类文字与时间轴圆点共用同一个颜色
 function getCategoryColor(name: string): string {
 	const color = categoryColors.get(name);
-	return color ? `color: ${color}` : "";
+	return color ? `--archive-cat: ${color}` : "";
 }
 function getPostCategoryName(post: Post): string {
 	return (
@@ -187,6 +188,7 @@ function postLabel(count: number): string {
 								return (
 									<li
 										class="archive-panel__post"
+										style={catColor}
 										data-tags={JSON.stringify(postTags)}
 										data-category={normalizeCategoryName(post.data.category)}
 									>
@@ -200,7 +202,7 @@ function postLabel(count: number): string {
 												{post.data.title}
 											</span>
 											<span class="archive-panel__meta">
-												<span class="archive-panel__category" style={catColor}>
+												<span class="archive-panel__category">
 													#{categoryName}
 												</span>
 												{visibleTags.length > 0 && (

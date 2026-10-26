@@ -10,7 +10,6 @@ type PostSummary = {
 
 export let totalPosts = 0;
 export let currentYearPosts = 0;
-export let currentMonthPosts = 0;
 export let postSummaries: PostSummary[] = [];
 export let annualPostGoal = 0;
 export let githubEnabled = false;
@@ -22,12 +21,12 @@ export let categoryPostsLabel = "";
 export let tagPostsLabel = "";
 export let progressLabel = "";
 export let goalLabel = "";
-export let monthPostsLabel = "";
+export let yearPostsLabel = "";
 export let loadingLabel = "";
 export let unavailableLabel = "--";
 
 let displayedScopePosts = totalPosts;
-let displayedMonthPosts = currentMonthPosts;
+let displayedYearPosts = currentYearPosts;
 let scopePostsLabel = totalPostsLabel;
 let displayedProgress: number | null = null;
 let displayedGithub: number | null = null;
@@ -141,7 +140,7 @@ onMount(() => {
 
 	if (!reducedMotion) {
 		displayedScopePosts = 0;
-		displayedMonthPosts = 0;
+		displayedYearPosts = 0;
 		displayedProgress = progressTarget === null ? null : 0;
 	}
 
@@ -151,8 +150,8 @@ onMount(() => {
 		reducedMotion,
 	);
 	animateNumber(
-		currentMonthPosts,
-		(value) => (displayedMonthPosts = value),
+		currentYearPosts,
+		(value) => (displayedYearPosts = value),
 		reducedMotion,
 	);
 	if (progressTarget !== null) {
@@ -225,10 +224,10 @@ $: githubStatusText =
 		<div
 			class="archive-stats__metric"
 			role="group"
-			aria-label={`${monthPostsLabel}: ${formatNumber(displayedMonthPosts)}`}
+			aria-label={`${yearPostsLabel}: ${formatNumber(displayedYearPosts)}`}
 		>
-			<span class="archive-stats__value" aria-hidden="true">{formatNumber(displayedMonthPosts)}</span>
-			<span class="archive-stats__label">{monthPostsLabel}</span>
+			<span class="archive-stats__value" aria-hidden="true">{formatNumber(displayedYearPosts)}</span>
+			<span class="archive-stats__label">{yearPostsLabel}</span>
 		</div>
 		<div
 			class="archive-stats__metric"
@@ -239,6 +238,9 @@ $: githubStatusText =
 			<span class="archive-stats__label">{progressLabel}</span>
 			{#if annualPostGoal > 0}
 				<span class="archive-stats__goal">{goalLabel} {annualPostGoal}</span>
+				<span class="archive-stats__bar" aria-hidden="true">
+					<span style={`width: ${Math.min(100, displayedProgress ?? 0)}%`}></span>
+				</span>
 			{/if}
 		</div>
 		<div

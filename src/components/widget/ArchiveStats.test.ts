@@ -25,16 +25,23 @@ describe("ArchiveStats", () => {
 			progressLabel: "年进度",
 			goalLabel: "年度目标",
 			githubLabel: "本年 GitHub 贡献",
+			yearPostsLabel: "今年文章",
 			unavailableLabel: "--",
 		});
 
 		const values = document.querySelectorAll(".archive-stats__value");
 		expect(values).toHaveLength(4);
 		expect(values[0].textContent).toBe("20");
+		expect(values[1].textContent).toBe("5");
 
 		const labels = [...document.querySelectorAll(".archive-stats__label")].map(
 			(el) => el.textContent,
 		);
-		expect(labels).toEqual(["全部文章", "", "年进度", "本年 GitHub 贡献"]);
+		expect(labels).toEqual([
+			"全部文章",
+			"今年文章",
+			"年进度",
+			"本年 GitHub 贡献",
+		]);
 	});
 });

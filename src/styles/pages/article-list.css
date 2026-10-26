@@ -77,41 +77,33 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* 分段胶囊：与视图开关并排靠右 */
 .article-list-toolbar__sort {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
+	margin-left: auto;
+	padding: 0.2rem;
+	border: 1px solid var(--line-divider);
+	border-radius: var(--radius-full);
 }
 
 .article-list-toolbar__sort button {
 	position: relative;
 	display: inline-flex;
 	min-width: 3.25rem;
-	min-height: var(--control-size);
+	min-height: calc(var(--control-size) - 0.4rem);
 	align-items: center;
 	justify-content: center;
-	padding: 0 var(--space-2);
+	padding: 0 var(--space-3);
 	border: 0;
-	border-radius: var(--radius-small);
+	border-radius: var(--radius-full);
 	background: transparent;
 	color: var(--content-meta);
 	font-size: 0.875rem;
 	font-weight: 700;
 	cursor: pointer;
 	transition: color 180ms ease, background-color 180ms ease;
-}
-
-.article-list-toolbar__sort button::after {
-	position: absolute;
-	right: var(--space-2);
-	bottom: 0.35rem;
-	left: var(--space-2);
-	height: 1px;
-	background: currentColor;
-	content: "";
-	opacity: 0;
-	transform: scaleX(0.5);
-	transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .article-list-toolbar__sort button:hover,
@@ -123,9 +115,9 @@
 	background: var(--btn-plain-bg-hover);
 }
 
-.article-list-toolbar__sort button.is-active::after {
-	opacity: 1;
-	transform: scaleX(1);
+.article-list-toolbar__sort button.is-active {
+	background: var(--deep-text);
+	color: var(--page-bg);
 }
 
 .article-list-toolbar__sort button:focus-visible {
@@ -514,7 +506,7 @@
 .article-list-card-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--space-8) var(--space-6);
+	gap: var(--space-5);
 }
 
 .article-list-card {
@@ -919,7 +911,6 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.article-list-toolbar__sort button,
-	.article-list-toolbar__sort button::after,
 	.article-list-pinned-item__title::before,
 	.article-list-card__title::before,
 	.article-list-pinned-item__title-text,
@@ -987,6 +978,15 @@
 	padding: var(--space-4) var(--space-4) var(--space-5);
 }
 
+/* 网格视图列宽窄，标题允许两行，固定两行高度保证同排卡片对齐 */
+.article-list-card-grid[data-view="grid"] .article-list-card__title-text {
+	display: -webkit-box;
+	min-height: 2.8em;
+	white-space: normal;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
 /* 列表视图：封面靠右、内容与封面并行 */
 .article-list-card-grid[data-view="list"] .article-list-card {
 	display: flex;
@@ -1052,28 +1052,63 @@
 	}
 }
 
-/* ==== 鼠标移入 3D 效果（从 HEAD 迁移，适配新架构：绑定 .article-list-card）==== */
+/* ==== 卡片底面：封面与文字收进同一块卡片，悬停描边取分类色 ==== */
 .article-list-card {
+	--article-card-accent: oklch(
+		var(--article-category-lightness)
+		var(--article-category-chroma)
+		var(--article-category-hue)
+	);
+	overflow: hidden;
+	border: 1px solid var(--line-divider);
+	border-radius: var(--radius-large);
+	background: color-mix(in oklch, var(--deep-text) 3%, var(--page-bg));
 	transform-style: preserve-3d;
 	transition:
 		transform 180ms ease-out,
-		border-color 180ms ease-out,
-		box-shadow 180ms ease-out;
+		border-color 220ms ease,
+		box-shadow 220ms ease;
+}
+
+.article-list-card:hover,
+.article-list-card:focus-within {
+	border-color: var(--article-card-accent);
+	box-shadow: 0 18px 36px -22px var(--article-card-accent);
+}
+
+/* 网格视图封面贴满卡片顶部，圆角交给卡片 */
+.article-list-card-grid[data-view="grid"] .article-list-card__cover-wrap {
+	border-radius: 0;
+}
+
+/* 列表视图封面在卡片内留边 */
+.article-list-card-grid[data-view="list"] .article-list-card {
+	padding: var(--space-3);
+}
+
+.article-list-card-grid[data-view="list"] .article-list-card__content {
+	padding: var(--space-2) var(--space-3) var(--space-2) 0;
+}
+
+@media (max-width: 768px) {
+	.article-list-card-grid[data-view] .article-list-card {
+		padding: 0;
+	}
+
+	.article-list-card-grid .article-list-card__cover-wrap {
+		border-radius: 0;
+	}
+
+	.article-list-card-grid[data-view] .article-list-card__content {
+		padding: var(--space-3) var(--space-4) var(--space-4);
+	}
 }
 
 @media (hover: hover) and (pointer: fine) {
-	/* 网格视图：鼠标位于卡片四象限时的 3D 旋转 */
-	.article-list-card[data-hover-zone="tl"] {
-		transform: perspective(1000px) rotateX(9deg) rotateY(-9deg);
-	}
-	.article-list-card[data-hover-zone="tr"] {
-		transform: perspective(1000px) rotateX(9deg) rotateY(9deg);
-	}
-	.article-list-card[data-hover-zone="bl"] {
-		transform: perspective(1000px) rotateX(-9deg) rotateY(-9deg);
-	}
-	.article-list-card[data-hover-zone="br"] {
-		transform: perspective(1000px) rotateX(-9deg) rotateY(9deg);
+	/* 跟随鼠标的轻微倾斜 + 上浮，角度由脚本写入 */
+	.article-list-card[data-tilting] {
+		transform: perspective(1000px) rotateX(var(--article-card-tilt-x, 0deg))
+			rotateY(var(--article-card-tilt-y, 0deg)) translateY(-3px);
 	}
 
 	/* 悬停增强：封面图微微放大（transition 沿用上游既有定义） */
@@ -1084,5 +1119,11 @@
 	/* 悬停增强：标题颜色高亮 */
 	.article-list-card:hover .article-list-card__title-text {
 		color: var(--primary);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.article-list-card[data-tilting] {
+		transform: none;
 	}
 }

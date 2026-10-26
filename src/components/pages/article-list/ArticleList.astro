@@ -219,7 +219,7 @@ const totalPostLabel = i18n(
 		const controller = new AbortController();
 		const { signal } = controller;
 
-		// 鼠标移入 3D 效果：四象限 zone 检测（从 HEAD Svelte 版迁移）
+		// 鼠标移入 3D 效果：按指针位置写入倾斜角 CSS 变量
 		const cardRects = new Map<HTMLElement, DOMRect>();
 		cards.forEach((card) => {
 			card.addEventListener(
@@ -239,17 +239,12 @@ const totalPostLabel = i18n(
 						rect = link.getBoundingClientRect();
 						cardRects.set(link, rect);
 					}
-					const x = event.clientX - rect.left;
-					const y = event.clientY - rect.top;
-					const zone =
-						x < rect.width / 2
-							? y < rect.height / 2
-								? "tl"
-								: "bl"
-							: y < rect.height / 2
-								? "tr"
-								: "br";
-					if (link.dataset.hoverZone !== zone) link.dataset.hoverZone = zone;
+					// 连续跟随鼠标的轻微倾斜（±4deg），取代原来按四象限跳变的 9deg
+					const px = (event.clientX - rect.left) / rect.width - 0.5;
+					const py = (event.clientY - rect.top) / rect.height - 0.5;
+					link.style.setProperty("--article-card-tilt-x", `${(-py * 8).toFixed(2)}deg`);
+					link.style.setProperty("--article-card-tilt-y", `${(px * 8).toFixed(2)}deg`);
+					link.dataset.tilting = "";
 				},
 				{ signal },
 			);
@@ -258,7 +253,7 @@ const totalPostLabel = i18n(
 				(event) => {
 					const link = event.currentTarget as HTMLElement;
 					cardRects.delete(link);
-					link.removeAttribute("data-hover-zone");
+					link.removeAttribute("data-tilting");
 				},
 				{ signal },
 			);

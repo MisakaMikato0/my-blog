@@ -47,11 +47,11 @@ export const homeConfig: HomeConfig = {
 				{ x: 0.337, y: 0.653, width: 0.159, height: 0.313 },
 				{ x: 0.639, y: 0.751, width: 0.116, height: 0.228 },
 			],
-			scrub: 0.45,
-			desktopScrollDistance: 3500,
-			mobileScrollDistance: 2400,
-			desktopMinViewports: 4,
-			mobileMinViewports: 3,
+			scrub: 0.2,
+			desktopScrollDistance: 2400,
+			mobileScrollDistance: 1800,
+			desktopMinViewports: 3,
+			mobileMinViewports: 2,
 			interactionHold: 0.17,
 		},
 		contact: {
@@ -94,7 +94,7 @@ export const homeConfig: HomeConfig = {
 			},
 		},
 		scenes: {
-			scrollDistance: 3400,
+			scrollDistance: 2400,
 			cycleImages: ["/assets/images/home-blinds/act-cycle/1.webp"],
 			cycleDuration: 26,
 			composite: {
@@ -160,7 +160,7 @@ export const homeConfig: HomeConfig = {
 		kicker: "The End",
 		title: "愿你每一天 都闪闪发光",
 		description: "岁岁常欢愉，万事皆胜意",
-		scrollDistance: 3000,
+		scrollDistance: 2200,
 		finalImage: {
 			midgroundImage: "/assets/images/home-truncated/utl-back1.webp",
 			backgroundVideo: "/assets/images/home-truncated/utl-back2.webm",

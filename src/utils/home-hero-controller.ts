@@ -298,6 +298,7 @@ export function mountHomeHero() {
 		const rainActive = timelineTime >= RAIN_ACTIVATE_TIME;
 		const layerActive = timelineTime >= SIGNATURE_REVEAL_TIME;
 		hero.dataset.layerActive = String(layerActive);
+		hero.dataset.scrolled = String(normalizedProgress > 0.02);
 		rain.setActive(rainActive && !reducedMotionQuery.matches);
 		if (normalizedProgress > 0.002) {
 			if (!idleHandoffCaptured) {

@@ -29,6 +29,19 @@
 	background: transparent;
 }
 
+/* 卡片区 → 固定舞台的过渡：随 reveal 段一起滚走，不会停留在屏幕上 */
+.home-blinds-reveal::before {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 2;
+	height: clamp(5rem, 14vh, 9rem);
+	background: linear-gradient(to bottom, var(--page-bg), transparent);
+	content: "";
+	pointer-events: none;
+}
+
 .home-blinds-reveal__viewport,
 .home-blinds-scenes__viewport {
 	position: relative;

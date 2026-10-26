@@ -782,7 +782,7 @@ function setupScenes(context: SetupContext) {
 			trigger: embedded ? triggerElement : section,
 			start: embedded ? "top top" : "top 66.666%",
 			end: embedded ? `+=${Math.max(1, scrollDistance * 0.25)}` : "top top",
-			scrub: 0.4,
+			scrub: 0.2,
 			invalidateOnRefresh: true,
 			onToggle: syncStage,
 		},
@@ -831,7 +831,7 @@ function setupScenes(context: SetupContext) {
 	pinTrigger = ScrollTrigger.create({
 		id: "home-blinds-scenes-pin",
 		trigger: embedded ? triggerElement : section,
-		// 相比原来的 5.5 屏缩短到 3.4 屏：同样的滚动量能推进更长的横向距离
+		// 相比原来的 5.5 屏缩短到 2.6 屏：同样的滚动量能推进更长的横向距离
 		start: embedded
 			? `top+=${Math.max(1, scrollDistance * 0.25)} top`
 			: "top top",
@@ -839,7 +839,7 @@ function setupScenes(context: SetupContext) {
 			embedded
 				? `+=${scrollDistance}`
 				: "+=" +
-					Math.max(config.scenes.scrollDistance, window.innerHeight * 3.4),
+					Math.max(config.scenes.scrollDistance, window.innerHeight * 2.6),
 		...(embedded ? {} : { pin: true, pinSpacing: true }),
 		anticipatePin: 1,
 		invalidateOnRefresh: true,
@@ -984,7 +984,7 @@ function setupReveal(context: SetupContext) {
 			end: embedded
 				? `+=${Math.max(1, scrollDistance * 0.25)}`
 				: "bottom 66.666%",
-			scrub: 0.35,
+			scrub: 0.2,
 			invalidateOnRefresh: true,
 		},
 	});

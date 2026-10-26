@@ -332,6 +332,56 @@ html:has(.home-hero) #top-row {
 	pointer-events: none;
 }
 
+/* 首屏滚动提示：开始滚动（data-scrolled=true）后淡出 */
+.home-hero__scroll-hint {
+	position: absolute;
+	left: 50%;
+	bottom: clamp(1rem, 3vh, 2rem);
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	color: color-mix(in oklch, var(--home-hero-ink) 72%, transparent);
+	font: 700 0.7rem/1 var(--font-mono, monospace);
+	letter-spacing: 0.32em;
+	transform: translateX(-50%);
+	pointer-events: none;
+	transition: opacity 320ms ease;
+}
+
+.home-hero__scroll-hint::after {
+	width: 1px;
+	height: 2.2rem;
+	background: linear-gradient(to bottom, currentColor, transparent);
+	content: "";
+	animation: home-hero-scroll-hint 1.8s ease-in-out infinite;
+	transform-origin: top;
+}
+
+.home-hero[data-scrolled="true"] .home-hero__scroll-hint {
+	opacity: 0;
+}
+
+@keyframes home-hero-scroll-hint {
+	0% {
+		transform: scaleY(0);
+	}
+	50% {
+		transform: scaleY(1);
+	}
+	100% {
+		transform: scaleY(1);
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.home-hero__scroll-hint::after {
+		animation: none;
+	}
+}
+
 .home-hero__fly-char {
 	position: absolute;
 	color: #ffb3c6;

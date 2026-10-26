@@ -533,7 +533,7 @@ const statsShareId = umamiConfig?.shareId ?? "";
 			if (!entries.some((entry) => entry.isIntersecting)) return;
 			preloadObserver.disconnect();
 			start();
-		}, { rootMargin: "0px 0px -30% 0px" });
+		}, { rootMargin: "0px 0px -5% 0px" });
 		preloadObserver.observe(layer);
 
 		cleanups.push(() => {

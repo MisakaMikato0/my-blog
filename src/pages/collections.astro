@@ -28,81 +28,88 @@ const enabledApisCount = enabledGroups.reduce(
 	(sum, group) => sum + group.items.length,
 	0,
 );
+
+// "网络工具 | 中科大测速" 拆成小标签 + 标题，避免长标题被截断
+const splitName = (name: string) => {
+	const index = name.indexOf(" | ");
+	return index === -1
+		? { tag: "", name }
+		: { tag: name.slice(0, index), name: name.slice(index + 3) };
+};
 ---
 
 <MainGridLayout title={title} description={description}>
 
-  <div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+  <div class="flex w-full rounded-(--radius-large) overflow-clip relative min-h-32">
     <div class="card-base z-10 px-9 py-6 relative w-full">
       <!-- 页面标题 -->
-      <div class="mb-8">
+      <div class="mb-6">
         <PageTitle title={title} eyebrow="Collections"
           description={i18n(I18nKey.collectionsMotto)}
           variant="stacked" />
       </div>
 
-      <!-- 手风琴分类列表 -->
       {enabledApisCount > 0 ? (
-        <div class="tools-accordion-list">
-          {enabledGroups.map((group, groupIndex) => {
-            const cat = group.category;
-            const catApis = group.items;
-            return (
-              <section class="tools-accordion" data-tools-accordion data-open={groupIndex === 0 ? "true" : undefined}>
-                <button type="button" class="tools-accordion-header" aria-expanded={groupIndex === 0}>
-                  <div class="tools-accordion-title-wrap">
-                    <span class="tools-accordion-title">{cat}</span>
-                    {group.description && (
-                      <span class="tools-accordion-desc">{group.description}</span>
-                    )}
-                  </div>
-                  <Icon name="material-symbols:keyboard-arrow-down-rounded" class="tools-accordion-arrow" />
-                </button>
-                <div class="tools-accordion-body">
-                  <div class="tools-accordion-body-inner">
-                <div class="tools-card-grid">
-                  {catApis.map((api) => (
+        <div class="tools-page" data-tools-page>
+          <!-- 吸顶分类导航：点击跳转，滚动时高亮当前分组 -->
+          <nav class="tools-nav" aria-label={i18n(I18nKey.collections)} data-tools-nav>
+            {enabledGroups.map((group, groupIndex) => (
+              <a class="tools-nav-chip" href={`#tools-group-${groupIndex}`} data-tools-nav-link>
+                {group.category}
+                <span class="tools-nav-count">{group.items.length}</span>
+              </a>
+            ))}
+          </nav>
+
+          {enabledGroups.map((group, groupIndex) => (
+            <section class="tools-group" id={`tools-group-${groupIndex}`} data-tools-group aria-labelledby={`tools-group-title-${groupIndex}`}>
+              <header class="tools-group-header">
+                <div class="tools-group-title-wrap">
+                  <h2 class="tools-group-title" id={`tools-group-title-${groupIndex}`}>{group.category}</h2>
+                  {group.description && <p class="tools-group-desc">{group.description}</p>}
+                </div>
+                <span class="tools-group-count">{group.items.length}</span>
+              </header>
+
+              <div class="tools-card-grid">
+                {group.items.map((api, index) => {
+                  const { tag, name } = splitName(api.name);
+                  return (
                     <a
                       href={api.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="tools-card group"
-                      data-category={cat}
+                      class="tools-card"
+                      style={`--tools-card-index: ${index}`}
+                      data-category={group.category}
                     >
-                      <div class="tools-card-jump-icon">
+                      <span class="tools-card-jump-icon" aria-hidden="true">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M7 17L17 7" />
                           <path d="M7 7h10v10" />
                         </svg>
-                      </div>
-                      <div class="flex items-center gap-2 mb-3">
-                        {api.icon ? (
-                          api.icon.startsWith('http') ? (
-                            <img data-src={api.icon} alt={api.name} loading="lazy" decoding="async" class="w-6 h-6 rounded object-contain shrink-0" />
+                      </span>
+                      <div class="tools-card-head">
+                        <span class="tools-card-icon">
+                          {api.icon?.startsWith("http") ? (
+                            <img src={api.icon} alt="" loading="lazy" decoding="async" width="24" height="24" />
                           ) : (
-                            <Icon name={api.icon} class="text-2xl text-neutral-600 dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white transition-colors duration-300 shrink-0" />
-                          )
-                        ) : (
-                          <Icon name="material-symbols:api" class="text-2xl text-neutral-600 dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white transition-colors duration-300 shrink-0" />
-                        )}
-                        <h3 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 group-hover:translate-x-1 transition-transform duration-300 truncate">
-                          {api.name}
-                        </h3>
+                            <Icon name={api.icon || "material-symbols:api"} />
+                          )}
+                        </span>
+                        <div class="tools-card-heading">
+                          {tag && <span class="tools-card-tag">{tag}</span>}
+                          <h3 class="tools-card-title">{name}</h3>
+                        </div>
                       </div>
                       <p class="tools-card-desc">{api.description}</p>
-                      <div class="tools-card-footer">
-                        <span class="text-xs text-neutral-400 dark:text-neutral-500 truncate">
-                          {new URL(api.url).hostname}
-                        </span>
-                      </div>
+                      <span class="tools-card-host">{new URL(api.url).hostname}</span>
                     </a>
-                  ))}
-                </div>
-                  </div>
-                </div>
-              </section>
-            );
-          })}
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div class="text-center py-16">
@@ -113,38 +120,59 @@ const enabledApisCount = enabledGroups.reduce(
     </div>
   </div>
 
-  <!-- 手风琴展开/收起：纯 CSS 高度过渡，JS 仅切换状态 -->
-  <!-- 图标懒加载：收起的手风琴不请求 logo，首次展开时才把 data-src 换成 src -->
+  <!-- 分类导航：平滑跳转 + 滚动高亮；分组进入视野时卡片依次浮现。swup 切回本页时脚本会重跑，先断开旧的观察器 -->
   <script is:inline>
     (function() {
-      function activateIcons(accordion) {
-        accordion.querySelectorAll("img[data-src]").forEach(function(img) {
-          img.setAttribute("src", img.getAttribute("data-src"));
-          img.removeAttribute("data-src");
+      var page = document.querySelector("[data-tools-page]");
+      if (!page) return;
+      var nav = page.querySelector("[data-tools-nav]");
+      var links = Array.prototype.slice.call(page.querySelectorAll("[data-tools-nav-link]"));
+      var groups = Array.prototype.slice.call(page.querySelectorAll("[data-tools-group]"));
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (window.__toolsObservers) window.__toolsObservers.forEach(function(o) { o.disconnect(); });
+      window.__toolsObservers = [];
+
+      function setActive(id) {
+        links.forEach(function(link) {
+          var active = link.getAttribute("href") === "#" + id;
+          link.classList.toggle("is-active", active);
+          if (active) {
+            nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
+          }
         });
       }
 
-      // 已展开的手风琴（默认第一组）：立即加载图标
-      // 放在 ready 守卫之前，swup 切回本页（DOM 重建）时也能重新激活
-      document.querySelectorAll("[data-tools-accordion][data-open]").forEach(activateIcons);
-
-      if (window.__collectionsAccordionReady) return;
-      window.__collectionsAccordionReady = true;
-
-      document.addEventListener("click", function(e) {
-        var header = e.target.closest(".tools-accordion-header");
-        if (!header) return;
-        var accordion = header.closest("[data-tools-accordion]");
-        if (!accordion) return;
-        var open = accordion.hasAttribute("data-open");
-        if (open) {
-          accordion.removeAttribute("data-open");
-        } else {
-          accordion.setAttribute("data-open", "");
-          activateIcons(accordion);
-        }
-        header.setAttribute("aria-expanded", open ? "false" : "true");
+      links.forEach(function(link) {
+        link.addEventListener("click", function(e) {
+          var target = document.getElementById(link.getAttribute("href").slice(1));
+          if (!target) return;
+          e.preventDefault();
+          target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        });
       });
+
+      // 视口 35%~40% 这条带子里的分组视为当前分组
+      var spy = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) setActive(entry.target.id);
+        });
+      }, { rootMargin: "-35% 0px -60% 0px" });
+      groups.forEach(function(group) { spy.observe(group); });
+      window.__toolsObservers.push(spy);
+      if (groups[0]) setActive(groups[0].id);
+
+      if (reduceMotion) return;
+      page.setAttribute("data-tools-reveal", "");
+      var reveal = new IntersectionObserver(function(entries, observer) {
+        entries.forEach(function(entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      groups.forEach(function(group) { reveal.observe(group); });
+      window.__toolsObservers.push(reveal);
     })();
   </script>
 </MainGridLayout>

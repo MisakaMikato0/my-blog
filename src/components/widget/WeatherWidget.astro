@@ -1286,10 +1286,6 @@ const pollutantItems = extendedItems.filter((item) =>
 		display: grid;
 		min-height: 72px;
 		place-items: center;
-		border: 1px solid rgb(255 255 255 / 0.2);
-		border-radius: 15px;
-		background: rgb(255 255 255 / 0.12);
-		backdrop-filter: blur(8px);
 	}
 
 	.weather-widget.layout-frame .weather-widget__big-icon {
@@ -1316,10 +1312,10 @@ const pollutantItems = extendedItems.filter((item) =>
 
 	.weather-widget.layout-frame .layout-frame__metric {
 		min-width: 0;
-		padding: 5px 6px;
+		padding: 7px 9px;
 		border: 1px solid rgb(255 255 255 / 0.18);
 		border-radius: 8px;
-		background: rgb(255 255 255 / 0.11);
+		background: rgb(12 16 37 / 0.42);
 		backdrop-filter: blur(8px);
 	}
 
@@ -1327,7 +1323,7 @@ const pollutantItems = extendedItems.filter((item) =>
 		display: block;
 		overflow: hidden;
 		color: var(--layout-soft);
-		font-size: 8px;
+		font-size: 11px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -1337,7 +1333,7 @@ const pollutantItems = extendedItems.filter((item) =>
 		margin-top: 2px;
 		overflow: hidden;
 		color: #fff;
-		font: 700 10px var(--font-display, var(--font-mono, sans-serif));
+		font: 700 13px var(--font-display, var(--font-mono, sans-serif));
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -1356,8 +1352,8 @@ const pollutantItems = extendedItems.filter((item) =>
 		overflow: hidden;
 		border: 1px solid rgb(255 255 255 / 0.16);
 		color: var(--layout-soft);
-		background: rgb(255 255 255 / 0.075);
-		font: 500 8px var(--font-mono, monospace);
+		background: rgb(12 16 37 / 0.42);
+		font: 500 10px var(--font-mono, monospace);
 		text-align: center;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -1382,7 +1378,13 @@ const pollutantItems = extendedItems.filter((item) =>
 		margin-top: 5px;
 		padding-top: 6px;
 		border-top: 1px solid rgb(255 255 255 / 0.18);
-		font-size: 9px;
+		font-size: 11px;
+	}
+
+	/* 亮色下给天气卡套上与指南卡片一致的实线描边，融入浅色卡片组 */
+	:global(:root:not(.dark)) .weather-widget.layout-frame {
+		border: 2px solid #000;
+		box-shadow: 0 18px 40px rgb(0 0 0 / 0.12);
 	}
 
 	.weather-widget.layout-frame .layout-expand-button {
@@ -1499,7 +1501,7 @@ const pollutantItems = extendedItems.filter((item) =>
 		}
 
 		.weather-widget.layout-frame .layout-frame__mobile-data .layout-frame__metric > span {
-			font-size: 9px;
+			font-size: 11px;
 		}
 
 		.weather-widget.layout-frame .layout-frame__mobile-data .layout-frame__metric strong {
@@ -1516,13 +1518,13 @@ const pollutantItems = extendedItems.filter((item) =>
 		.weather-widget.layout-frame .layout-frame__mobile-pollution > span {
 			padding: 7px 3px;
 			border-radius: 8px;
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.weather-widget.layout-frame .layout-frame__footer {
 			margin-top: auto;
 			padding-top: 11px;
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.weather-widget.layout-frame .layout-expand-button {

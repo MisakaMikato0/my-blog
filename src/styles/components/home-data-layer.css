@@ -5,7 +5,7 @@
 	--guide-border: #000;
 	--guide-bg: #fff;
 	--guide-fg: #000;
-	--guide-muted: color-mix(in srgb, var(--guide-fg) 62%, transparent);
+	--guide-muted: color-mix(in srgb, var(--guide-fg) 72%, transparent);
 	--guide-accent: #b8ff1f;
 	--guide-row-height: clamp(12rem, 14vw, 14rem);
 	--data-card-radius: clamp(1rem, 1.45vw, 1.35rem);
@@ -430,7 +430,7 @@
 }
 
 .guide-rotator__meta {
-	font-size: 0.72rem;
+	font-size: 0.8rem;
 	font-weight: 850;
 	color: var(--guide-muted);
 }
@@ -540,7 +540,7 @@
 	font-weight: 800;
 	line-height: 1.2;
 	text-decoration: none;
-	box-shadow: 0 0.4rem 0.9rem color-mix(in srgb, var(--guide-fg) 16%, transparent);
+	box-shadow: 0 0.3rem 0.7rem color-mix(in srgb, var(--guide-fg) 9%, transparent);
 	transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease;
 }
 
@@ -664,6 +664,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.6rem;
+	width: 100%;
 	margin-top: auto;
 	margin-left: auto;
 	padding-top: 0.9rem;
@@ -676,6 +677,14 @@
 	display: block;
 	width: 1em;
 	height: 1em;
+}
+
+/* 静态态的操作提示，避免卡片看起来是空的 */
+.guide-contact__hint {
+	margin-right: auto;
+	font-size: 0.8rem;
+	font-weight: 700;
+	color: var(--guide-muted);
 }
 
 /* 十字实线划分的四角与中央五区覆盖层 */

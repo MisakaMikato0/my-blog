@@ -150,6 +150,7 @@ const statsShareId = umamiConfig?.shareId ?? "";
 				<p class="guide-card__eyebrow">SUBSCRIBE</p>
 				<h3 id="guide-contact-title">{i18n(I18nKey.subscribeContact)}</h3>
 				<div class="guide-contact__static-icons" aria-hidden="true">
+					<span class="guide-contact__hint">悬停或点按展开全部联系方式</span>
 					<Icon name="fa7-brands:github" is:inline />
 					<Icon name="fa7-brands:qq" is:inline />
 					<Icon name="fa7-brands:bilibili" is:inline />
@@ -611,12 +612,12 @@ const statsShareId = umamiConfig?.shareId ?? "";
 
 		// 每张卡的固定散落姿态（rem 平移 + 旋转），模拟随手丢下的卡牌堆，不围成弧线
 		const SCATTER_POSES = [
-			{ x: -0.55, y: -0.35, rotation: -7 },
-			{ x: 0.18, y: -0.7, rotation: 4 },
-			{ x: 0.62, y: 0.12, rotation: 16 },
-			{ x: -0.32, y: 0.4, rotation: 9 },
-			{ x: 0.12, y: -0.08, rotation: -6 },
-			{ x: 0.48, y: 0.42, rotation: 13 },
+			{ x: -0.55, y: -0.35, rotation: -3.5 },
+			{ x: 0.18, y: -0.7, rotation: 2 },
+			{ x: 0.62, y: 0.12, rotation: 8 },
+			{ x: -0.32, y: 0.4, rotation: 4.5 },
+			{ x: 0.12, y: -0.08, rotation: -3 },
+			{ x: 0.48, y: 0.42, rotation: 6.5 },
 		];
 		const SCATTER_Z = [1, 3, 2, 1, 2, 4];
 

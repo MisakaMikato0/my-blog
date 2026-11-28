@@ -2,11 +2,13 @@
 import { getEntry, render } from "astro:content";
 import ChangelogGraph from "@components/about/ChangelogGraph.astro";
 import Markdown from "@components/common/Markdown.astro";
-import PageTitle from "@/components/common/PageTitle.astro";
+import miaodunAvatar from "@/assets/images/avatar.webp";
+import masterAvatar from "@/assets/images/avatar-master.webp";
 import SiteStructuredData from "@/components/seo/SiteStructuredData.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/pages/about.css";
 import "@/styles/components/about-chat-bubble.css";
 import "@/styles/components/about-profile-card.css";
 import "@/styles/components/about-social-links.css";
@@ -19,24 +21,106 @@ if (!aboutPost) {
 }
 
 const { Content } = await render(aboutPost);
+const aboutTitle = i18n(I18nKey.about);
+const aboutMotto = i18n(I18nKey.aboutMotto);
 ---
 
-<MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.aboutMotto)} hasOwnH1={true}>
+<MainGridLayout title={aboutTitle} description={aboutMotto} hasOwnH1={true}>
 	<SiteStructuredData slot="head" includeProfilePage={true} />
-	<div class="about-page card-base z-10 px-4 py-6 md:px-9 relative w-full">
-		<div class="mb-6">
-			<PageTitle
-			title={i18n(I18nKey.about)}
-			eyebrow="About"
-			description={i18n(I18nKey.aboutMotto)}
-			variant="stacked"
-		/>
+	<div class="about-stage">
+		<header class="about-hero">
+			<div class="about-hero__deco" aria-hidden="true">
+				<span class="about-hero__spark about-hero__spark--1">✦</span>
+				<span class="about-hero__spark about-hero__spark--2">✿</span>
+				<span class="about-hero__spark about-hero__spark--3">♥</span>
+			</div>
+
+			<div class="about-hero__main">
+				<div class="about-hero__kicker-row">
+					<span class="about-hero__kicker">
+						<span class="about-hero__dot" aria-hidden="true"></span>
+						CHARACTER PROFILE // 白玉楼住民档案
+					</span>
+					<span class="about-hero__jp">プロフィール ✿</span>
+				</div>
+
+				<h1 class="about-hero__title">{aboutTitle}</h1>
+				<p class="about-hero__desc">{aboutMotto}</p>
+
+				<nav class="about-hero__nav" aria-label="关于页快捷导航">
+					<a href="#about-story" class="about-nav-chip">
+						<span aria-hidden="true">🐾</span>
+						<span>小窝介绍</span>
+					</a>
+					<a href="#q1这个站点用到了哪些技术栈" class="about-nav-chip">
+						<span aria-hidden="true">🛠️</span>
+						<span>站点技术栈</span>
+					</a>
+					<a href="#q2站长社交圈有哪些" class="about-nav-chip">
+						<span aria-hidden="true">💌</span>
+						<span>找到站长</span>
+					</a>
+					<a href="#about-changelog" class="about-nav-chip">
+						<span aria-hidden="true">📜</span>
+						<span>更新图谱</span>
+					</a>
+				</nav>
+			</div>
+
+			<div class="about-hero__cast" aria-label="白玉楼居民卡片">
+				<div class="about-cast-pill about-cast-pill--miaodun">
+					<img
+						src={miaodunAvatar.src}
+						alt="喵墩"
+						class="about-cast-pill__avatar"
+						width="44"
+						height="44"
+						loading="eager"
+					/>
+					<div class="about-cast-pill__info">
+						<span class="about-cast-pill__name">喵墩 ✿</span>
+						<span class="about-cast-pill__role">AI 猫娘助手</span>
+					</div>
+				</div>
+
+				<div class="about-cast-pill about-cast-pill--master">
+					<img
+						src={masterAvatar.src}
+						alt="Yuyuko"
+						class="about-cast-pill__avatar"
+						width="44"
+						height="44"
+						loading="eager"
+					/>
+					<div class="about-cast-pill__info">
+						<span class="about-cast-pill__name">Yuyuko</span>
+						<span class="about-cast-pill__role">搬砖站长</span>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<div id="about-story" class="about-page">
+			<Markdown class="about-markdown markdown-content onload-animation">
+				<Content />
+			</Markdown>
 		</div>
-		<Markdown class="mb-6 markdown-content onload-animation">
-			<Content />
-		</Markdown>
-		<section class="about-page__changelog" aria-label={i18n(I18nKey.aboutChangelogTitle)}>
-			<h2 class="changelog__section-title">{i18n(I18nKey.aboutChangelogTitle)}</h2>
+
+		<section
+			id="about-changelog"
+			class="about-page about-page__changelog"
+			aria-label={i18n(I18nKey.aboutChangelogTitle)}
+		>
+			<div class="about-changelog-head">
+				<div class="about-changelog-head__left">
+					<span class="about-changelog-head__badge">CHANGELOG GRAPH // 魔改足迹</span>
+					<h2 class="changelog__section-title">{i18n(I18nKey.aboutChangelogTitle)}</h2>
+				</div>
+				<p class="about-changelog-head__hint">
+					<span aria-hidden="true">✦</span>
+					<span>悬停卡片查看关联连线 · 点击打开详细记录</span>
+				</p>
+			</div>
 			<ChangelogGraph />
 		</section>
 	</div>

@@ -1,0 +1,421 @@
+/* ==========================================================================
+   关于页 · 白玉楼住民档案 (Cute Anime Profile / Scrapbook Sheet)
+   ========================================================================== */
+
+.about-stage {
+	--abt-sakura: #ff5c93;
+	--abt-sakura-deep: #e83e7c;
+	--abt-lavender: #8b5cf6;
+	--abt-sky: #0ea5e9;
+	--abt-mint: #10b981;
+	--abt-butter: #fef3c7;
+	--abt-surface: #fffdfd;
+	--abt-surface-soft: #fff4f8;
+	--abt-surface-card: #fff8fb;
+	--abt-border: rgba(255, 92, 147, 0.24);
+	--abt-border-strong: rgba(255, 92, 147, 0.42);
+	--abt-shadow: rgba(255, 92, 147, 0.13);
+	--abt-ink: #34263b;
+	--abt-muted: #76667f;
+	--abt-dot: rgba(255, 92, 147, 0.14);
+
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	width: 100%;
+	padding-bottom: 1.5rem;
+}
+
+:root.dark .about-stage {
+	--abt-sakura: #ff7aa8;
+	--abt-sakura-deep: #ff9ec0;
+	--abt-lavender: #b794f4;
+	--abt-sky: #56ccf2;
+	--abt-mint: #34d399;
+	--abt-butter: rgba(253, 230, 138, 0.16);
+	--abt-surface: #1d1924;
+	--abt-surface-soft: #262030;
+	--abt-surface-card: #241e2e;
+	--abt-border: rgba(255, 122, 168, 0.24);
+	--abt-border-strong: rgba(255, 122, 168, 0.45);
+	--abt-shadow: rgba(0, 0, 0, 0.42);
+	--abt-ink: #f7edf4;
+	--abt-muted: #b6a6bd;
+	--abt-dot: rgba(255, 122, 168, 0.12);
+}
+
+/* ── 顶部二次元角色档案 Hero ── */
+.about-hero {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.25rem;
+	padding: 1.5rem 1.75rem;
+	border: 1.5px solid var(--abt-border-strong);
+	border-radius: 1.375rem;
+	background:
+		radial-gradient(circle at 88% 18%, rgba(167, 139, 250, 0.16), transparent 42%),
+		radial-gradient(circle at 10% 85%, rgba(255, 92, 147, 0.14), transparent 44%),
+		radial-gradient(var(--abt-dot) 1.25px, transparent 1.25px) 0 0 / 16px 16px,
+		var(--abt-surface);
+	box-shadow: 4px 4px 0 var(--abt-shadow);
+	overflow: hidden;
+}
+
+.about-hero__deco {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.about-hero__spark {
+	position: absolute;
+	font-size: 1rem;
+	color: var(--abt-sakura);
+	opacity: 0.3;
+	animation: abt-float 5s ease-in-out infinite;
+}
+
+.about-hero__spark--1 {
+	top: 1rem;
+	right: 38%;
+}
+
+.about-hero__spark--2 {
+	bottom: 1rem;
+	right: 26%;
+	color: var(--abt-lavender);
+	animation-delay: -1.8s;
+}
+
+.about-hero__spark--3 {
+	top: 1.5rem;
+	right: 10%;
+	color: #fb7185;
+	animation-delay: -3.2s;
+}
+
+@keyframes abt-float {
+	0%,
+	100% {
+		transform: translateY(0) rotate(0deg);
+	}
+	50% {
+		transform: translateY(-5px) rotate(10deg);
+	}
+}
+
+.about-hero__main {
+	position: relative;
+	z-index: 1;
+	flex: 1 1 20rem;
+	min-width: 0;
+}
+
+.about-hero__kicker-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.55rem;
+}
+
+.about-hero__kicker {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.22rem 0.7rem;
+	border-radius: 999px;
+	border: 1px solid var(--abt-border-strong);
+	background: var(--abt-surface-soft);
+	color: var(--abt-sakura-deep);
+	font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.about-hero__dot {
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 999px;
+	background: var(--abt-sakura);
+	box-shadow: 0 0 0 3px rgba(255, 92, 147, 0.2);
+}
+
+.about-hero__jp {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.2rem 0.6rem;
+	border-radius: 999px;
+	background: rgba(139, 92, 246, 0.12);
+	color: var(--abt-lavender);
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+.about-hero__title {
+	margin: 0;
+	color: var(--abt-ink);
+	font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+	font-weight: 800;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+
+.about-hero__desc {
+	margin: 0.45rem 0 0;
+	max-width: 36rem;
+	color: var(--abt-muted);
+	font-size: 0.9rem;
+	line-height: 1.6;
+}
+
+/* ── 快捷导览胶囊 ── */
+.about-hero__nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	margin-top: 0.9rem;
+}
+
+.about-nav-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.32rem 0.75rem;
+	border: 1.5px solid var(--abt-border);
+	border-radius: 999px;
+	background: var(--abt-surface);
+	color: var(--abt-ink);
+	font-size: 0.78rem;
+	font-weight: 700;
+	text-decoration: none;
+	box-shadow: 2px 2px 0 var(--abt-shadow);
+	transition:
+		transform 0.16s ease,
+		border-color 0.16s ease,
+		color 0.16s ease,
+		background-color 0.16s ease;
+}
+
+.about-nav-chip:hover {
+	transform: translateY(-2px);
+	border-color: var(--abt-sakura);
+	background: var(--abt-surface-soft);
+	color: var(--abt-sakura-deep);
+}
+
+/* ── 右侧双居民立牌卡 ── */
+.about-hero__cast {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	min-width: 12.5rem;
+}
+
+.about-cast-pill {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	padding: 0.5rem 0.95rem 0.5rem 0.55rem;
+	border: 1.5px solid var(--abt-border);
+	border-radius: 999px;
+	background: var(--abt-surface);
+	box-shadow: 3px 3px 0 var(--abt-shadow);
+	transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.about-cast-pill:hover {
+	transform: translateY(-2px);
+	border-color: var(--abt-sakura);
+}
+
+.about-cast-pill__avatar {
+	width: 2.6rem;
+	height: 2.6rem;
+	border-radius: 999px;
+	object-fit: cover;
+	flex-shrink: 0;
+	border: 2px solid var(--abt-sakura);
+}
+
+.about-cast-pill--master .about-cast-pill__avatar {
+	border-color: var(--abt-lavender);
+}
+
+.about-cast-pill__info {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.25;
+}
+
+.about-cast-pill__name {
+	color: var(--abt-ink);
+	font-size: 0.875rem;
+	font-weight: 800;
+}
+
+.about-cast-pill__role {
+	color: var(--abt-muted);
+	font-size: 0.73rem;
+	font-weight: 600;
+}
+
+/* ── 正文与日志区块大卡片 ── */
+.about-page {
+	position: relative;
+	z-index: 10;
+	width: 100%;
+	padding: 1.5rem 1.85rem;
+	border: 1.5px solid var(--abt-border);
+	border-radius: 1.375rem;
+	background: var(--abt-surface);
+	box-shadow: 4px 4px 0 var(--abt-shadow);
+}
+
+/* ── MDX 正文二次元可读性增强 ── */
+.about-markdown {
+	color: var(--abt-ink);
+}
+
+.about-markdown > h2 {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	margin-top: 0;
+	margin-bottom: 1rem;
+	padding-bottom: 0.65rem;
+	border-bottom: 1.5px dashed var(--abt-border-strong);
+	color: var(--abt-ink);
+	font-size: 1.35rem;
+	font-weight: 800;
+}
+
+.about-markdown > h2::before {
+	content: "✿";
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 999px;
+	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
+	color: #fff;
+	font-size: 0.85rem;
+	flex-shrink: 0;
+}
+
+.about-markdown > h3 {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 1.85rem;
+	margin-bottom: 0.85rem;
+	padding: 0.35rem 0.9rem 0.35rem 0.65rem;
+	border: 1.5px solid var(--abt-border);
+	border-radius: 999px;
+	background: var(--abt-surface-soft);
+	color: var(--abt-sakura-deep);
+	font-size: 1.02rem;
+	font-weight: 800;
+	box-shadow: 2px 2px 0 var(--abt-shadow);
+}
+
+.about-markdown > h3::before {
+	content: "✦";
+	color: var(--abt-sakura);
+	font-size: 0.9rem;
+}
+
+.about-markdown > p {
+	line-height: 1.85;
+}
+
+/* ── 更新日志区块头部 ── */
+.about-changelog-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 1.15rem;
+	padding-bottom: 0.85rem;
+	border-bottom: 1.5px dashed var(--abt-border-strong);
+}
+
+.about-changelog-head__left {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.about-changelog-head__badge {
+	display: inline-flex;
+	align-self: flex-start;
+	padding: 0.16rem 0.6rem;
+	border-radius: 999px;
+	background: var(--abt-surface-soft);
+	border: 1px solid var(--abt-border);
+	color: var(--abt-sakura-deep);
+	font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.about-changelog-head__hint {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.28rem 0.75rem;
+	border-radius: 999px;
+	background: rgba(139, 92, 246, 0.1);
+	color: var(--abt-lavender);
+	font-size: 0.76rem;
+	font-weight: 700;
+}
+
+/* ── 移动端适配 ── */
+@media (max-width: 768px) {
+	.about-hero {
+		padding: 1.2rem 1.15rem;
+		border-radius: 1.125rem;
+	}
+
+	.about-hero__cast {
+		width: 100%;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.about-cast-pill {
+		flex: 1 1 9.5rem;
+	}
+
+	.about-page {
+		padding: 1.15rem 1.05rem;
+		border-radius: 1.125rem;
+	}
+
+	.about-markdown > h3 {
+		font-size: 0.94rem;
+		border-radius: 0.85rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.about-hero__spark {
+		animation: none;
+	}
+
+	.about-nav-chip,
+	.about-cast-pill {
+		transition: none;
+	}
+}

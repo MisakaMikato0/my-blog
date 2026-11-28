@@ -1,6 +1,5 @@
 ---
 import Icon from "@components/common/Icon.astro";
-import PageTitle from "@/components/common/PageTitle.astro";
 import DynamicFeed from "@/components/pages/dynamic/DynamicFeed.svelte";
 import { dynamicConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
@@ -19,21 +18,62 @@ const description =
 	dynamicConfig.description || i18n(I18nKey.dynamicDescription);
 ---
 
-<MainGridLayout title={title} description={description}>
-	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-		<div class="dynamic-panel z-10 px-6 py-6 relative w-full">
-			<div class="mb-4 flex items-center justify-between gap-4">
-				<PageTitle title={title} variant="stacked" />
+<MainGridLayout title={title} description={description} hasOwnH1={true}>
+	<div class="dynamic-stage">
+		<header class="dynamic-hero">
+			<div class="dynamic-hero__deco" aria-hidden="true">
+				<span class="dynamic-hero__spark dynamic-hero__spark--1">✦</span>
+				<span class="dynamic-hero__spark dynamic-hero__spark--2">✿</span>
+				<span class="dynamic-hero__spark dynamic-hero__spark--3">✧</span>
+			</div>
+
+			<div class="dynamic-hero__main">
+				<div class="dynamic-hero__kicker-row">
+					<span class="dynamic-hero__kicker">
+						<span class="dynamic-hero__dot" aria-hidden="true"></span>
+						MOMENTS DIARY // 碎碎念手帐
+					</span>
+					<span class="dynamic-hero__jp">ひとこと日記 ✿</span>
+				</div>
+
+				<h1 class="dynamic-hero__title">{title}</h1>
+				<p class="dynamic-hero__desc">
+					{description || "记录白玉楼里的日常碎片、突发奇想与摸鱼瞬间，点开图片可放大细看喵～"}
+				</p>
+			</div>
+
+			<div class="dynamic-hero__side">
+				<div class="dynamic-hero__badge-card" aria-label="手帐主人">
+					<img
+						src={dynamicConfig.avatar}
+						alt={dynamicConfig.name}
+						class="dynamic-hero__avatar"
+						width="44"
+						height="44"
+						loading="eager"
+					/>
+					<div class="dynamic-hero__badge-text">
+						<span class="dynamic-hero__owner">{dynamicConfig.name}</span>
+						<span class="dynamic-hero__status">
+							<span class="dynamic-hero__status-dot" aria-hidden="true"></span>
+							日常更新中
+						</span>
+					</div>
+				</div>
+
 				<a
 					href={url("/dynamic/admin/")}
-					class="dynamic-admin-entry inline-flex shrink-0 items-center justify-center rounded-lg w-9 h-9 text-neutral-500 hover:text-(--primary) dark:text-neutral-400 dark:hover:text-(--primary) transition-colors"
+					class="dynamic-admin-entry"
 					title={i18n(I18nKey.dynamicAdmin)}
 					aria-label={i18n(I18nKey.dynamicAdmin)}
 				>
-					<Icon name="material-symbols:manage-accounts-rounded" class="text-xl" />
+					<Icon name="material-symbols:manage-accounts-rounded" class="text-lg" />
+					<span>管理后台</span>
 				</a>
 			</div>
+		</header>
 
+		<div class="dynamic-panel">
 			<DynamicFeed client:load />
 		</div>
 	</div>

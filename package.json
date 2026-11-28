@@ -15,6 +15,7 @@
 		"lint": "biome check --write ./src",
 		"preinstall": "npx only-allow pnpm",
 		"icons": "node scripts/generate-icons.js",
+		"changelog:sync": "node scripts/sync-changelog.mjs",
 		"deploy": "git add . && (git commit -m \"auto deploy\" --allow-empty || true) && git push origin master",
 		"indexnow": "tsx scripts/indexnow.ts",
 		"worker:types": "wrangler types",

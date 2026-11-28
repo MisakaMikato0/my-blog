@@ -44,8 +44,17 @@ const visibleItems = $derived(filtered.slice(0, visibleCount));
 
 const hasMore = $derived(visibleCount < filtered.length);
 
-function formatTime(timestamp: number): string {
-	return dayjs(timestamp).format("YYYY-MM-DD HH:mm");
+function formatDate(timestamp: number): string {
+	return dayjs(timestamp).format("YYYY-MM-DD");
+}
+
+function formatClock(timestamp: number): string {
+	return dayjs(timestamp).format("HH:mm");
+}
+
+function selectYear(nextYear: string) {
+	year = nextYear;
+	visibleCount = dynamicConfig.itemsPerPage;
 }
 
 async function load() {
@@ -89,56 +98,115 @@ $effect(() => {
 </script>
 
 <div class="dynamic-page">
-	<div class="dynamic-page__toolbar">
-		<select class="dynamic-year-select" bind:value={year} aria-label={i18n(I18nKey.dynamicAllYears)}>
-			<option value="all">{i18n(I18nKey.dynamicAllYears)}</option>
+	<div class="dynamic-toolbar" role="region" aria-label="动态年份筛选">
+		<div class="dynamic-year-pills" role="tablist" aria-label={i18n(I18nKey.dynamicAllYears)}>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={year === "all"}
+				class="dynamic-year-pill"
+				class:is-active={year === "all"}
+				onclick={() => selectYear("all")}
+			>
+				<span aria-hidden="true">✿</span>
+				<span>{i18n(I18nKey.dynamicAllYears)}</span>
+			</button>
 			{#each years as y (y)}
-				<option value={y}>{y}</option>
+				<button
+					type="button"
+					role="tab"
+					aria-selected={year === String(y)}
+					class="dynamic-year-pill"
+					class:is-active={year === String(y)}
+					onclick={() => selectYear(String(y))}
+				>
+					<span>{y} 年</span>
+				</button>
 			{/each}
-		</select>
+		</div>
+
+		{#if !loading && !error}
+			<div class="dynamic-count-pill">
+				<span class="dynamic-count-pill__num">{filtered.length}</span>
+				<span>条碎碎念</span>
+			</div>
+		{/if}
 	</div>
 
 	{#if loading}
-		<div class="dynamic-loading card-base" role="status">
-			<Icon name="svg-spinners:ring-resize" size="sm" />
-			<span>{i18n(I18nKey.dynamicLoading)}</span>
+		<div class="dynamic-state-card dynamic-state-card--loading" role="status">
+			<span class="dynamic-state-card__icon">
+				<Icon name="svg-spinners:ring-resize" size="md" />
+			</span>
+			<div class="dynamic-state-card__text">
+				<p class="dynamic-state-card__title">{i18n(I18nKey.dynamicLoading)}</p>
+				<p class="dynamic-state-card__sub">正在翻开碎碎念手帐，请稍等一下喵～</p>
+			</div>
 		</div>
 	{:else if error}
-		<div class="dynamic-empty card-base">
-			<Icon name="material-symbols:error-rounded" size="lg" />
-			<p>{i18n(I18nKey.dynamicLoadError)}</p>
-			<button class="dynamic-btn" onclick={load}>{i18n(I18nKey.dynamicAdminRefresh)}</button>
+		<div class="dynamic-state-card dynamic-state-card--error">
+			<span class="dynamic-state-card__icon">
+				<Icon name="material-symbols:error-rounded" size="lg" />
+			</span>
+			<p class="dynamic-state-card__title">{i18n(I18nKey.dynamicLoadError)}</p>
+			<p class="dynamic-state-card__sub">手帐暂时没连上，点下面重新试一次吧～</p>
+			<button type="button" class="dynamic-btn dynamic-btn--primary" onclick={load}>
+				<Icon name="material-symbols:refresh-rounded" size="sm" />
+				<span>{i18n(I18nKey.dynamicAdminRefresh)}</span>
+			</button>
 		</div>
 	{:else if visibleItems.length === 0}
-		<div class="dynamic-empty card-base">
-			<Icon name="material-symbols:dynamic-feed-rounded" size="lg" />
-			<p>{i18n(I18nKey.dynamicEmpty)}</p>
+		<div class="dynamic-state-card">
+			<span class="dynamic-state-card__icon">
+				<Icon name="material-symbols:dynamic-feed-rounded" size="lg" />
+			</span>
+			<p class="dynamic-state-card__title">{i18n(I18nKey.dynamicEmpty)}</p>
+			<p class="dynamic-state-card__sub">这一页还是空白的，等待主人写下第一条心情喵～</p>
 		</div>
 	{:else}
 		<div class="dynamic-feed">
-			{#each visibleItems as item (item.id)}
-				<article class="dynamic-entry card-base">
+			{#each visibleItems as item, index (item.id)}
+				<article
+					class="dynamic-entry"
+					class:is-pinned={item.pinned}
+					style={`--entry-i: ${Math.min(index, 8)};`}
+				>
 					<header class="dynamic-entry__header">
-						<a href={url(dynamicConfig.profileUrl)} class="dynamic-avatar" aria-label={dynamicConfig.name}>
+						<a
+							href={url(dynamicConfig.profileUrl)}
+							class="dynamic-avatar"
+							aria-label={dynamicConfig.name}
+						>
 							<img
 								src={dynamicConfig.avatar}
 								alt={dynamicConfig.name}
 								width="48"
 								height="48"
 							/>
+							<span class="dynamic-avatar__badge" aria-hidden="true">✿</span>
 						</a>
+
 						<div class="dynamic-entry__meta">
-							<a href={url(dynamicConfig.profileUrl)} class="dynamic-entry__name">
-								{dynamicConfig.name}
-							</a>
-							<time class="dynamic-entry__time" datetime={new Date(item.published).toISOString()}>
-								{formatTime(item.published)}
+							<div class="dynamic-entry__name-row">
+								<a href={url(dynamicConfig.profileUrl)} class="dynamic-entry__name">
+									{dynamicConfig.name}
+								</a>
+								<span class="dynamic-entry__role">手帐主人</span>
+							</div>
+							<time
+								class="dynamic-entry__time"
+								datetime={new Date(item.published).toISOString()}
+							>
+								<span class="dynamic-entry__date">{formatDate(item.published)}</span>
+								<span class="dynamic-entry__time-sep" aria-hidden="true">·</span>
+								<span>{formatClock(item.published)}</span>
 							</time>
 						</div>
+
 						{#if item.pinned}
 							<span class="dynamic-entry__pin">
 								<Icon name="material-symbols:pinboard" size="xs" />
-								{i18n(I18nKey.dynamicPinned)}
+								<span>{i18n(I18nKey.dynamicPinned)}</span>
 							</span>
 						{/if}
 					</header>
@@ -151,15 +219,18 @@ $effect(() => {
 								<button
 									type="button"
 									class="dynamic-gallery__item"
-									aria-label={img.alt || `image ${idx + 1}`}
+									aria-label={img.alt || `动态配图 ${idx + 1}`}
 									onclick={() => openLightbox(item, idx)}
 								>
 									<img
 										src={img.src}
-										alt={img.alt || `image ${idx + 1}`}
+										alt={img.alt || `动态配图 ${idx + 1}`}
 										loading="lazy"
 										decoding="async"
 									/>
+									<span class="dynamic-gallery__zoom" aria-hidden="true">
+										<Icon name="material-symbols:zoom-in-rounded" size="xs" />
+									</span>
 									{#if item.images.length > 6 && idx === 5}
 										<span class="dynamic-gallery__more">+{item.images.length - 6}</span>
 									{/if}
@@ -170,8 +241,10 @@ $effect(() => {
 
 					{#if item.location}
 						<footer class="dynamic-entry__footer">
-							<Icon name="material-symbols:location-on-rounded" size="xs" />
-							<span>{item.location}</span>
+							<span class="dynamic-location-pill">
+								<Icon name="material-symbols:location-on-rounded" size="xs" />
+								<span>{item.location}</span>
+							</span>
 						</footer>
 					{/if}
 				</article>
@@ -180,13 +253,16 @@ $effect(() => {
 
 		{#if hasMore}
 			<div class="dynamic-page__more">
-				<button class="dynamic-btn" onclick={loadMore}>
-					{i18n(I18nKey.dynamicLoadMore)}
+				<button type="button" class="dynamic-btn dynamic-btn--primary" onclick={loadMore}>
+					<span aria-hidden="true">✿</span>
+					<span>{i18n(I18nKey.dynamicLoadMore)}</span>
 				</button>
 			</div>
 		{:else if items.length > 0}
 			<div class="dynamic-page__end">
-				<span>{i18n(I18nKey.dynamicNoMore)}</span>
+				<span class="dynamic-end-pill">
+					✿ {i18n(I18nKey.dynamicNoMore)} · 期待下一次碎碎念 ✿
+				</span>
 			</div>
 		{/if}
 	{/if}

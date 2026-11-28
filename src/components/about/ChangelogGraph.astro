@@ -8,10 +8,20 @@ import {
 	PAGE_META,
 	parseChangelogMarkdown,
 } from "@/utils/changelog";
+import {
+	getGitChangelogEntries,
+	mergeChangelogEntries,
+} from "@/utils/git-changelog";
 import "@/styles/components/about-changelog.css";
 
 const logDoc = await getEntry("spec", "log");
-const entries = parseChangelogMarkdown(logDoc?.body ?? "");
+const manualEntries = parseChangelogMarkdown(logDoc?.body ?? "");
+const latestManualDate = manualEntries[0]?.date ?? "";
+const gitEntries = getGitChangelogEntries({
+	sinceDate: latestManualDate,
+	maxCount: 30,
+});
+const entries = mergeChangelogEntries(gitEntries, manualEntries);
 const total = entries.length;
 const links = buildChangelogLinks(entries);
 
@@ -120,6 +130,19 @@ const pageLabels = Object.fromEntries(
 		}
 	</ol>
 
+	<div class="changelog__toggle-wrap" data-changelog-toggle-wrap hidden>
+		<button
+			type="button"
+			class="changelog__toggle-btn"
+			data-changelog-toggle
+			aria-expanded="false"
+		>
+			<span class="changelog__toggle-icon" aria-hidden="true">✿</span>
+			<span data-changelog-toggle-text>展开全部更新记录</span>
+			<span class="changelog__toggle-arrow" aria-hidden="true">▾</span>
+		</button>
+	</div>
+
 	<div class="changelog-dialog" data-changelog-dialog hidden>
 		<div class="changelog-dialog__overlay" data-changelog-close></div>
 		<div
@@ -174,21 +197,36 @@ const pageLabels = Object.fromEntries(
 		const grid = root.querySelector<HTMLElement>("[data-changelog-grid]")!;
 		const wiresSvg = root.querySelector<SVGSVGElement>("[data-changelog-wires]")!;
 		const dialog = root.querySelector<HTMLElement>("[data-changelog-dialog]")!;
+		const toggleWrap = root.querySelector<HTMLElement>(
+			"[data-changelog-toggle-wrap]",
+		);
+		const toggleBtn = root.querySelector<HTMLButtonElement>(
+			"[data-changelog-toggle]",
+		);
+		const toggleText = root.querySelector<HTMLElement>(
+			"[data-changelog-toggle-text]",
+		);
 		const pageLabels: Record<string, string> = JSON.parse(
 			root.dataset.pageLabels || "{}",
 		);
 		const sharedPrefix = root.dataset.sharedPrefix || "";
 
 		let activeCard: HTMLElement | null = null;
+		let isExpanded = false;
+		const COLLAPSED_ROWS = 2;
 		const wireAnims = new Set<() => void>();
 		const reducedMotion = window.matchMedia(
 			"(prefers-reduced-motion: reduce)",
 		).matches;
 
-		function visibleCards(): HTMLElement[] {
+		function allCards(): HTMLElement[] {
 			return Array.from(
 				grid.querySelectorAll<HTMLElement>("[data-changelog-card]"),
 			);
+		}
+
+		function visibleCards(): HTMLElement[] {
+			return allCards().filter((card) => !card.hidden);
 		}
 
 		function sizeSvg() {
@@ -219,14 +257,32 @@ const pageLabels = Object.fromEntries(
 			return p;
 		}
 
-		/** 蛇形重排：偶数行左→右，奇数行视觉反转 */
+		/** 蛇形重排：偶数行左→右，奇数行视觉反转；默认折叠为前 2 行 */
 		function layout() {
-			const cards = visibleCards();
-			if (cards.length === 0) return;
+			const cardsAll = allCards();
+			if (cardsAll.length === 0) return;
 			const cols = Math.max(
 				1,
 				getComputedStyle(grid).gridTemplateColumns.split(" ").length,
 			);
+			const limit = cols * COLLAPSED_ROWS;
+			const needsToggle = cardsAll.length > limit;
+
+			cardsAll.forEach((card, i) => {
+				card.hidden = !isExpanded && needsToggle && i >= limit;
+			});
+
+			root.classList.toggle("is-collapsed", !isExpanded && needsToggle);
+			if (toggleWrap && toggleBtn && toggleText) {
+				toggleWrap.hidden = !needsToggle;
+				toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+				const hiddenCount = Math.max(0, cardsAll.length - limit);
+				toggleText.textContent = isExpanded
+					? `收起历史记录（共 ${cardsAll.length} 条）`
+					: `展开全部更新记录（还有 ${hiddenCount} 条）`;
+			}
+
+			const cards = visibleCards();
 			cards.forEach((card, i) => {
 				const row = Math.floor(i / cols);
 				const col = i % cols;
@@ -404,7 +460,7 @@ const pageLabels = Object.fromEntries(
 				const target = root.querySelector<HTMLElement>(
 					`[data-changelog-card][data-index="${link.t}"]`,
 				);
-				if (!target) continue;
+				if (!target || target.hidden) continue;
 				target.classList.add("is-linked");
 				const to = cardCenter(target);
 				const dx = to.x - from.x;
@@ -491,6 +547,10 @@ const pageLabels = Object.fromEntries(
 				btn.appendChild(pagesSpan);
 					btn.addEventListener("click", () => {
 						closeDialog();
+						if (target.hidden) {
+							isExpanded = true;
+							layout();
+						}
 						target.scrollIntoView({ behavior: "smooth", block: "center" });
 						target.classList.add("is-flash");
 						setTimeout(() => target.classList.remove("is-flash"), 1300);
@@ -548,6 +608,14 @@ const pageLabels = Object.fromEntries(
 			"keydown",
 			(e) => {
 				if (e.key === "Escape" && !dialog.hidden) closeDialog();
+			},
+			{ signal },
+		);
+		toggleBtn?.addEventListener(
+			"click",
+			() => {
+				isExpanded = !isExpanded;
+				layout();
 			},
 			{ signal },
 		);

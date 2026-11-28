@@ -1,52 +1,64 @@
-/* 复用更新日志卡片的背景色，保持关于页各区块的视觉一致。 */
+/* ==========================================================================
+   关于页 · 社交名片网格 (Cute Pastel Contact Cards)
+   ========================================================================== */
+
 .about-social-links {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 0.875rem;
 	margin: 1.25rem 0 1.75rem;
 }
 
 .about-social-links__item {
 	display: grid;
-	min-height: 6rem;
-	grid-template-columns: 3.25rem minmax(0, 1fr) 1.25rem;
+	min-height: 6.25rem;
+	grid-template-columns: 3.1rem minmax(0, 1fr) 1.25rem;
 	gap: 0.75rem;
 	align-items: center;
-	padding: 1rem;
-	border: 0;
-	border-radius: var(--radius-medium);
-	background: var(--tag-graph-surface);
-	box-shadow: none;
-	color: var(--deep-text);
+	padding: 0.95rem 1rem;
+	border: 1.5px solid var(--abt-border, rgba(255, 92, 147, 0.24));
+	border-radius: 1.05rem;
+	background: var(--abt-surface-soft, #fff4f8);
+	box-shadow: 3px 3px 0 var(--abt-shadow, rgba(255, 92, 147, 0.13));
+	color: var(--abt-ink, var(--deep-text));
 	text-decoration: none;
 	transition:
-		background-color 0.18s ease,
-		color 0.18s ease,
+		border-color 0.18s ease,
+		box-shadow 0.18s ease,
 		transform 0.18s ease;
 }
 
 .about-social-links__item:hover,
 .about-social-links__item:focus-visible {
-	background: var(--btn-card-bg-hover);
-	transform: translateY(-2px);
+	border-color: var(--about-social-brand, var(--abt-sakura));
+	transform: translateY(-3px);
+	box-shadow: 5px 5px 0 var(--abt-shadow, rgba(255, 92, 147, 0.18));
 }
 
 .about-social-links__item:focus-visible {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--abt-sakura, #ff5c93);
 	outline-offset: 3px;
 }
 
 .about-social-links__icon {
 	display: grid;
-	width: 3.25rem;
-	height: 3.25rem;
+	width: 3.1rem;
+	height: 3.1rem;
 	place-items: center;
+	border-radius: 0.9rem;
+	background: var(--abt-surface, #fffdfd);
+	border: 1.5px solid var(--abt-border, rgba(255, 92, 147, 0.22));
 	color: var(--about-social-brand);
+	transition: transform 0.22s ease;
+}
+
+.about-social-links__item:hover .about-social-links__icon {
+	transform: scale(1.08) rotate(-5deg);
 }
 
 .about-social-links__icon svg {
-	width: 2.125rem;
-	height: 2.125rem;
+	width: 1.75rem;
+	height: 1.75rem;
 }
 
 .about-social-links__item--github {
@@ -58,7 +70,7 @@
 }
 
 .about-social-links__item--bilibili {
-	--about-social-brand: #00aeec;
+	--about-social-brand: #fb7299;
 }
 
 .about-social-links__item--qq {
@@ -72,41 +84,51 @@
 }
 
 .about-social-links__platform {
-	font-size: 0.8125rem;
-	font-weight: 700;
+	color: var(--about-social-brand);
+	font-size: 0.75rem;
+	font-weight: 800;
 	line-height: 1.3;
 }
 
 .about-social-links__handle {
 	overflow: hidden;
-	color: var(--deep-text);
-	font-size: 1rem;
-	font-weight: 700;
+	color: var(--abt-ink, var(--deep-text));
+	font-size: 0.96rem;
+	font-weight: 800;
 	line-height: 1.35;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .about-social-links__note {
-	margin-top: 0.125rem;
-	color: var(--content-meta);
-	font-size: 0.75rem;
-	line-height: 1.4;
+	margin-top: 0.15rem;
+	color: var(--abt-muted, var(--content-meta));
+	font-size: 0.74rem;
+	line-height: 1.45;
 }
 
 .about-social-links__arrow {
-	width: 1.25rem;
-	height: 1.25rem;
-	color: var(--content-meta);
-	transition: color 0.18s ease;
+	width: 1.2rem;
+	height: 1.2rem;
+	color: var(--abt-muted, var(--content-meta));
+	transition:
+		color 0.18s ease,
+		transform 0.18s ease;
 }
 
 .about-social-links__item:hover .about-social-links__arrow,
 .about-social-links__item:focus-visible .about-social-links__arrow {
 	color: var(--about-social-brand);
+	transform: translate(2px, -2px);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
+	.about-social-links {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
 	.about-social-links {
 		grid-template-columns: 1fr;
 	}
@@ -114,6 +136,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.about-social-links__item,
+	.about-social-links__icon,
 	.about-social-links__arrow {
 		transition: none;
 	}

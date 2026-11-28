@@ -15,6 +15,336 @@
   最新记录写在最上面。
 -->
 
+## redesign bangumi, footer, divination, and gallery in anime style
+
+- 日期：2026-11-28
+- 类型：feat
+- 页面：divination / site / bangumi / gallery / dynamic / books
+- 简述：涉及 占卜页、全站、追番页、相册页、动态页、书架页（共 35 处变更）
+
+自动同步自 Git 提交，主要涉及：占卜页、全站、追番页、相册页、动态页、书架页。
+
+Git Commit：882d1e7
+
+## 优化首屏加载页等待策略并精简天气组件内联图标
+
+- 日期：2026-11-28
+- 类型：refactor
+- 页面：home / site
+- 简述：涉及 首页、全站（共 4 处变更）
+
+自动同步自 Git 提交，主要涉及：首页、全站。
+
+Git Commit：dc48234
+
+## 归档页改为时间轴并修复统计空格子
+
+- 日期：2026-10-26
+- 类型：style
+- 页面：archive
+- 简述：- 修复统计区第二格只显示 0 且无标签：改为显示今年文章数，测试同步更新
+
+- 修复统计区第二格只显示 0 且无标签：改为显示今年文章数，测试同步更新
+
+- 统计区改为四张小卡片，年进度加进度条，手机端两列
+
+- 列表加竖向时间轴：月份圆环节点、文章分类色圆点
+
+- 悬停由 2px 粗框改为浅底色 + 圆点放大光环 + 标题右移
+
+- 日期改用等宽字体；手机端圆点对齐标题首行
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：4b70541
+
+## 文章列表卡片加底面并改为跟随鼠标的倾斜
+
+- 日期：2026-10-26
+- 类型：style
+- 页面：list
+- 简述：- 卡片收进统一底面（细边框、圆角、浅底），悬停描边与光晕取分类色
+
+- 卡片收进统一底面（细边框、圆角、浅底），悬停描边与光晕取分类色
+
+- 3D 倾斜由四象限跳变 9deg 改为跟随指针的连续 ±4deg，并上浮 3px
+
+- 网格视图标题允许两行并固定高度，同排卡片对齐
+
+- 排序改为分段胶囊，与视图开关并排靠右
+
+- 卡片间距统一；手机端封面贴满卡片
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：3f98177
+
+## 导航页改为吸顶分类导航并重做卡片
+
+- 日期：2026-10-26
+- 类型：style
+- 页面：collections
+- 简述：- 去掉手风琴，全部分组默认展开，标题旁显示站点数
+
+- 去掉手风琴，全部分组默认展开，标题旁显示站点数
+
+- 新增吸顶分类导航：点击平滑跳转，滚动时高亮当前分组
+
+- 卡片改为细边框，名称按 " | " 拆成小标签加标题，避免截断
+
+- 悬停时强调色描边、光晕、图标微倾和跳转按钮；分组进入视野时卡片依次浮现
+
+- 图标改用原生懒加载，减少动态效果时不播放入场动画
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：66ecc7b
+
+## 缩短首页锁定滚动并让动画更跟手
+
+- 日期：2026-10-26
+- 类型：refactor
+- 页面：home / site
+- 简述：- 首屏、百叶窗、结尾快门三段锁定距离与最少屏数下调，合计约少滚 3 屏
+
+- 首屏、百叶窗、结尾快门三段锁定距离与最少屏数下调，合计约少滚 3 屏
+
+- 三段 ScrollTrigger 的 scrub 统一降到 0.2，平滑交给 Lenis
+
+- 卡片区入场触发线由 -30% 提前到 -5%，不再先空一截
+
+- 首屏加 SCROLL 提示，开始滚动后淡出
+
+- 天气卡去掉 12 个 backdrop-filter，并清掉宽屏图标的椭圆托盘
+
+- 卡片区进入百叶窗庭院处加顶部渐变过渡
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：a071e15
+
+## 提升首页可读性与亮色模式对比度
+
+- 日期：2026-10-26
+- 类型：style
+- 页面：home / site
+- 简述：- 首屏粉色飘字增加深色投影，压在浅色背景图上也能看清
+
+- 首屏粉色飘字增加深色投影，压在浅色背景图上也能看清
+
+- 天气卡片数据格放大字号并加深底色，去掉图标外的空玻璃面板，亮色下加实线描边
+
+- 订阅卡增加操作提示，标签散落角度与投影减半，文章元信息字号与对比度上调
+
+- 页脚 Logo、标题与代码行在亮色下加深配色，手机端为底部 Dock 预留留白
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：7d6f226
+
+## 首屏马赛克大图转为 webp
+
+- 日期：2026-10-26
+- 类型：refactor
+- 页面：home / friends
+- 简述：hero-home1~4 由 png/jpg 原图转为 webp（宽度上限 2560，质量 80），
+
+hero-home1~4 由 png/jpg 原图转为 webp（宽度上限 2560，质量 80），
+
+总体积约 12MB 降到约 1.1MB，并同步更新 homeConfig 与 friendsConfig 引用。
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Git Commit：6a25e3f
+
+## 重构追番与书籍页面链路
+
+- 日期：2026-10-09
+- 类型：refactor
+- 页面：bangumi / books
+- 简述：将追番页的两份卡片真相与两份抓取实现合并为共享模块，并把内联
+
+将追番页的两份卡片真相与两份抓取实现合并为共享模块，并把内联
+
+IIFE 迁移到 definePageIsland 页面孤岛。
+
+- 新增 src/utils/bangumi-card.ts：卡片渲染唯一真相，服务端与客户端
+
+共用；文案由调用方注入，不依赖 siteConfig/i18n
+
+- 新增 src/utils/bangumi-fetch.ts：服务端与客户端共用的抓取实现，
+
+token 由调用方传入（BANGUMI_TOKEN 无 PUBLIC_ 前缀，客户端取不到）
+
+- 新增 src/utils/bangumi-grid-controller.ts：筛选/分页/重建控制器
+
+- BangumiGrid.astro 513 → 139 行，配置改 JSON 注入，删除 cardHtml()
+
+- 删除 BangumiCard.astro（已由 bangumi-card.ts 取代）
+
+- BangumiRefreshButton.astro 改用共享抓取与 formatDateI18nWithTime
+
+修复：
+
+- window.__bangumiGrid_x 守卫导致二次进入页面网格永久失效
+
+- aria-current=false 非法取值，改为未激活时省略属性
+
+- 筛选按钮补 aria-pressed
+
+- 刷新时间戳硬编码 zh-CN，其他语言站点显示中文格式
+
+- bangumi.astro 与 books.astro 空状态硬编码中文改走 i18n（5 语言）
+
+测试：新增 3 个测试文件（41 个用例），含 DOM 契约测试以钉住
+
+服务端模板与客户端选择器的握手。
+
+Git Commit：7ad841e
+
+## 动态图片样式
+
+- 日期：2026-09-21
+- 类型：style
+- 页面：home / dynamic
+- 简述：涉及 首页、动态页（共 3 处变更）
+
+自动同步自 Git 提交，主要涉及：首页、动态页。
+
+Git Commit：5b9355e
+
+## guide
+
+- 日期：2026-09-21
+- 类型：feat
+- 页面：home / site
+- 简述：涉及 首页、全站（共 3 处变更）
+
+自动同步自 Git 提交，主要涉及：首页、全站。
+
+Git Commit：02404c7
+
+## 订阅于联系bug
+
+- 日期：2026-09-21
+- 类型：fix
+- 页面：home / site
+- 简述：涉及 首页、全站（共 3 处变更）
+
+自动同步自 Git 提交，主要涉及：首页、全站。
+
+Git Commit：bea197e
+
+## 图片三个并行上传
+
+- 日期：2026-09-21
+- 类型：feat
+- 页面：dynamic / gallery
+- 简述：涉及 动态页、相册页（共 6 处变更）
+
+自动同步自 Git 提交，主要涉及：动态页、相册页。
+
+Git Commit：7175b4f
+
+## 图片上传大小修改
+
+- 日期：2026-09-21
+- 类型：feat
+- 页面：dynamic / gallery
+- 简述：涉及 动态页、相册页（共 13 处变更）
+
+自动同步自 Git 提交，主要涉及：动态页、相册页。
+
+Git Commit：d7a0c2b
+
+## 友链分类css
+
+- 日期：2026-09-20
+- 类型：style
+- 页面：friends
+- 简述：涉及 友链页（共 12 处变更）
+
+自动同步自 Git 提交，主要涉及：友链页。
+
+Git Commit：20a2911
+
+## 友链申请
+
+- 日期：2026-09-20
+- 类型：feat
+- 页面：friends
+- 简述：涉及 友链页（共 1 处变更）
+
+自动同步自 Git 提交，主要涉及：友链页。
+
+Git Commit：570847a
+
+## 去除看板娘和留言
+
+- 日期：2026-09-17
+- 类型：feat
+- 页面：home / site
+- 简述：涉及 首页、全站（共 4 处变更）
+
+自动同步自 Git 提交，主要涉及：首页、全站。
+
+Git Commit：1b22760
+
+## Biome验证
+
+- 日期：2026-09-17
+- 类型：feat
+- 页面：site
+- 简述：涉及 全站（共 4 处变更）
+
+自动同步自 Git 提交，主要涉及：全站。
+
+Git Commit：855e626
+
+## Update 文章 “projects-weather-widget-responsive-design”
+
+- 日期：2026-09-17
+- 类型：feat
+- 页面：post
+- 简述：涉及 文章详情页（共 1 处变更）
+
+自动同步自 Git 提交，主要涉及：文章详情页。
+
+Git Commit：092d80b
+
+## 后台文章修改页高度bug
+
+- 日期：2026-09-17
+- 类型：fix
+- 页面：site
+- 简述：涉及 全站（共 11 处变更）
+
+自动同步自 Git 提交，主要涉及：全站。
+
+Git Commit：a69ee6f
+
+## 再次更新后台预览缓存版本
+
+- 日期：2026-09-17
+- 类型：feat
+- 页面：site
+- 简述：涉及 全站（共 2 处变更）
+
+自动同步自 Git 提交，主要涉及：全站。
+
+Git Commit：5616d91
+
+## 更新后台预览资源版本号
+
+- 日期：2026-09-17
+- 类型：feat
+- 页面：site
+- 简述：涉及 全站（共 2 处变更）
+
+自动同步自 Git 提交，主要涉及：全站。
+
+Git Commit：fea4ad8
+
 ## 重构文章列表页，新增像素化图片加载动效与分页功能
 
 - 日期：2026-08-21

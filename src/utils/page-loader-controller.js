@@ -1,5 +1,6 @@
 const DEFAULT_HIDE_DELAY = 0;
-const DEFAULT_MAX_WAIT = 8000;
+/** 关键图 / 字体的最长等待；超时直接放行，宁可图片后到也不让用户盯着加载页 */
+const DEFAULT_MAX_WAIT = 2500;
 const DEFAULT_HIDDEN_WAIT = 10000;
 
 export const LOADER_READY_EVENT = "firefly:page-loader-ready";
@@ -77,17 +78,24 @@ function getVisitUrl(visit) {
 const SWUP_SCOPES =
 	"#swup-container, #left-sidebar-dynamic, #right-sidebar-dynamic";
 
+/**
+ * 只等「首屏关键图」：显式标记 data-loader-critical 的图片；
+ * 页面没有标记时退回 fetchpriority="high" 的图片。
+ * 之前会等容器内所有非 lazy 图片（含首屏外的大图），网络慢时加载页要挂好几秒。
+ */
+const CRITICAL_IMAGE_SELECTOR = "img[data-loader-critical]";
+const FALLBACK_IMAGE_SELECTOR = 'img[fetchpriority="high"]';
+
 function collectPendingImages(documentRef) {
 	const containers = documentRef.querySelectorAll(SWUP_SCOPES);
 	const scope = containers.length > 0 ? [...containers] : [documentRef];
-	const images = scope.flatMap((container) => [
-		...container.querySelectorAll("img"),
-	]);
-	return images.filter((image) => {
-		// 跳过尚未进入视口的懒加载图片，避免它们阻塞加载页隐藏
-		if (image.loading === "lazy" && !image.complete) return false;
-		return !image.complete;
-	});
+	const pick = (selector) =>
+		scope.flatMap((container) => [...container.querySelectorAll(selector)]);
+	let images = pick(CRITICAL_IMAGE_SELECTOR);
+	if (images.length === 0) images = pick(FALLBACK_IMAGE_SELECTOR);
+	return images.filter(
+		(image) => !image.complete && !image.closest?.("#page-loader"),
+	);
 }
 
 function waitForImage(image) {
@@ -288,14 +296,19 @@ export function initPageLoader({
 	} else {
 		controller.show("initial");
 
+		// 不再等 window.load：它要等所有图片、第三方统计脚本、天气背景图等全部下完，
+		// 慢网下会把加载页拖到数秒。DOM 就绪后只等首屏关键图 + 字体（带超时）。
 		const hideInitialLoader = () => {
 			windowRef.requestAnimationFrame(() => {
-				void controller.hideWhenReady("window-load");
+				void controller.hideWhenReady("dom-ready");
 			});
 		};
 
-		if (documentRef.readyState === "complete") hideInitialLoader();
-		else windowRef.addEventListener("load", hideInitialLoader, { once: true });
+		if (documentRef.readyState === "loading")
+			documentRef.addEventListener("DOMContentLoaded", hideInitialLoader, {
+				once: true,
+			});
+		else hideInitialLoader();
 	}
 
 	documentRef.addEventListener("astro:page-load", () => {

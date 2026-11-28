@@ -252,13 +252,7 @@ const pollutantItems = extendedItems.filter((item) =>
 			</div>
 
 			<div class="layout-frame__side">
-				<div class="layout-frame__icon weather-widget__big-icon" aria-hidden="true">
-					{heroWeatherIcons.map((icon) => (
-						<span class="weather-widget__icon-item weather-hidden" data-weather-icon data-icon={icon}>
-							<Icon name={`meteocons:${icon}`} is:inline />
-						</span>
-					))}
-				</div>
+				<div class="layout-frame__icon weather-widget__big-icon" aria-hidden="true" data-weather-icon-slot></div>
 				{detailItems.map((item) => (
 					<div class="layout-frame__metric">
 						<span>{item.label}</span>
@@ -278,13 +272,7 @@ const pollutantItems = extendedItems.filter((item) =>
 		</div>
 
 		<div class="layout-frame__portrait">
-			<div class="layout-frame__portrait-art weather-widget__big-icon" aria-hidden="true">
-				{heroWeatherIcons.map((icon) => (
-					<span class="weather-widget__icon-item weather-hidden" data-weather-icon data-icon={icon}>
-						<Icon name={`meteocons:${icon}`} is:inline />
-					</span>
-				))}
-			</div>
+			<div class="layout-frame__portrait-art weather-widget__big-icon" aria-hidden="true" data-weather-icon-slot></div>
 			<div class="layout-frame__place">⌖ <span data-weather-location-label>--</span></div>
 			<div class="layout-frame__temperature"><span data-temperature>--</span><sup>°C</sup></div>
 			<div class="layout-frame__condition" data-weather>--</div>
@@ -316,6 +304,16 @@ const pollutantItems = extendedItems.filter((item) =>
 	<button class="weather-widget__mobile-toggle layout-expand-button" type="button" data-weather-mobile-toggle aria-expanded="false">
 		<span><span data-weather-toggle-label>打开完整数据</span><Icon name="lucide:chevron-down" is:inline /></span>
 	</button>
+
+	<!-- 主天气图标只渲染一份到 <template>（不参与布局/渲染），拿到数据后再克隆进各个槽位；
+	     之前宽屏/竖屏两处各内联 18 个 meteocons SVG，首页 HTML 因此膨胀约 250KB -->
+	<template data-weather-icon-templates>
+		{heroWeatherIcons.map((icon) => (
+			<span class="weather-widget__icon-item" data-weather-icon data-icon={icon}>
+				<Icon name={`meteocons:${icon}`} is:inline />
+			</span>
+		))}
+	</template>
 </section>
 
 <style>
@@ -1849,11 +1847,20 @@ const pollutantItems = extendedItems.filter((item) =>
 		return data;
 	}
 
-	// 图标组件为构建期内联 SVG，无法运行时改 name，改为按代码切换显示
+	// 图标为构建期内联 SVG，只在 <template> 里存一份；按代码克隆对应图标进槽位
 	function setWeatherIcon(container: HTMLElement, weatherIcon: string, isNight: boolean) {
 		const iconName = getWeatherIcon(weatherIcon, isNight);
-		container.querySelectorAll<HTMLElement>("[data-weather-icon]").forEach((el) => {
-			el.classList.toggle("weather-hidden", el.dataset.icon !== iconName);
+		const template = container.querySelector<HTMLTemplateElement>(
+			"template[data-weather-icon-templates]",
+		);
+		const source = template?.content.querySelector<HTMLElement>(
+			`[data-weather-icon][data-icon="${iconName}"]`,
+		);
+		container.querySelectorAll<HTMLElement>("[data-weather-icon-slot]").forEach((slot) => {
+			if (slot.dataset.currentIcon === iconName) return;
+			slot.replaceChildren(...(source ? [source.cloneNode(true)] : []));
+			slot.dataset.currentIcon = iconName;
+			respectReducedMotion(slot);
 		});
 	}
 

@@ -42,71 +42,109 @@ function movingMark(line: { type: "阳" | "阴"; changing: boolean }): string {
 
 <style>
 	.hexagram-diagram {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1.2rem 1.5rem;
-		align-items: flex-start;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+		gap: 0.75rem;
+		align-items: stretch;
 	}
 
 	.hexagram {
-		display: grid;
-		gap: 0.35rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.55rem;
+		padding: 0.85rem 0.9rem;
+		border-radius: 0.9rem;
+		border: 1.5px solid var(--div-border, rgba(255, 92, 147, 0.24));
+		background: var(--div-surface-soft, rgba(255, 248, 252, 0.75));
+		box-shadow: 2px 2px 0 var(--div-cel-shadow, rgba(255, 92, 147, 0.14));
 	}
 
 	.hexagram__name {
 		display: flex;
-		align-items: baseline;
-		gap: 0.4rem;
-		font-size: 0.9rem;
-		font-weight: 700;
-		white-space: nowrap;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.18rem;
+		text-align: center;
 	}
 
 	.hexagram__note {
-		font-size: 0.72rem;
-		font-weight: 500;
-		color: var(--content-meta);
+		padding: 0.08rem 0.48rem;
+		border-radius: 999px;
+		background: var(--div-accent-soft, rgba(255, 92, 147, 0.12));
+		color: var(--div-sakura, #ff5c93);
+		font-family: "JetBrains Mono", ui-monospace, monospace;
+		font-size: 0.66rem;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+	}
+
+	.hexagram__title {
+		font-size: 0.96rem;
+		font-weight: 800;
+		color: var(--deep-text);
 	}
 
 	.hexagram__lines {
 		display: grid;
-		gap: 0.3rem;
+		gap: 0.34rem;
 	}
 
 	.hexagram__row {
+		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
-		height: 0.7rem;
+		justify-content: center;
+		height: 0.72rem;
 	}
 
 	.hexagram__yao {
 		display: block;
-		height: 0.28rem;
-		width: 3.2rem;
-		border-radius: 1px;
-		background: currentColor;
+		height: 0.34rem;
+		width: 4.1rem;
+		border-radius: 999px;
+		background: var(--deep-text);
+		opacity: 0.86;
 	}
 
 	.hexagram__yao.is-yin {
 		background: linear-gradient(
 			to right,
-			currentColor 0%,
-			currentColor 38%,
-			transparent 38%,
-			transparent 62%,
-			currentColor 62%,
-			currentColor 100%
+			var(--deep-text) 0%,
+			var(--deep-text) 40%,
+			transparent 40%,
+			transparent 60%,
+			var(--deep-text) 60%,
+			var(--deep-text) 100%
+		);
+	}
+
+	.hexagram__yao.is-changing {
+		background: var(--div-sakura, #ff5c93);
+		opacity: 1;
+		box-shadow: 0 0 8px rgba(255, 92, 147, 0.45);
+	}
+
+	.hexagram__yao.is-yin.is-changing {
+		background: linear-gradient(
+			to right,
+			var(--div-sakura, #ff5c93) 0%,
+			var(--div-sakura, #ff5c93) 40%,
+			transparent 40%,
+			transparent 60%,
+			var(--div-sakura, #ff5c93) 60%,
+			var(--div-sakura, #ff5c93) 100%
 		);
 	}
 
 	.hexagram__mark {
+		position: absolute;
+		left: calc(50% + 2.35rem);
+		font-family: "JetBrains Mono", ui-monospace, monospace;
 		font-size: 0.72rem;
+		font-weight: 800;
 		line-height: 1;
-		color: var(--content-meta);
-	}
-
-	.hexagram__yao.is-changing {
-		box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
+		color: var(--div-sakura, #ff5c93);
 	}
 </style>

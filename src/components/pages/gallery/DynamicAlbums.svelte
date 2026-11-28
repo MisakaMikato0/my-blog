@@ -30,7 +30,6 @@ onMount(async () => {
 			.map((a) => {
 				const photos = a.photos || [];
 				const coverPath: string = a.cover || photos[0]?.path || "";
-				// 取前3张照片URL
 				const photoUrls = photos.slice(0, 3).map((p) => `${cdnBase}${p.path}`);
 				return {
 					id: a.id,
@@ -60,18 +59,34 @@ onMount(async () => {
 				if (!tag || existing.has(tag)) continue;
 				existing.add(tag);
 				const btn = document.createElement("button");
+				btn.type = "button";
 				btn.dataset.tag = tag;
 				btn.className = "tools-tab-btn tools-tab-btn-inactive";
-				btn.textContent = tag;
+				btn.textContent = `#${tag}`;
 				filterEl.appendChild(btn);
 			}
 		}
 
-		// 空态控制
+		// 同步顶部拍立得胶片计数存根与空态
 		const grid = document.querySelector<HTMLElement>("[data-album-grid]");
 		const empty = document.querySelector<HTMLElement>("[data-album-empty]");
+		const albumCountEl = document.querySelector<HTMLElement>(
+			"[data-gallery-album-count]",
+		);
+		const photoCountEl = document.querySelector<HTMLElement>(
+			"[data-gallery-photo-count]",
+		);
+		const staticCount = Number(grid?.dataset.staticCount || 0);
+		const staticPhotos = Number(grid?.dataset.staticPhotos || 0);
+		const dynamicPhotos = list.reduce((sum, a) => sum + a.photoCount, 0);
+
+		if (albumCountEl) {
+			albumCountEl.textContent = String(staticCount + list.length);
+		}
+		if (photoCountEl) {
+			photoCountEl.textContent = String(staticPhotos + dynamicPhotos);
+		}
 		if (grid && empty) {
-			const staticCount = Number(grid.dataset.staticCount || 0);
 			empty.style.display =
 				staticCount === 0 && list.length === 0 ? "flex" : "none";
 		}
@@ -85,13 +100,16 @@ onMount(async () => {
 	<a
 		href={url(`/gallery/${album.id}/`)}
 		data-tags={(album.tags || []).join(",") || ""}
+		data-search={[album.name, album.description || "", album.date || "", album.location || "", ...(album.tags || [])].filter(Boolean).join(" ")}
 		class="album-card group"
 	>
+		<span class="polaroid-tape" aria-hidden="true"></span>
+
 		<div class="polaroid-stack">
-			{#each (album.photos.length >= 3 ? album.photos : (() => { const p = [...album.photos]; while (p.length < 3) { p.push(album.coverUrl || ""); } return p; })()) as photo, i}
+			{#each (album.photos.length >= 3 ? album.photos : (() => { const p = [...album.photos]; while (p.length < 3) { p.push(album.coverUrl || ""); } return p; })()) as photo, i (i)}
 				<div
 					class="polaroid-photo"
-					style="--polaroid-rotate: {[-3, 5, -2][i]}deg; --polaroid-offset: {[0, 4, 8][i]}px; z-index: {3 - i};"
+					style="--polaroid-rotate: {[-3, 4.5, -1.8][i]}deg; --polaroid-offset: {[0, 3, 6][i]}px; z-index: {3 - i};"
 				>
 					{#if photo}
 						<img
@@ -104,30 +122,37 @@ onMount(async () => {
 							height="300"
 						/>
 					{:else}
-						<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-							<span class="text-gray-400 text-3xl">📷</span>
+						<div class="polaroid-empty">
+							<span>📷</span>
 						</div>
 					{/if}
 				</div>
 			{/each}
-		</div>
 
-		<div class="album-card-badge">
-			{album.photoCount} {i18n(I18nKey.galleryPhotos)}
+			<div class="album-card-badge">
+				<span aria-hidden="true">✦</span>
+				<span>{album.photoCount} {i18n(I18nKey.galleryPhotos)}</span>
+			</div>
 		</div>
 
 		<div class="polaroid-details">
-			<h3 class="polaroid-title">{album.name}</h3>
+			<div class="polaroid-title-row">
+				<h3 class="polaroid-title">{album.name}</h3>
+				<span class="polaroid-arrow" aria-hidden="true">↗</span>
+			</div>
+			{#if album.description}
+				<p class="polaroid-desc">{album.description}</p>
+			{/if}
 			<div class="polaroid-meta">
 				{#if album.date}
-					<span>{album.date}</span>
+					<span class="polaroid-meta-chip">{album.date}</span>
 				{/if}
 				{#if album.location}
-					<span class="polaroid-location">
-						<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
-							<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+					<span class="polaroid-meta-chip polaroid-location">
+						<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z" />
 						</svg>
-						{album.location}
+						<span>{album.location}</span>
 					</span>
 				{/if}
 			</div>

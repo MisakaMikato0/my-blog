@@ -14,7 +14,7 @@ interface Props {
 
 let { method, data, question: initialQuestion = "" }: Props = $props();
 
-let question = $state(initialQuestion);
+let question = $state("");
 let status: "idle" | "loading" | "done" | "error" = $state("idle");
 let resultText = $state("");
 let promptText = $state("");
@@ -187,7 +187,8 @@ async function copyPrompt() {
 
 <div class="ai-box">
 	<div class="ai-box__header">
-		<span class="ai-box__title"> 解卦（偷偷发给幽幽子）</span>
+		<span class="ai-box__spark" aria-hidden="true">✿</span>
+		<span class="ai-box__title">解卦（偷偷发给幽幽子）</span>
 		<span class="ai-box__badge">Beta</span>
 	</div>
 	<div class="ai-box__question">
@@ -517,69 +518,87 @@ async function copyPrompt() {
 
 <style>
 	.ai-box {
-		margin-top: 1rem;
-		padding: 1rem;
-		border: 1px dashed var(--line-divider);
-		border-radius: var(--radius-medium);
-		background: transparent;
+		position: relative;
+		margin-top: 0.15rem;
+		padding: 1.15rem 1.25rem;
+		border: 1.5px solid var(--div-border, rgba(255, 92, 147, 0.26));
+		border-radius: 1.05rem;
+		background: var(
+			--div-ai-bg,
+			linear-gradient(135deg, rgba(255, 92, 147, 0.06), rgba(139, 92, 246, 0.06))
+		);
+		box-shadow: 3px 3px 0 var(--div-cel-shadow, rgba(255, 92, 147, 0.15));
 	}
 
 	.ai-box__header {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.45rem;
 		margin-bottom: 0.75rem;
 	}
 
+	.ai-box__spark {
+		color: var(--div-sakura, #ff5c93);
+		font-size: 0.95rem;
+	}
+
 	.ai-box__title {
-		font-weight: 600;
+		font-weight: 800;
+		font-size: 0.95rem;
 		color: var(--deep-text);
 	}
 
 	.ai-box__badge {
-		padding: 0.05rem 0.4rem;
-		border-radius: var(--radius-small);
-		background: var(--btn-regular-bg-hover);
-		color: var(--content-meta);
-		font-size: 0.7rem;
+		padding: 0.1rem 0.48rem;
+		border-radius: 999px;
+		background: var(--div-accent-soft, rgba(255, 92, 147, 0.14));
+		color: var(--div-sakura, #ff5c93);
+		font-family: "JetBrains Mono", ui-monospace, monospace;
+		font-size: 0.66rem;
+		font-weight: 800;
 		letter-spacing: 0.05em;
 	}
 
 	.ai-box__question {
 		display: flex;
-		gap: 0.5rem;
+		flex-wrap: wrap;
+		gap: 0.55rem;
 	}
 
 	.ai-box__question input {
-		flex: 1;
+		flex: 1 1 220px;
 		min-width: 0;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-medium);
-		background: transparent;
+		padding: 0.56rem 0.85rem;
+		border: 1.5px solid var(--div-border, rgba(255, 92, 147, 0.24));
+		border-radius: 0.75rem;
+		background: var(--div-surface, #ffffff);
 		color: var(--deep-text);
 		font-size: 0.9rem;
 		outline: none;
-		transition: border-color 0.15s;
+		transition:
+			border-color 0.18s ease,
+			box-shadow 0.18s ease;
 	}
 
 	.ai-box__question-text {
-		flex: 1;
+		flex: 1 1 220px;
 		min-width: 0;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-medium);
-		background: var(--btn-regular-bg-hover);
+		padding: 0.56rem 0.85rem;
+		border: 1px dashed var(--div-border-strong, rgba(255, 92, 147, 0.45));
+		border-radius: 0.75rem;
+		background: var(--div-surface, #ffffff);
 		color: var(--deep-text);
-		font-size: 0.9rem;
-		line-height: 1.4;
+		font-size: 0.88rem;
+		line-height: 1.45;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.ai-box__question input:focus {
-		border-color: var(--deep-text);
+		border-color: var(--div-sakura, #ff5c93);
+		box-shadow: 0 0 0 3px var(--div-accent-soft, rgba(255, 92, 147, 0.14));
 	}
 
 	.ai-box__question input:disabled {
@@ -588,82 +607,112 @@ async function copyPrompt() {
 
 	.ai-box__button {
 		flex-shrink: 0;
-		padding: 0.5rem 1.1rem;
-		border: 1px solid var(--deep-text);
-		border-radius: var(--radius-medium);
-		background: transparent;
-		color: var(--deep-text);
-		font-weight: 600;
-		font-size: 0.9rem;
+		padding: 0.56rem 1.4rem;
+		border: 0;
+		border-radius: 999px;
+		background: linear-gradient(
+			135deg,
+			var(--div-sakura, #ff5c93),
+			var(--div-violet, #8b5cf6)
+		);
+		color: #ffffff;
+		font-weight: 800;
+		font-size: 0.88rem;
 		cursor: pointer;
+		box-shadow: 0 6px 16px -6px rgba(255, 92, 147, 0.5);
 		transition:
-			background 0.15s,
-			color 0.15s;
+			transform 0.16s ease,
+			opacity 0.16s ease;
 	}
 
 	.ai-box__button:hover:not(:disabled) {
-		background: var(--deep-text);
-		color: var(--page-bg);
+		transform: translateY(-1px);
+		opacity: 0.95;
+	}
+
+	.ai-box__button:active:not(:disabled) {
+		transform: scale(0.97);
 	}
 
 	.ai-box__button:disabled {
-		opacity: 0.5;
+		opacity: 0.55;
 		cursor: not-allowed;
 	}
 
 	.ai-box__error {
-		margin-top: 0.75rem;
-		color: var(--article-pinned-accent);
+		margin: 0.75rem 0 0;
+		color: #f43f5e;
 		font-size: 0.85rem;
+		font-weight: 600;
 	}
 
 	.ai-box__hint {
-		margin-top: 0.75rem;
+		margin: 0.7rem 0 0;
 		color: var(--content-meta);
-		font-size: 0.8rem;
-		line-height: 1.5;
+		font-size: 0.78rem;
+		line-height: 1.55;
 	}
 
 	.ai-box__result {
-		margin-top: 0.75rem;
-		padding: 0.75rem 0.9rem;
-		border-left: 2px solid var(--deep-text);
-		background: var(--btn-regular-bg-hover);
+		margin-top: 0.85rem;
+		padding: 0.9rem 1.05rem;
+		border-radius: 0.85rem;
+		border: 1px solid var(--div-border, rgba(255, 92, 147, 0.24));
+		border-left: 3.5px solid var(--div-sakura, #ff5c93);
+		background: var(--div-surface, #ffffff);
 		color: var(--deep-text);
 		font-size: 0.9rem;
-		line-height: 1.8;
+		line-height: 1.85;
 		white-space: pre-wrap;
 		word-break: break-word;
 	}
 
 	.ai-box__fallback-note {
-		margin-top: 0.75rem;
+		margin: 0.75rem 0 0;
 		color: var(--content-meta);
-		font-size: 0.85rem;
-		line-height: 1.6;
+		font-size: 0.84rem;
+		line-height: 1.65;
 	}
 
 	.ai-box__result--prompt {
 		max-height: 20rem;
 		overflow-y: auto;
 		font-size: 0.82rem;
-		line-height: 1.6;
+		line-height: 1.65;
 	}
 
 	.ai-box__copy-btn {
-		margin-top: 0.6rem;
-		padding: 0.4rem 1rem;
-		border: none;
-		border-radius: 0.5rem;
-		background: var(--btn-regular-bg);
-		color: var(--deep-text);
-		font-size: 0.85rem;
+		margin-top: 0.65rem;
+		padding: 0.45rem 1.1rem;
+		border: 1px solid var(--div-border-strong, rgba(255, 92, 147, 0.45));
+		border-radius: 999px;
+		background: var(--div-accent-soft, rgba(255, 92, 147, 0.12));
+		color: var(--div-sakura, #ff5c93);
+		font-size: 0.82rem;
+		font-weight: 700;
 		cursor: pointer;
-		transition: background 0.2s ease;
+		transition:
+			transform 0.15s ease,
+			opacity 0.15s ease;
 	}
 
 	.ai-box__copy-btn:hover {
-		background: var(--btn-regular-bg-hover);
+		transform: translateY(-1px);
+	}
+
+	@media (max-width: 640px) {
+		.ai-box {
+			padding: 0.95rem;
+		}
+
+		.ai-box__question input {
+			font-size: 1rem;
+		}
+
+		.ai-box__button {
+			width: 100%;
+			justify-content: center;
+		}
 	}
 
 	/* ── 风水罗盘 loading 覆盖层 ──────────────────── */

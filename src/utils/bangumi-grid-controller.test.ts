@@ -302,4 +302,53 @@ describe("网格控制器", () => {
 		`;
 		expect(() => defineBangumiGridIsland()).not.toThrow();
 	});
+
+	it("支持关键词实时检索与排序切换", () => {
+		const itemA = makeItem(1, 2);
+		itemA.subject.name_cn = "葬送的芙莉莲";
+		itemA.subject.score = 9.1;
+		const itemB = makeItem(2, 2);
+		itemB.subject.name_cn = "孤独摇滚";
+		itemB.subject.score = 9.5;
+
+		document.body.innerHTML = `
+			<div class="bangumi-section" data-section="anime">
+				<button data-filter="all" data-section="anime" type="button">全部<span class="ml-1">(2)</span></button>
+				<input type="search" data-bangumi-search />
+				<button type="button" data-bangumi-sort="default">默认</button>
+				<button type="button" data-bangumi-sort="score">高分</button>
+				<div class="bangumi-grid" data-bangumi-grid>
+					<div class="bangumi-item" data-item-section="anime" data-item-status="collect" data-item-index="0" data-item-score="9.1" data-item-search="葬送的芙莉莲"><a>芙莉莲</a></div>
+					<div class="bangumi-item" data-item-section="anime" data-item-status="collect" data-item-index="1" data-item-score="9.5" data-item-search="孤独摇滚"><a>孤独摇滚</a></div>
+				</div>
+				<div data-bangumi-empty-filter hidden></div>
+				<nav class="bangumi-pagination" data-bangumi-pagination hidden></nav>
+				<script type="application/json" data-bangumi-grid-config>${JSON.stringify(CONFIG)}</script>
+			</div>
+		`;
+		defineBangumiGridIsland();
+
+		const sortScoreBtn = document.querySelector<HTMLButtonElement>(
+			'[data-bangumi-sort="score"]',
+		);
+		sortScoreBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		const cards = document.querySelectorAll<HTMLElement>(".bangumi-item");
+		expect(cards[1]?.style.order).toBe("0");
+		expect(cards[0]?.style.order).toBe("1");
+
+		const search = document.querySelector<HTMLInputElement>(
+			"[data-bangumi-search]",
+		) as HTMLInputElement;
+		search.value = "孤独";
+		search.dispatchEvent(new Event("input", { bubbles: true }));
+		expect(visibleItems()).toEqual(["1"]);
+
+		search.value = "不存在的番";
+		search.dispatchEvent(new Event("input", { bubbles: true }));
+		expect(visibleItems()).toEqual([]);
+		expect(
+			document.querySelector<HTMLElement>("[data-bangumi-empty-filter]")
+				?.hidden,
+		).toBe(false);
+	});
 });

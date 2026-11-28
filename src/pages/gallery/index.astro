@@ -1,6 +1,5 @@
 ---
 import Icon from "@components/common/Icon.astro";
-import PageTitle from "@/components/common/PageTitle.astro";
 import AlbumCard from "@/components/pages/gallery/AlbumCard.astro";
 import DynamicAlbums from "@/components/pages/gallery/DynamicAlbums.svelte";
 import GalleryBackground from "@/components/pages/gallery/GalleryBackground.svelte";
@@ -28,7 +27,7 @@ const description = i18n(I18nKey.galleryMotto);
 
 const albums = galleryConfig.albums.map((album) => {
 	const photos = scanAlbumPhotos(album.id);
-	// Use 640px WebP thumbs in the list view; detail pages still load originals
+	// 列表页使用 640px 缩略图，详情页加载原图
 	const thumbPhotos = photos.map((photo) => getPhotoThumb(photo) || photo);
 	const cover = getAlbumCover(album, photos);
 	const thumbCover = getPhotoThumb(cover) || cover;
@@ -43,6 +42,7 @@ const albums = galleryConfig.albums.map((album) => {
 	};
 });
 
+const totalPhotos = albums.reduce((sum, album) => sum + album.photoCount, 0);
 const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
 
 // 模糊背景：优先使用第一个相册封面，其次文章封面随机图接口，最后本地兜底
@@ -56,16 +56,18 @@ const tabs = [
 		id: "local",
 		name: i18n(I18nKey.galleryLocalAlbum),
 		icon: "material-symbols:folder-rounded",
+		sub: "SCRAPBOOK",
 	},
 	{
 		id: "network",
 		name: i18n(I18nKey.galleryNetworkAlbum),
 		icon: "material-symbols:wallpaper",
+		sub: "GACHA WALLPAPER",
 	},
 ];
 ---
 
-<MainGridLayout title={title} description={description}>
+<MainGridLayout title={title} description={description} hasOwnH1>
   <script is:inline>
     // Pre-paint marker: keep local album cards hidden until the unified entrance plays
     document.documentElement.classList.add("gallery-entrance-pending");
@@ -76,98 +78,144 @@ const tabs = [
     apiUrls={bgApiUrls}
     fallback={bgFallback}
   />
-  <div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-    <div class="gallery-panel z-10 px-9 py-6 relative w-full">
-      <div class="mb-4 flex items-center justify-between gap-4">
-        <PageTitle title={title} eyebrow="Gallery"
-          description={i18n(I18nKey.galleryMotto)}
-          variant="stacked" />
-        <a
-          href={url("/gallery/admin/")}
-          class="gallery-admin-entry inline-flex shrink-0 items-center justify-center rounded-lg w-9 h-9 text-neutral-500 hover:text-(--primary) dark:text-neutral-400 dark:hover:text-(--primary) transition-colors"
-          title={i18n(I18nKey.galleryAdmin)}
-          aria-label={i18n(I18nKey.galleryAdmin)}
-          data-gallery-admin-entry
-          style="display:none"
-        >
-          <Icon name="material-symbols:manage-accounts-rounded" class="text-xl" />
-        </a>
+
+  <section class="gallery-showcase" data-gallery-root>
+    <!-- 顶部：可爱的二次元拍立得手帐横幅 -->
+    <header class="gallery-hero gallery-panel">
+      <div class="gallery-hero__main">
+        <div class="gallery-hero__eyebrow-row">
+          <span class="gallery-hero__pill">
+            <span class="gallery-hero__dot" aria-hidden="true"></span>
+            <span>MEMORY SCRAPBOOK // 光影手帐</span>
+          </span>
+          <span class="gallery-hero__jp" lang="ja" aria-hidden="true">
+            思い出アルバム ✿
+          </span>
+          <a
+            href={url("/gallery/admin/")}
+            class="gallery-admin-entry"
+            title={i18n(I18nKey.galleryAdmin)}
+            aria-label={i18n(I18nKey.galleryAdmin)}
+            data-gallery-admin-entry
+            style="display:none"
+          >
+            <Icon name="material-symbols:manage-accounts-rounded" class="text-base" />
+            <span>管理</span>
+          </a>
+        </div>
+
+        <div class="gallery-hero__title-row">
+          <h1 class="gallery-hero__title">{title}</h1>
+          <span class="gallery-hero__stamp" aria-hidden="true">INSTANT ✦ 24EXP</span>
+        </div>
+
+        <p class="gallery-hero__subtitle">
+          <span class="gallery-hero__quote" aria-hidden="true">「</span>{description}<span class="gallery-hero__quote" aria-hidden="true">」</span>
+        </p>
       </div>
 
-      <div class="border-b border-(--line-divider) mb-3 relative">
-        <div class="overflow-x-auto" data-tab-scroll-container>
-          <nav class="flex min-w-max space-x-8" aria-label="Gallery Tabs" data-gallery-tab-nav>
+      <!-- 右侧：拍立得胶片计数存根 -->
+      <aside class="gallery-hero__counter" aria-label="相册统计">
+        <div class="gallery-counter-head" aria-hidden="true">
+          <span class="gallery-counter-rec">● REC</span>
+          <span>FUJI-SAKURA 400</span>
+        </div>
+        <div class="gallery-counter-grid">
+          <div class="gallery-counter-cell">
+            <span class="gallery-counter-val" data-gallery-album-count>{albums.length}</span>
+            <span class="gallery-counter-label">本手帐</span>
+          </div>
+          <div class="gallery-counter-cell">
+            <span class="gallery-counter-val" data-gallery-photo-count>{totalPhotos}</span>
+            <span class="gallery-counter-label">张留影</span>
+          </div>
+        </div>
+      </aside>
+    </header>
+
+    <!-- 主体内容区：毛玻璃手帐画板 -->
+    <div class="gallery-board gallery-panel">
+      <!-- 顶部双模式胶囊切换栏（本地相册 / 网络随机壁纸机） -->
+      <div class="gallery-mode-bar">
+        <div class="gallery-mode-scroll" data-tab-scroll-container>
+          <nav class="gallery-mode-nav" aria-label="Gallery Tabs" data-gallery-tab-nav>
             <div class="gallery-tab-indicator" data-gallery-tab-indicator></div>
             {tabs.map((tab) => (
               <button
                 class:list={[
-                  "gallery-tab-btn whitespace-nowrap py-4 px-1 font-medium text-sm transition-colors duration-200 flex items-center gap-2",
+                  "gallery-tab-btn",
                   {
                     "gallery-tab-btn-active": tab.id === "local",
-                    "gallery-tab-btn-inactive": tab.id !== "local"
-                  }
+                    "gallery-tab-btn-inactive": tab.id !== "local",
+                  },
                 ]}
                 data-gallery-tab={tab.id}
                 type="button"
               >
-                <Icon name={tab.icon} class="text-[1.1rem]" />
-                {tab.name}
+                <Icon name={tab.icon} class="text-[1.08rem]" />
+                <span>{tab.name}</span>
               </button>
             ))}
           </nav>
         </div>
       </div>
 
+      <!-- 本地 + 云端相册手帐区 -->
       <div data-gallery-section="local">
-        <!-- 搜索框 -->
-        <div class="gallery-search-wrapper">
-          <div class="gallery-search-input-group">
-            <Icon name="material-symbols:search-rounded" class="gallery-search-icon" />
-            <input
-              type="text"
-              class="gallery-search-input"
-              placeholder={i18n(I18nKey.gallerySearchPlaceholder)}
-              data-gallery-search
-              aria-label={i18n(I18nKey.gallerySearch)}
-            />
-            <button
-              class="gallery-search-clear"
-              data-gallery-search-clear
-              type="button"
-              aria-label="Clear search"
-              style="display:none"
-            >
-              <Icon name="material-symbols:close-rounded" />
-            </button>
-          </div>
-        </div>
-
-        {albums.length > 0 && allTags.length > 0 && (
-          <div class="tools-tab-wrapper">
-            <div class="tools-tab-pill" data-gallery-filter>
-              <div class="tools-tab-indicator gallery-filter-indicator" style="opacity:0;"></div>
+        <div class="gallery-controls-row">
+          <!-- 搜索框 -->
+          <div class="gallery-search-wrapper">
+            <div class="gallery-search-input-group">
+              <Icon name="material-symbols:search-rounded" class="gallery-search-icon" />
+              <input
+                type="text"
+                class="gallery-search-input"
+                placeholder={i18n(I18nKey.gallerySearchPlaceholder)}
+                data-gallery-search
+                aria-label={i18n(I18nKey.gallerySearch)}
+              />
               <button
-                data-tag="all"
-                class="tools-tab-btn tools-tab-btn-active"
+                class="gallery-search-clear"
+                data-gallery-search-clear
+                type="button"
+                aria-label="Clear search"
+                style="display:none"
               >
-                {i18n(I18nKey.all)}
+                <Icon name="material-symbols:close-rounded" />
               </button>
-              {allTags.map((tag) => (
-                <button
-                  data-tag={tag}
-                  class="tools-tab-btn tools-tab-btn-inactive"
-                >
-                  {tag}
-                </button>
-              ))}
             </div>
           </div>
-        )}
+
+          {albums.length > 0 && allTags.length > 0 && (
+            <div class="tools-tab-wrapper">
+              <div class="tools-tab-pill" data-gallery-filter>
+                <div class="tools-tab-indicator gallery-filter-indicator" style="opacity:0;"></div>
+                <button
+                  data-tag="all"
+                  type="button"
+                  class="tools-tab-btn tools-tab-btn-active"
+                >
+                  {i18n(I18nKey.all)}
+                </button>
+                {allTags.map((tag) => (
+                  <button
+                    data-tag={tag}
+                    type="button"
+                    class="tools-tab-btn tools-tab-btn-inactive"
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div
           class="album-grid"
           data-album-grid
           data-static-count={albums.length}
+          data-static-photos={totalPhotos}
         >
           {albums.map((album) => (
             <AlbumCard
@@ -180,229 +228,222 @@ const tabs = [
               location={album.location}
               tags={album.tags}
               photoCount={album.photoCount}
+              captionTexts={album.captionTexts}
             />
           ))}
           <DynamicAlbums client:load />
         </div>
+
         <div
-          class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-500"
+          class="gallery-empty-box"
           style={`display:${albums.length === 0 ? "flex" : "none"}`}
           data-album-empty
         >
-          <Icon name="material-symbols:photo-library" class="text-6xl mb-4 opacity-50" />
-          <p class="text-lg">{i18n(I18nKey.galleryNoAlbums)}</p>
+          <p class="gallery-empty-kaomoji" aria-hidden="true">(｡•́︿•̀｡)</p>
+          <p class="gallery-empty-title">{i18n(I18nKey.galleryNoAlbums)}</p>
         </div>
+
         <div
-          class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-500"
+          class="gallery-empty-box"
           style="display:none"
           data-album-search-empty
         >
-          <Icon name="material-symbols:search-off-rounded" class="text-6xl mb-4 opacity-50" />
-          <p class="text-lg">{i18n(I18nKey.gallerySearchNoResults)}</p>
+          <p class="gallery-empty-kaomoji" aria-hidden="true">(´・ω・｀)</p>
+          <p class="gallery-empty-title">{i18n(I18nKey.gallerySearchNoResults)}</p>
         </div>
       </div>
 
+      <!-- 网络随机二次元壁纸扭蛋机 -->
       <div data-gallery-section="network" class="hidden">
         <NetworkAlbum client:load />
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- 标签筛选 + 搜索 + tab 切换 JS -->
+  <!-- 标签筛选 + 搜索 + tab 切换 JS（兼容 Swup 无刷切页重挂） -->
   <script>
-    // @ts-nocheck - 内联 UI 脚本，保持纯 JS，跳过 TS 严格 DOM 类型检查
+    // @ts-nocheck - 轻量 UI 交互脚本
     (function () {
-      /* ---- Tab 切换 ---- */
-      var tabNav = document.querySelector("[data-gallery-tab-nav]");
-      var tabBtns = tabNav ? Array.from(tabNav.querySelectorAll("[data-gallery-tab]")) : [];
-      var indicator = tabNav ? tabNav.querySelector("[data-gallery-tab-indicator]") : null;
-      var sections = {
-        local: document.querySelector('[data-gallery-section="local"]'),
-        network: document.querySelector('[data-gallery-section="network"]'),
-      };
+      function mountGalleryPage() {
+        var root = document.querySelector("[data-gallery-root]");
+        if (!root || root.dataset.galleryBound === "1") return;
+        root.dataset.galleryBound = "1";
 
-      function updateTabIndicator(btn) {
-        if (!indicator || !tabNav) return;
-        var navRect = tabNav.getBoundingClientRect();
-        var btnRect = btn.getBoundingClientRect();
-        indicator.style.left = btnRect.left - navRect.left + "px";
-        indicator.style.width = btnRect.width + "px";
-      }
+        /* ---- Tab 切换 ---- */
+        var tabNav = root.querySelector("[data-gallery-tab-nav]");
+        var tabBtns = tabNav ? Array.from(tabNav.querySelectorAll("[data-gallery-tab]")) : [];
+        var indicator = tabNav ? tabNav.querySelector("[data-gallery-tab-indicator]") : null;
+        var sections = {
+          local: root.querySelector('[data-gallery-section="local"]'),
+          network: root.querySelector('[data-gallery-section="network"]'),
+        };
 
-      tabBtns.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var id = btn.dataset.galleryTab;
-          tabBtns.forEach(function (b) {
-            b.classList.remove("gallery-tab-btn-active");
-            b.classList.add("gallery-tab-btn-inactive");
+        function updateTabIndicator(btn) {
+          if (!indicator || !tabNav || !btn) return;
+          var navRect = tabNav.getBoundingClientRect();
+          var btnRect = btn.getBoundingClientRect();
+          indicator.style.left = btnRect.left - navRect.left + "px";
+          indicator.style.width = btnRect.width + "px";
+        }
+
+        tabBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.dataset.galleryTab;
+            tabBtns.forEach(function (b) {
+              b.classList.remove("gallery-tab-btn-active");
+              b.classList.add("gallery-tab-btn-inactive");
+            });
+            btn.classList.remove("gallery-tab-btn-inactive");
+            btn.classList.add("gallery-tab-btn-active");
+            updateTabIndicator(btn);
+            if (sections.local) {
+              sections.local.classList.toggle("hidden", id !== "local");
+            }
+            if (sections.network) {
+              sections.network.classList.toggle("hidden", id !== "network");
+            }
           });
-          btn.classList.remove("gallery-tab-btn-inactive");
-          btn.classList.add("gallery-tab-btn-active");
-          updateTabIndicator(btn);
-          if (sections.local) {
-            sections.local.classList.toggle("hidden", id !== "local");
-          }
-          if (sections.network) {
-            sections.network.classList.toggle("hidden", id !== "network");
-          }
         });
-      });
 
-      function initTabIndicator() {
-        var active = tabNav ? tabNav.querySelector(".gallery-tab-btn-active") : null;
-        if (active) updateTabIndicator(active);
-      }
-      initTabIndicator();
-      document.addEventListener("astro:page-load", initTabIndicator);
+        var activeTab = tabNav ? tabNav.querySelector(".gallery-tab-btn-active") : null;
+        if (activeTab) requestAnimationFrame(function () { updateTabIndicator(activeTab); });
 
-      /* ---- 搜索 ---- */
-      var searchInput = document.querySelector("[data-gallery-search]");
-      var searchClear = document.querySelector("[data-gallery-search-clear]");
-      var cardContainer = document.querySelector("[data-album-grid]");
-      var searchEmpty = document.querySelector("[data-album-search-empty]");
-      var filterEmpty = document.querySelector("[data-album-empty]");
-      var searchTimer = null;
+        /* ---- 搜索 ---- */
+        var searchInput = root.querySelector("[data-gallery-search]");
+        var searchClear = root.querySelector("[data-gallery-search-clear]");
+        var cardContainer = root.querySelector("[data-album-grid]");
+        var searchEmpty = root.querySelector("[data-album-search-empty]");
+        var filterEmpty = root.querySelector("[data-album-empty]");
+        var searchTimer = null;
 
-      function doSearch() {
-        if (!searchInput || !cardContainer) return;
-        var query = searchInput.value.trim().toLowerCase();
-        var hasQuery = query.length > 0;
+        function initSearchData() {
+          if (!cardContainer) return;
+          cardContainer.querySelectorAll(".album-card").forEach(function (card) {
+            if (!card.dataset.search) {
+              var name = card.querySelector(".polaroid-title")?.textContent || "";
+              var meta = card.querySelector(".polaroid-meta")?.textContent || "";
+              var tags = card.dataset.tags || "";
+              card.dataset.search = name + " " + meta + " " + tags;
+            }
+          });
+        }
 
-        // 清除按钮显隐
+        function doSearch() {
+          if (!cardContainer) return;
+          initSearchData();
+          var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+          var hasQuery = query.length > 0;
+
+          if (searchClear) {
+            searchClear.style.display = hasQuery ? "" : "none";
+          }
+
+          var activeFilter = root.querySelector("[data-gallery-filter] [data-tag].tools-tab-btn-active");
+          var selectedTag = activeFilter ? activeFilter.dataset.tag : "all";
+
+          var cards = cardContainer.querySelectorAll(".album-card");
+          var visibleCount = 0;
+
+          cards.forEach(function (card) {
+            var searchText = (card.dataset.search || "").toLowerCase();
+            var tags = (card.dataset.tags || "").split(",");
+
+            var matchesTag = selectedTag === "all" || (selectedTag && tags.includes(selectedTag));
+            var matchesSearch = !hasQuery || searchText.includes(query);
+
+            if (matchesTag && matchesSearch) {
+              card.style.display = "";
+              card.classList.remove("gallery-card-fade-in");
+              void card.offsetHeight;
+              card.classList.add("gallery-card-fade-in");
+              visibleCount++;
+            } else {
+              card.style.display = "none";
+              card.classList.remove("gallery-card-fade-in");
+            }
+          });
+
+          var noResults = (hasQuery || selectedTag !== "all") && visibleCount === 0 && cards.length > 0;
+          if (searchEmpty) searchEmpty.style.display = noResults ? "flex" : "none";
+          if (filterEmpty) {
+            var staticCount = Number(cardContainer.dataset.staticCount || 0);
+            filterEmpty.style.display = (staticCount === 0 && cards.length === 0 && !noResults) ? "flex" : "none";
+          }
+        }
+
+        if (searchInput) {
+          searchInput.addEventListener("input", function () {
+            if (searchTimer) clearTimeout(searchTimer);
+            searchTimer = setTimeout(doSearch, 200);
+          });
+        }
+
         if (searchClear) {
-          searchClear.style.display = hasQuery ? "" : "none";
-        }
-
-        // 获取当前选中的标签
-        var activeFilter = document.querySelector("[data-gallery-filter] [data-tag].tools-tab-btn-active");
-        var selectedTag = activeFilter ? activeFilter.dataset.tag : "all";
-
-        var cards = cardContainer.querySelectorAll(".album-card");
-        var visibleCount = 0;
-
-        cards.forEach(function (card) {
-          var searchText = (card.dataset.search || "").toLowerCase();
-          var tags = (card.dataset.tags || "").split(",");
-
-          var matchesTag = selectedTag === "all" || (selectedTag && tags.includes(selectedTag));
-          var matchesSearch = !hasQuery || searchText.includes(query);
-
-          if (matchesTag && matchesSearch) {
-            card.style.display = "";
-            card.classList.remove("gallery-card-fade-in");
-            void card.offsetHeight;
-            card.classList.add("gallery-card-fade-in");
-            visibleCount++;
-          } else {
-            card.style.display = "none";
-            card.classList.remove("gallery-card-fade-in");
-          }
-        });
-
-        // 空态切换
-        var noResults = hasQuery && visibleCount === 0;
-        if (searchEmpty) searchEmpty.style.display = noResults ? "flex" : "none";
-        if (filterEmpty) {
-          var staticCount = Number(cardContainer.dataset.staticCount || 0);
-          filterEmpty.style.display = (staticCount === 0 && !noResults) ? "flex" : "none";
-        }
-      }
-
-      if (searchInput) {
-        searchInput.addEventListener("input", function () {
-          if (searchTimer) clearTimeout(searchTimer);
-          searchTimer = setTimeout(doSearch, 250);
-        });
-      }
-
-      if (searchClear) {
-        searchClear.addEventListener("click", function () {
-          if (searchInput) {
-            searchInput.value = "";
-            searchInput.focus();
-          }
-          doSearch();
-        });
-      }
-
-      // 搜索初始化时从 data-search 属性读数据
-      function initSearchData() {
-        if (!cardContainer) return;
-        cardContainer.querySelectorAll(".album-card").forEach(function (card) {
-          // 如果还没有 data-search，从卡片内容构造
-          if (!card.dataset.search) {
-            var name = card.querySelector(".polaroid-title")?.textContent || "";
-            var meta = card.querySelector(".polaroid-meta")?.textContent || "";
-            var tags = card.dataset.tags || "";
-            card.dataset.search = name + " " + meta + " " + tags;
-          }
-        });
-      }
-      initSearchData();
-      document.addEventListener("astro:page-load", initSearchData);
-
-      /* ---- 标签筛选（继承现有逻辑，增加搜索叠加） ---- */
-      var filterContainer = document.querySelector("[data-gallery-filter]");
-      if (filterContainer) {
-        filterContainer.addEventListener("click", function (e) {
-          var target = e.target;
-          var btn = target && target.closest ? target.closest("[data-tag]") : null;
-          if (!btn || btn.classList.contains("tools-tab-btn-active")) return;
-
-          var filters = filterContainer.querySelectorAll("[data-tag]");
-          filters.forEach(function (f) {
-            f.classList.remove("tools-tab-btn-active");
-            f.classList.add("tools-tab-btn-inactive");
-            f.disabled = false;
+          searchClear.addEventListener("click", function () {
+            if (searchInput) {
+              searchInput.value = "";
+              searchInput.focus();
+            }
+            doSearch();
           });
-          btn.classList.remove("tools-tab-btn-inactive");
-          btn.classList.add("tools-tab-btn-active");
-          btn.disabled = true;
+        }
 
-          // 更新指示器
-          var indicator2 = filterContainer.querySelector(".gallery-filter-indicator");
-          if (indicator2) {
-            updateFilterIndicator(filterContainer, btn);
+        initSearchData();
+
+        /* ---- 标签筛选 ---- */
+        var filterContainer = root.querySelector("[data-gallery-filter]");
+        if (filterContainer) {
+          function updateFilterIndicator(container, button) {
+            var indicator2 = container.querySelector(".gallery-filter-indicator");
+            if (!indicator2 || !button) return;
+            var containerRect = container.getBoundingClientRect();
+            var btnRect = button.getBoundingClientRect();
+            indicator2.style.left = btnRect.left - containerRect.left + "px";
+            indicator2.style.width = btnRect.width + "px";
+            indicator2.style.opacity = "1";
           }
 
-          // 重新搜索（叠加标签筛选）
-          doSearch();
-        });
+          filterContainer.addEventListener("click", function (e) {
+            var target = e.target;
+            var btn = target && target.closest ? target.closest("[data-tag]") : null;
+            if (!btn || btn.classList.contains("tools-tab-btn-active")) return;
 
-        function updateFilterIndicator(container, button) {
-          var indicator2 = container.querySelector(".gallery-filter-indicator");
-          if (!indicator2) return;
-          var containerRect = container.getBoundingClientRect();
-          var btnRect = button.getBoundingClientRect();
-          indicator2.style.left = btnRect.left - containerRect.left + "px";
-          indicator2.style.width = btnRect.width + "px";
-          indicator2.style.opacity = "1";
-        }
+            var filters = filterContainer.querySelectorAll("[data-tag]");
+            filters.forEach(function (f) {
+              f.classList.remove("tools-tab-btn-active");
+              f.classList.add("tools-tab-btn-inactive");
+              f.disabled = false;
+            });
+            btn.classList.remove("tools-tab-btn-inactive");
+            btn.classList.add("tools-tab-btn-active");
+            btn.disabled = true;
 
-        // 初始化 filter 指示器
-        function initFilterIndicator() {
+            updateFilterIndicator(filterContainer, btn);
+            doSearch();
+          });
+
           var allBtn = filterContainer.querySelector('[data-tag="all"]');
-          if (allBtn) updateFilterIndicator(filterContainer, allBtn);
+          if (allBtn) requestAnimationFrame(function () { updateFilterIndicator(filterContainer, allBtn); });
         }
-        initFilterIndicator();
-        document.addEventListener("astro:page-load", initFilterIndicator);
+
+        /* ---- 管理入口显隐 ---- */
+        var entry = root.querySelector("[data-gallery-admin-entry]");
+        if (entry) {
+          var hasToken = false;
+          try {
+            hasToken = !!sessionStorage.getItem("gallery-admin-token");
+          } catch (e) {
+            hasToken = false;
+          }
+          entry.style.display = hasToken ? "" : "none";
+        }
       }
 
-      /* ---- 管理入口显隐 ---- */
-      function updateAdminEntryVisibility() {
-        var entry = document.querySelector("[data-gallery-admin-entry]");
-        if (!entry) return;
-        var hasToken = false;
-        try {
-          hasToken = !!sessionStorage.getItem("gallery-admin-token");
-        } catch (e) {
-          hasToken = false;
-        }
-        entry.style.display = hasToken ? "" : "none";
+      mountGalleryPage();
+      if (!window.__galleryPageMountReady) {
+        window.__galleryPageMountReady = true;
+        document.addEventListener("astro:page-load", mountGalleryPage);
       }
-
-      updateAdminEntryVisibility();
-      document.addEventListener("astro:page-load", updateAdminEntryVisibility);
     })();
   </script>
 
@@ -410,7 +451,6 @@ const tabs = [
   <script>
     import gsap from "gsap";
 
-    // 数据窗口：等待又拍云动态卡片插入，静态+动态卡片统一入场（避免两次特效）
     const DATA_WINDOW_MS = 900;
 
     const prefersReducedMotion = () =>
@@ -436,14 +476,14 @@ const tabs = [
 
       gsap.fromTo(
         targets,
-        { opacity: 0, y: 30, filter: "blur(10px)" },
+        { opacity: 0, y: 24, filter: "blur(8px)" },
         {
           opacity: 1,
           y: 0,
           filter: "blur(0px)",
-          duration: 0.6,
-          delay: 0.15,
-          stagger: 0.12,
+          duration: 0.55,
+          delay: 0.1,
+          stagger: 0.1,
           ease: "power2.out",
           overwrite: true,
           onComplete() {
@@ -453,12 +493,7 @@ const tabs = [
       );
     }
 
-    /**
-     * 统一入场：窗口内静态+动态卡片一起动画；
-     * 窗口已结束则只动画新插入的卡片（兜底，不会一直空白）。
-     */
     function playEntrance(localSection: HTMLElement): void {
-      // Entrance starts: remove the CSS pre-hide so cards appear with the animation
       document.documentElement.classList.remove("gallery-entrance-pending");
       if (entranceTimer) {
         clearTimeout(entranceTimer);
@@ -467,7 +502,6 @@ const tabs = [
       animateCards(localSection, ".album-card");
     }
 
-    /** 判断 mutation 是否新增了相册卡片 */
     function hasNewAlbumCards(mutations: MutationRecord[]): boolean {
       return mutations.some((m) =>
         Array.from(m.addedNodes).some((n) => {
@@ -496,15 +530,12 @@ const tabs = [
       );
 
       if (localSection) {
-        // 先隐藏静态卡片，避免数据窗口期可见、播放时才隐藏造成闪烁
         if (!shouldAnimate()) {
-          // Reduced motion or mobile: show immediately without the entrance
           document.documentElement.classList.remove("gallery-entrance-pending");
         }
 
         localObserver = new MutationObserver((mutations) => {
           if (!hasNewAlbumCards(mutations)) return;
-          // 窗口内：统一入场（清定时器）；窗口后：兜底单独入场
           playEntrance(localSection);
         });
         localObserver.observe(localSection, {
@@ -512,7 +543,6 @@ const tabs = [
           subtree: true,
         });
 
-        // 数据窗口结束仍无动态卡片时，先播静态卡片
         entranceTimer = setTimeout(() => {
           entranceTimer = null;
           playEntrance(localSection);
@@ -537,5 +567,4 @@ const tabs = [
     }
     initGalleryEntrance();
   </script>
-
 </MainGridLayout>

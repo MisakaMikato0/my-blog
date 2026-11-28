@@ -1,5 +1,5 @@
 /**
- * 追番 / 书籍网格的客户端行为：筛选、分页、刷新后重建。
+ * 追番 / 书籍网格的客户端行为：筛选、检索、排序、分页、刷新后重建。
  *
  * 这里取代了原先写在 `BangumiGrid.astro` 里的 `is:inline` IIFE。换成 module script +
  * `definePageIsland` 之后有两个实质变化：
@@ -9,14 +9,20 @@
  *    都会重新挂载到新容器上。
  * 2. 卡片 HTML 来自 `@/utils/bangumi-card`，与服务端首屏渲染共用同一份真相。
  *
- * 状态（筛选、页码）只存在实例里，`unmount` 时随 AbortController 一起丢弃。
+ * 状态（筛选、检索词、排序、页码）只存在实例里，`unmount` 时随 AbortController 一起丢弃。
  */
 
 import type { UserSubjectCollection } from "@/types/bangumi";
 import {
+	BANGUMI_STATUS_KEYS,
+	buildBangumiSearchText,
+	countCollectionsByStatus,
 	escapeHtml,
 	getCollectionStatusKey,
+	pickSpotlightItem,
 	renderBangumiCard,
+	renderBangumiSpotlight,
+	sortCollections,
 } from "@/utils/bangumi-card";
 import { definePageIsland } from "@/utils/swup-lifecycle";
 
@@ -29,13 +35,20 @@ const GRID_SELECTOR = "[data-bangumi-grid]";
 const PAGINATION_SELECTOR = "[data-bangumi-pagination]";
 const FILTER_SELECTOR = "[data-filter]";
 const PAGE_SELECTOR = "[data-page]";
+const SEARCH_INPUT_SELECTOR = "[data-bangumi-search]";
+const SEARCH_CLEAR_SELECTOR = "[data-bangumi-search-clear]";
+const SORT_BUTTON_SELECTOR = "[data-bangumi-sort]";
+const EMPTY_FILTER_SELECTOR = "[data-bangumi-empty-filter]";
+const RESET_FILTER_SELECTOR = "[data-bangumi-reset-filter]";
+
+type SortMode = "default" | "score" | "date";
 
 const ELLIPSIS = "…";
 
 const CHEVRON_PREV =
-	'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
+	'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
 const CHEVRON_NEXT =
-	'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+	'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
 
 /** 由 `BangumiGrid.astro` 以 JSON 注入的运行时配置 */
 export interface BangumiGridConfig {
@@ -46,10 +59,14 @@ export interface BangumiGridConfig {
 	readonly paginationLabels: { readonly prev: string; readonly next: string };
 }
 
-/** 网格里的一条：DOM 节点 + 它的状态键 */
+/** 网格里的一条：DOM 节点 + 它的筛选/排序元数据 */
 interface GridEntry {
 	readonly element: HTMLElement;
 	readonly status: string;
+	readonly index: number;
+	readonly score: number;
+	readonly date: string;
+	readonly searchText: string;
 }
 
 /**
@@ -101,8 +118,14 @@ class BangumiGridController {
 	private readonly grid: HTMLElement;
 	private readonly pagination: HTMLElement;
 	private readonly filterButtons: HTMLButtonElement[];
+	private readonly sortButtons: HTMLButtonElement[];
+	private readonly searchInput: HTMLInputElement | null;
+	private readonly searchClear: HTMLButtonElement | null;
+	private readonly emptyState: HTMLElement | null;
 
 	private filter = "all";
+	private query = "";
+	private sortMode: SortMode = "default";
 	private page = 1;
 
 	constructor(
@@ -118,12 +141,25 @@ class BangumiGridController {
 		this.filterButtons = Array.from(
 			root.querySelectorAll<HTMLButtonElement>(FILTER_SELECTOR),
 		);
+		this.sortButtons = Array.from(
+			root.querySelectorAll<HTMLButtonElement>(SORT_BUTTON_SELECTOR),
+		);
+		this.searchInput = root.querySelector<HTMLInputElement>(
+			SEARCH_INPUT_SELECTOR,
+		);
+		this.searchClear = root.querySelector<HTMLButtonElement>(
+			SEARCH_CLEAR_SELECTOR,
+		);
+		this.emptyState = root.querySelector<HTMLElement>(EMPTY_FILTER_SELECTOR);
 	}
 
 	public init(): boolean {
 		const signal = this.abortController.signal;
 
 		this.root.addEventListener("click", this.handleClick, { signal });
+		this.searchInput?.addEventListener("input", this.handleSearchInput, {
+			signal,
+		});
 		document.addEventListener("bangumi:refreshed", this.handleRefreshed, {
 			signal,
 		});
@@ -140,11 +176,31 @@ class BangumiGridController {
 	private collectEntries(): GridEntry[] {
 		return Array.from(
 			this.grid.querySelectorAll<HTMLElement>(".bangumi-item"),
-		).map((element) => ({
-			element,
-			status: element.dataset.itemStatus ?? "unknown",
-		}));
+		).map((element, domOrder) => {
+			const parsedIndex = Number.parseInt(element.dataset.itemIndex ?? "", 10);
+			const parsedScore = Number.parseFloat(element.dataset.itemScore ?? "0");
+			return {
+				element,
+				status: element.dataset.itemStatus ?? "unknown",
+				index: Number.isNaN(parsedIndex) ? domOrder : parsedIndex,
+				score: Number.isNaN(parsedScore) ? 0 : parsedScore,
+				date: element.dataset.itemDate ?? "",
+				searchText:
+					element.dataset.itemSearch ??
+					element.textContent?.toLowerCase() ??
+					"",
+			};
+		});
 	}
+
+	private readonly handleSearchInput = (): void => {
+		this.query = (this.searchInput?.value ?? "").trim().toLowerCase();
+		if (this.searchClear) {
+			this.searchClear.hidden = this.query.length === 0;
+		}
+		this.page = 1;
+		this.render();
+	};
 
 	private readonly handleClick = (event: MouseEvent): void => {
 		const target = event.target;
@@ -158,6 +214,35 @@ class BangumiGridController {
 			return;
 		}
 
+		const sortButton = target.closest<HTMLButtonElement>(SORT_BUTTON_SELECTOR);
+		if (sortButton && this.root.contains(sortButton)) {
+			const nextSort = (sortButton.dataset.bangumiSort ??
+				"default") as SortMode;
+			if (nextSort !== this.sortMode) {
+				this.sortMode = nextSort;
+				this.page = 1;
+				this.render();
+			}
+			return;
+		}
+
+		const clearButton = target.closest<HTMLButtonElement>(
+			SEARCH_CLEAR_SELECTOR,
+		);
+		if (clearButton && this.root.contains(clearButton)) {
+			this.clearSearch();
+			this.searchInput?.focus();
+			return;
+		}
+
+		const resetButton = target.closest<HTMLButtonElement>(
+			RESET_FILTER_SELECTOR,
+		);
+		if (resetButton && this.root.contains(resetButton)) {
+			this.resetAllFilters();
+			return;
+		}
+
 		const pageButton = target.closest<HTMLButtonElement>(PAGE_SELECTOR);
 		if (!pageButton || pageButton.disabled || !this.root.contains(pageButton)) {
 			return;
@@ -168,7 +253,7 @@ class BangumiGridController {
 			return;
 		}
 
-		const totalPages = this.totalPages(this.visibleEntries().length);
+		const totalPages = this.totalPages(this.filteredEntries().length);
 		if (requested === "prev") {
 			this.page = Math.max(1, this.page - 1);
 		} else if (requested === "next") {
@@ -180,7 +265,47 @@ class BangumiGridController {
 			}
 		}
 		this.render();
+		this.scrollSectionIntoViewIfNeeded();
 	};
+
+	private scrollSectionIntoViewIfNeeded(): void {
+		if (
+			typeof window === "undefined" ||
+			typeof this.root.getBoundingClientRect !== "function"
+		) {
+			return;
+		}
+		const rect = this.root.getBoundingClientRect();
+		if (rect.top < -32) {
+			this.root.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	}
+
+	private clearSearch(): void {
+		this.query = "";
+		if (this.searchInput) {
+			this.searchInput.value = "";
+		}
+		if (this.searchClear) {
+			this.searchClear.hidden = true;
+		}
+		this.page = 1;
+		this.render();
+	}
+
+	private resetAllFilters(): void {
+		this.filter = "all";
+		this.sortMode = "default";
+		this.query = "";
+		if (this.searchInput) {
+			this.searchInput.value = "";
+		}
+		if (this.searchClear) {
+			this.searchClear.hidden = true;
+		}
+		this.page = 1;
+		this.render();
+	}
 
 	/** 刷新按钮在 document 上派发事件，这里按 sectionId 认领自己那一份 */
 	private readonly handleRefreshed = (event: Event): void => {
@@ -199,10 +324,30 @@ class BangumiGridController {
 	};
 
 	private matchesFilter(entry: GridEntry): boolean {
-		return this.filter === "all" || entry.status === this.filter;
+		if (this.filter !== "all" && entry.status !== this.filter) {
+			return false;
+		}
+		if (this.query && !entry.searchText.includes(this.query)) {
+			return false;
+		}
+		return true;
 	}
 
-	private visibleEntries(): GridEntry[] {
+	private sortEntries(entries: readonly GridEntry[]): GridEntry[] {
+		if (this.sortMode === "score") {
+			return [...entries].sort(
+				(a, b) => b.score - a.score || a.index - b.index,
+			);
+		}
+		if (this.sortMode === "date") {
+			return [...entries].sort(
+				(a, b) => b.date.localeCompare(a.date) || a.index - b.index,
+			);
+		}
+		return [...entries].sort((a, b) => a.index - b.index);
+	}
+
+	private filteredEntries(): GridEntry[] {
 		return this.collectEntries().filter((entry) => this.matchesFilter(entry));
 	}
 
@@ -212,7 +357,9 @@ class BangumiGridController {
 
 	private render(): void {
 		const entries = this.collectEntries();
-		const filtered = entries.filter((entry) => this.matchesFilter(entry));
+		const filtered = this.sortEntries(
+			entries.filter((entry) => this.matchesFilter(entry)),
+		);
 		const totalPages = this.totalPages(filtered.length);
 
 		if (this.page > totalPages) {
@@ -220,19 +367,29 @@ class BangumiGridController {
 		}
 
 		const start = (this.page - 1) * this.config.itemsPerPage;
-		const visible = new Set(
-			filtered
-				.slice(start, start + this.config.itemsPerPage)
-				.map((entry) => entry.element),
-		);
+		const pageSlice = filtered.slice(start, start + this.config.itemsPerPage);
+		const visible = new Set(pageSlice.map((entry) => entry.element));
 
 		for (const entry of entries) {
-			entry.element.classList.toggle("hidden", !visible.has(entry.element));
+			const isShown = visible.has(entry.element);
+			entry.element.classList.toggle("hidden", !isShown);
+			entry.element.style.order = "";
+		}
+
+		if (this.sortMode !== "default") {
+			pageSlice.forEach((entry, orderIndex) => {
+				entry.element.style.order = String(orderIndex);
+			});
+		}
+
+		if (this.emptyState) {
+			this.emptyState.hidden = !(entries.length > 0 && filtered.length === 0);
 		}
 
 		this.updateFilterCounts(entries);
 		this.updateFilterButtonStates();
-		this.renderPagination(totalPages);
+		this.updateSortButtonStates();
+		this.renderPagination(filtered.length === 0 ? 1 : totalPages);
 	}
 
 	private renderPagination(totalPages: number): void {
@@ -317,12 +474,16 @@ class BangumiGridController {
 	private updateFilterButtonStates(): void {
 		for (const button of this.filterButtons) {
 			const isActive = (button.dataset.filter ?? "all") === this.filter;
-			button.classList.toggle("bg-(--primary)", isActive);
-			button.classList.toggle("text-white", isActive);
-			button.classList.toggle("shadow-md", isActive);
-			button.classList.toggle("bg-(--btn-regular-bg)", !isActive);
-			button.classList.toggle("text-(--btn-content)", !isActive);
-			button.classList.toggle("hover:bg-(--btn-regular-bg-hover)", !isActive);
+			button.classList.toggle("is-active", isActive);
+			button.setAttribute("aria-pressed", String(isActive));
+		}
+	}
+
+	private updateSortButtonStates(): void {
+		for (const button of this.sortButtons) {
+			const isActive =
+				(button.dataset.bangumiSort ?? "default") === this.sortMode;
+			button.classList.toggle("is-active", isActive);
 			button.setAttribute("aria-pressed", String(isActive));
 		}
 	}
@@ -333,8 +494,59 @@ class BangumiGridController {
 		this.render();
 	}
 
+	/** 同步更新页面票根区的统计与焦点番组（若存在） */
+	private syncShowcaseStats(items: readonly UserSubjectCollection[]): void {
+		const scope = document.querySelector<HTMLElement>(
+			`[data-bangumi-showcase="${this.config.sectionId}"]`,
+		);
+		if (!scope) return;
+
+		const counts = countCollectionsByStatus(items);
+		const total = items.length;
+
+		for (const node of scope.querySelectorAll<HTMLElement>(
+			"[data-bangumi-stat]",
+		)) {
+			const key = node.dataset.bangumiStat ?? "";
+			const value = key === "all" ? total : (counts[key] ?? 0);
+			node.textContent = String(value);
+		}
+
+		for (const seg of scope.querySelectorAll<HTMLElement>(
+			"[data-bangumi-meter-seg]",
+		)) {
+			const key = seg.dataset.bangumiMeterSeg ?? "";
+			const count = counts[key] ?? 0;
+			const pct = total > 0 ? (count / total) * 100 : 0;
+			seg.style.width = `${pct.toFixed(2)}%`;
+			seg.hidden = count === 0;
+		}
+
+		// 若之前某些状态计数为 0、刷新后有了条目，显示所有筛选按钮；反之保持一致
+		for (const key of BANGUMI_STATUS_KEYS) {
+			const btn = this.root.querySelector<HTMLButtonElement>(
+				`[data-filter="${key}"]`,
+			);
+			if (btn) {
+				btn.hidden = (counts[key] ?? 0) === 0 && this.filter !== key;
+			}
+		}
+
+		const spotlightHost = scope.querySelector<HTMLElement>(
+			"[data-bangumi-spotlight]",
+		);
+		if (spotlightHost) {
+			const picked = pickSpotlightItem(items);
+			spotlightHost.innerHTML = picked
+				? renderBangumiSpotlight(picked, { status: this.config.statusTexts })
+				: "";
+			spotlightHost.hidden = !picked;
+		}
+	}
+
 	/** 刷新后整体重建：卡片与包装节点都按同一份数据重新生成 */
-	private rebuild(items: UserSubjectCollection[]): void {
+	private rebuild(rawItems: UserSubjectCollection[]): void {
+		const items = sortCollections(rawItems);
 		const sectionId = escapeHtml(this.config.sectionId);
 		this.grid.innerHTML = items
 			.map((item, index) => {
@@ -342,13 +554,15 @@ class BangumiGridController {
 				const card = renderBangumiCard(item, {
 					status: this.config.statusTexts,
 				});
-				return `<div class="bangumi-item" data-item-section="${sectionId}" data-item-status="${status}" data-item-index="${index}">${card}</div>`;
+				const score = item.subject.score || 0;
+				const date = escapeHtml(item.subject.date || "");
+				const search = escapeHtml(buildBangumiSearchText(item));
+				return `<div class="bangumi-item" data-item-section="${sectionId}" data-item-status="${status}" data-item-index="${index}" data-item-score="${score}" data-item-date="${date}" data-item-search="${search}">${card}</div>`;
 			})
 			.join("");
 
-		this.filter = "all";
-		this.page = 1;
-		this.render();
+		this.syncShowcaseStats(items);
+		this.resetAllFilters();
 	}
 }
 

@@ -130,7 +130,7 @@ $effect(() => {
 	>
 		<defs>
 			<radialGradient id="luopan-glow" cx="50%" cy="50%" r="50%">
-				<stop offset="0%" stop-color="rgba(242,207,122,0.26)" />
+				<stop offset="0%" stop-color="rgba(255,122,168,0.24)" />
 				<stop offset="55%" stop-color="rgba(242,207,122,0.08)" />
 				<stop offset="100%" stop-color="rgba(242,207,122,0)" />
 			</radialGradient>
@@ -145,18 +145,26 @@ $effect(() => {
 				<stop offset="1" stop-color="#2c7764" />
 			</linearGradient>
 			<radialGradient id="luopan-dish" cx="50%" cy="40%" r="70%">
-				<stop offset="0%" stop-color="#33260f" />
-				<stop offset="60%" stop-color="#221708" />
-				<stop offset="100%" stop-color="#150e05" />
+				<stop offset="0%" stop-color="#33223b" />
+				<stop offset="60%" stop-color="#1f1629" />
+				<stop offset="100%" stop-color="#120d1a" />
+			</radialGradient>
+			<radialGradient id="luopan-plate" cx="50%" cy="45%" r="55%">
+				<stop offset="0%" stop-color="#241c35" />
+				<stop offset="72%" stop-color="#171426" />
+				<stop offset="100%" stop-color="#100e1c" />
 			</radialGradient>
 		</defs>
+
+		<!-- 深紫夜星盘底衬（亮色与暗色主题下均保证星盘文字清晰锐利） -->
+		<circle cx="400" cy="400" r="392" fill="url(#luopan-plate)" />
 
 		<!-- 呼吸光晕 -->
 		<circle cx="400" cy="400" r="300" fill="url(#luopan-glow)" class="luopan-breath" />
 
 		<!-- 外圈 -->
-		<circle cx="400" cy="400" r="390" fill="none" stroke="#4a3a20" stroke-width="2" />
-		<circle cx="400" cy="400" r="374" fill="none" stroke="#2f2616" stroke-width="1" />
+		<circle cx="400" cy="400" r="390" fill="none" stroke="#ff7aa8" stroke-opacity="0.48" stroke-width="3" />
+		<circle cx="400" cy="400" r="374" fill="none" stroke="#dfae55" stroke-opacity="0.34" stroke-width="1.2" />
 
 		<!-- 刻度：72 小刻度 + 24 大刻度（pathLength=360 圆周分段） -->
 		<circle
@@ -291,8 +299,8 @@ $effect(() => {
 
 		<!-- 天池 -->
 		<g>
-			<circle cx="400" cy="400" r="156" fill="none" stroke="#6b5a33" stroke-width="1.5" />
-			<circle cx="400" cy="400" r="150" fill="url(#luopan-dish)" stroke="#8a6a30" stroke-width="1" />
+			<circle cx="400" cy="400" r="156" fill="none" stroke="#8a6a30" stroke-width="1.5" />
+			<circle cx="400" cy="400" r="150" fill="url(#luopan-dish)" stroke="#dfae55" stroke-opacity="0.45" stroke-width="1" />
 			<line x1="400" y1="250" x2="400" y2="550" class="luopan-dish-line" />
 			<line x1="250" y1="400" x2="550" y2="400" class="luopan-dish-line" />
 			{#each dishChars as c (c.ch)}
@@ -309,11 +317,11 @@ $effect(() => {
 			{/each}
 		</g>
 
-		<!-- 指针（北白南红，微摆） -->
+		<!-- 指针（北白南樱红，微摆） -->
 		<g transform="translate(400 400)">
 			<g class="luopan-needle">
 				<path d="M0,-92 L-11,-5 L0,0 L11,-5 Z" fill="#f3e3bd" />
-				<path d="M0,92 L-11,5 L0,0 L11,5 Z" fill="#c94b33" />
+				<path d="M0,92 L-11,5 L0,0 L11,5 Z" fill="#ff5c93" />
 				<circle r="8" fill="url(#luopan-gold)" />
 				<circle r="3.2" fill="#241a10" />
 			</g>
@@ -335,29 +343,48 @@ $effect(() => {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.5rem;
-		--luopan-size: 400px;
+		gap: 0.6rem;
+		--luopan-size: 248px;
 	}
 
 	.luopan__svg {
 		max-width: 100%;
-		height: auto;
 		width: var(--luopan-size);
 		height: var(--luopan-size);
 		display: block;
-		filter: drop-shadow(0 0 18px rgba(255, 215, 74, 0.28));
+		border-radius: 50%;
+		box-shadow:
+			0 12px 28px -10px rgba(255, 92, 147, 0.34),
+			0 0 0 3px rgba(255, 122, 168, 0.16);
 	}
 
 	.luopan__readout {
 		margin: 0;
+		padding: 0.22rem 0.72rem;
+		border-radius: 999px;
+		border: 1px solid rgba(255, 122, 168, 0.28);
+		background: color-mix(in oklch, var(--page-bg) 78%, transparent);
 		color: var(--content-meta);
-		font-size: 0.82rem;
-		letter-spacing: 0.08em;
+		font-family: "JetBrains Mono", ui-monospace, monospace;
+		font-size: 0.72rem;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
 	}
 
 	.luopan__readout-val {
-		color: var(--deep-text);
-		font-weight: 600;
+		color: #ff5c93;
+		font-weight: 800;
+	}
+
+	:global(:root.dark) .luopan__readout-val {
+		color: #ff7aa8;
+	}
+
+	@media (max-width: 640px) {
+		.luopan__svg {
+			width: min(var(--luopan-size), 184px);
+			height: min(var(--luopan-size), 184px);
+		}
 	}
 
 	/* ── 环配色 ─────────────────────────────────── */
@@ -375,7 +402,7 @@ $effect(() => {
 	}
 
 	.luopan-rose {
-		fill: #e3a06d;
+		fill: #ff9ec0;
 	}
 
 	.luopan-trigram {
@@ -385,9 +412,9 @@ $effect(() => {
 	}
 
 	.luopan-tick-minor {
-		stroke: #6b5a33;
+		stroke: #7a6240;
 		stroke-width: 5;
-		opacity: 0.5;
+		opacity: 0.55;
 	}
 
 	.luopan-tick-major {
@@ -397,14 +424,14 @@ $effect(() => {
 	}
 
 	.luopan-divider {
-		stroke: #453619;
+		stroke: #5b4632;
 		stroke-width: 1;
 		opacity: 0.55;
 	}
 
 	.luopan-orbit {
 		fill: none;
-		stroke: rgba(217, 171, 82, 0.35);
+		stroke: rgba(255, 158, 192, 0.28);
 	}
 
 	.luopan-dish-line {

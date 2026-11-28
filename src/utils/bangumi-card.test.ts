@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import {
+	buildBangumiSearchText,
 	countCollectionsByStatus,
 	escapeHtml,
+	formatProgressBadge,
+	formatSeasonLabel,
 	getCollectionStatusKey,
 	getDisplayTags,
 	getStatusColorClass,
 	getStatusOrder,
+	pickSpotlightItem,
 	renderBangumiCard,
 	sortCollections,
 } from "./bangumi-card";
@@ -252,5 +256,44 @@ describe("renderBangumiCard", () => {
 			TEXTS,
 		);
 		expect(html).not.toContain("2024");
+	});
+
+	it("中文名与日文原名不同时同时输出原名副标题", () => {
+		const html = renderBangumiCard(makeItem(), TEXTS);
+		expect(html).toContain("Original Name");
+	});
+});
+
+describe("番组元数据格式化与焦点推荐", () => {
+	it("将动画放送月份转换为季度标签，书籍只保留年份", () => {
+		expect(formatSeasonLabel("2026-01-12", 2)).toBe("2026 · 冬番");
+		expect(formatSeasonLabel("2026-04-05", 2)).toBe("2026 · 春番");
+		expect(formatSeasonLabel("2026-07-08", 2)).toBe("2026 · 夏番");
+		expect(formatSeasonLabel("2026-10-03", 2)).toBe("2026 · 秋番");
+		expect(formatSeasonLabel("2026-10-03", 1)).toBe("2026");
+		expect(formatSeasonLabel(null, 2)).toBe("");
+	});
+
+	it("按观看进度或总话数生成话数徽章", () => {
+		const base = makeItem();
+		expect(formatProgressBadge(base)).toBe("全12话");
+		expect(formatProgressBadge({ ...base, ep_status: 5 })).toBe("EP 5/12");
+	});
+
+	it("焦点番组优先挑选在看条目，并拼装小写检索索引", () => {
+		const wishHigh = makeItem({
+			subject_id: 1,
+			type: 1,
+			subject: { ...makeItem().subject, score: 9.2 },
+		});
+		const doingItem = makeItem({
+			subject_id: 2,
+			type: 3,
+			tags: ["异世界"],
+			subject: { ...makeItem().subject, score: 7.5 },
+		});
+		expect(pickSpotlightItem([wishHigh, doingItem])?.subject_id).toBe(2);
+		expect(buildBangumiSearchText(doingItem)).toContain("异世界");
+		expect(buildBangumiSearchText(doingItem)).toContain("original name");
 	});
 });

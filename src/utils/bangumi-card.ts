@@ -28,7 +28,7 @@ const STATUS_ORDER: Record<string, number> = {
 	dropped: 4,
 };
 
-/** 状态键 → 徽章底色 */
+/** 状态键 → 徽章底色（保留基础类名兼容契约，视觉表现由 bangumi.css 细化） */
 const STATUS_COLORS: Record<string, string> = {
 	wish: "bg-blue-500",
 	collect: "bg-green-500",
@@ -118,6 +118,133 @@ export function countCollectionsByStatus(
 	return counts;
 }
 
+/** 将放送/出版日期转为番组季度标签（如 2026 · 秋番）或年份 */
+export function formatSeasonLabel(
+	dateStr?: string | null,
+	subjectType?: number,
+): string {
+	if (!dateStr || dateStr.length < 4) return "";
+	const year = dateStr.substring(0, 4);
+	if (subjectType !== 2 || dateStr.length < 7) {
+		return year;
+	}
+	const month = Number.parseInt(dateStr.substring(5, 7), 10);
+	if (!Number.isFinite(month) || month < 1 || month > 12) {
+		return year;
+	}
+	const season =
+		month <= 3 ? "冬番" : month <= 6 ? "春番" : month <= 9 ? "夏番" : "秋番";
+	return `${year} · ${season}`;
+}
+
+/** 话数 / 卷数进度文案 */
+export function formatProgressBadge(item: UserSubjectCollection): string {
+	const { subject, ep_status: epStatus, vol_status: volStatus } = item;
+	if (subject.type === 1) {
+		if (volStatus > 0 && subject.volumes > 0) {
+			return `${volStatus}/${subject.volumes}卷`;
+		}
+		if (volStatus > 0) return `读至${volStatus}卷`;
+		if (subject.volumes > 0) return `全${subject.volumes}卷`;
+		return "";
+	}
+	if (epStatus > 0 && subject.eps > 0) {
+		return `EP ${epStatus}/${subject.eps}`;
+	}
+	if (epStatus > 0) return `EP ${epStatus}`;
+	if (subject.eps > 0) return `全${subject.eps}话`;
+	return "";
+}
+
+/** 供客户端即时检索的索引串（中文名 + 原名 + 标签 + 评价 + 年份） */
+export function buildBangumiSearchText(item: UserSubjectCollection): string {
+	const { subject } = item;
+	const parts = [
+		subject.name_cn,
+		subject.name,
+		item.comment ?? "",
+		subject.date ? subject.date.substring(0, 4) : "",
+		...getDisplayTags(item),
+	];
+	return parts.filter(Boolean).join(" ").toLowerCase();
+}
+
+/** 挑选票根主推番组：优先「在看」，其次高分「看过」，最后高分「想看」 */
+export function pickSpotlightItem(
+	items: readonly UserSubjectCollection[],
+): UserSubjectCollection | null {
+	if (items.length === 0) return null;
+	const doing = items.filter((item) => item.type === 3);
+	if (doing.length > 0) {
+		return [...doing].sort((a, b) => b.subject.score - a.subject.score)[0];
+	}
+	const watched = items.filter((item) => item.type === 2);
+	if (watched.length > 0) {
+		return [...watched].sort((a, b) => b.subject.score - a.subject.score)[0];
+	}
+	return [...items].sort((a, b) => b.subject.score - a.subject.score)[0];
+}
+
+/** 渲染票根区「当前焦点番组」迷你横卡（SSR 与刷新后客户端共用） */
+export function renderBangumiSpotlight(
+	item: UserSubjectCollection,
+	texts: BangumiCardTexts,
+): string {
+	const { subject } = item;
+	const statusKey = getCollectionStatusKey(item.type);
+	const title = subject.name_cn || subject.name;
+	const jpName =
+		subject.name && subject.name !== title ? escapeHtml(subject.name) : "";
+	const season = formatSeasonLabel(subject.date, subject.type);
+	const progress = formatProgressBadge(item);
+	const summaryRaw = (item.comment || subject.short_summary || "")
+		.replace(/\s+/g, " ")
+		.trim();
+
+	const poster = subject.images?.medium
+		? `<img src="${escapeHtml(subject.images.medium)}" alt="${escapeHtml(title)}" class="bangumi-spotlight__img" loading="eager" decoding="async" />`
+		: `<div class="bangumi-spotlight__placeholder">${subject.type === 1 ? "📖" : "🎬"}</div>`;
+
+	const metaChips = [
+		season
+			? `<span class="bangumi-spotlight__meta-chip">${escapeHtml(season)}</span>`
+			: "",
+		progress
+			? `<span class="bangumi-spotlight__meta-chip">${escapeHtml(progress)}</span>`
+			: "",
+		subject.score > 0
+			? `<span class="bangumi-spotlight__meta-chip bangumi-spotlight__meta-chip--score">★ ${subject.score}</span>`
+			: "",
+	]
+		.filter(Boolean)
+		.join("");
+
+	const badgeLabel =
+		statusKey === "doing"
+			? `ON AIR · ${texts.status[statusKey] ?? "在看"}`
+			: `PICK UP · ${texts.status[statusKey] ?? ""}`;
+
+	return [
+		`<a href="${SUBJECT_BASE_URL}${subject.id}" target="_blank" rel="noopener noreferrer nofollow" class="bangumi-spotlight__card group">`,
+		`<div class="bangumi-spotlight__cover">${poster}</div>`,
+		'<div class="bangumi-spotlight__info">',
+		'<div class="bangumi-spotlight__topline">',
+		`<span class="bangumi-spotlight__kicker bangumi-spotlight__kicker--${statusKey}">${escapeHtml(badgeLabel)}</span>`,
+		metaChips ? `<div class="bangumi-spotlight__meta">${metaChips}</div>` : "",
+		"</div>",
+		`<div class="bangumi-spotlight__title">${escapeHtml(title)}</div>`,
+		jpName
+			? `<div class="bangumi-spotlight__jp" lang="ja">${jpName}</div>`
+			: "",
+		summaryRaw
+			? `<p class="bangumi-spotlight__summary">${escapeHtml(summaryRaw)}</p>`
+			: "",
+		"</div>",
+		'<span class="bangumi-spotlight__arrow" aria-hidden="true">↗</span>',
+		"</a>",
+	].join("");
+}
+
 /**
  * 渲染单张卡片。
  *
@@ -130,50 +257,105 @@ export function renderBangumiCard(
 	const subject = item.subject;
 	const statusKey = getCollectionStatusKey(item.type);
 	const title = subject.name_cn || subject.name;
+	const hasDistinctJp = Boolean(subject.name && subject.name !== title);
 	const tags = getDisplayTags(item);
+	const seasonLabel = formatSeasonLabel(subject.date, subject.type);
+	const progressLabel = formatProgressBadge(item);
+
+	const srcsetAttr =
+		subject.images?.medium && subject.images?.large?.startsWith("http")
+			? ` srcset="${escapeHtml(subject.images.medium)} 1x, ${escapeHtml(subject.images.large)} 2x"`
+			: "";
 
 	const cover = subject.images?.medium
-		? `<img src="${escapeHtml(subject.images.medium)}" alt="${escapeHtml(title)}" class="w-full h-full object-cover pointer-events-none transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async" />`
-		: `<div class="w-full h-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center"><div class="text-neutral-400 dark:text-neutral-500 text-4xl">${subject.type === 1 ? "📖" : "🎬"}</div></div>`;
+		? `<img src="${escapeHtml(subject.images.medium)}"${srcsetAttr} alt="${escapeHtml(title)}" class="bangumi-card__img" loading="lazy" decoding="async" />`
+		: `<div class="bangumi-card__placeholder"><span class="bangumi-card__placeholder-emoji">${subject.type === 1 ? "📖" : "🎬"}</span></div>`;
 
 	const score =
 		subject.score > 0
-			? `<div class="absolute top-2 right-2 px-2 py-1 rounded-full text-xs text-white font-medium bg-black/50 backdrop-blur-sm flex items-center gap-1"><span class="text-yellow-400">⭐</span>${subject.score}</div>`
+			? `<div class="bangumi-card__score"><span class="bangumi-card__star">⭐</span><span>${subject.score}</span></div>`
 			: "";
 
-	const year = subject.date
-		? `<p class="text-xs text-white/60 mt-1">${escapeHtml(subject.date.substring(0, 4))}</p>`
+	const statusBadge = `<div class="bangumi-card__status bangumi-card__status--${statusKey} ${getStatusColorClass(statusKey)}">${escapeHtml(texts.status[statusKey] ?? "")}</div>`;
+
+	const posterFootItems = [
+		seasonLabel
+			? `<span class="bangumi-card__season">${escapeHtml(seasonLabel)}</span>`
+			: "",
+		progressLabel
+			? `<span class="bangumi-card__eps">${escapeHtml(progressLabel)}</span>`
+			: "",
+	]
+		.filter(Boolean)
+		.join("");
+
+	const posterFoot = posterFootItems
+		? `<div class="bangumi-card__poster-foot">${posterFootItems}</div>`
+		: "";
+
+	const progressRatio =
+		item.ep_status > 0 && subject.eps > 0
+			? Math.min(100, Math.round((item.ep_status / subject.eps) * 100))
+			: 0;
+	const progressBar =
+		progressRatio > 0
+			? `<div class="bangumi-card__progress" aria-hidden="true"><span style="width:${progressRatio}%"></span></div>`
+			: "";
+
+	const rawSummary = (item.comment || subject.short_summary || "")
+		.replace(/\s+/g, " ")
+		.trim();
+	const hoverCurtain =
+		rawSummary || subject.rank > 0
+			? [
+					'<div class="bangumi-card__curtain" aria-hidden="true">',
+					subject.rank > 0
+						? `<span class="bangumi-card__rank">BGM #${subject.rank}</span>`
+						: "",
+					rawSummary
+						? `<p class="bangumi-card__synopsis">${escapeHtml(rawSummary)}</p>`
+						: "",
+					`<span class="bangumi-card__cta">${subject.type === 1 ? "条目详情 ↗" : "番组详情 ↗"}</span>`,
+					"</div>",
+				]
+					.filter(Boolean)
+					.join("")
+			: "";
+
+	const jpSubtitle = hasDistinctJp
+		? `<p class="bangumi-card__jp" lang="ja" title="${escapeHtml(subject.name)}">${escapeHtml(subject.name)}</p>`
 		: "";
 
 	const comment = item.comment
-		? `<p class="text-xs text-white/75 line-clamp-1 mt-1 leading-relaxed" title="${escapeHtml(item.comment)}">${escapeHtml(item.comment)}</p>`
+		? `<p class="bangumi-card__comment" title="${escapeHtml(item.comment)}">${escapeHtml(item.comment)}</p>`
 		: "";
 
 	const tagList =
 		tags.length > 0
-			? `<div class="flex flex-wrap gap-1 mt-1.5">${tags
+			? `<div class="bangumi-card__tags">${tags
 					.map(
 						(tag) =>
-							`<span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-white/20 text-white/90 backdrop-blur-sm">${escapeHtml(tag)}</span>`,
+							`<span class="bangumi-card__tag">${escapeHtml(tag)}</span>`,
 					)
 					.join("")}</div>`
 			: "";
 
-	const statusBadge = `<div class="absolute top-2 left-2 px-2 py-1 rounded-full text-xs text-white font-medium ${getStatusColorClass(statusKey)}">${escapeHtml(texts.status[statusKey] ?? "")}</div>`;
-
 	return [
-		`<a href="${SUBJECT_BASE_URL}${subject.id}" target="_blank" rel="noopener noreferrer nofollow" class="group relative overflow-hidden rounded-xl border border-(--line-divider) bg-(--card-bg) block transition-all duration-300 hover:shadow-lg hover:border-(--primary)/30 hover:-translate-y-1">`,
-		'<div class="aspect-[2/3] relative overflow-hidden">',
+		`<a href="${SUBJECT_BASE_URL}${subject.id}" target="_blank" rel="noopener noreferrer nofollow" class="bangumi-card group" data-status="${statusKey}">`,
+		'<div class="bangumi-card__poster">',
 		cover,
 		statusBadge,
 		score,
-		'<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>',
-		'<div class="absolute bottom-0 left-0 right-0 p-3">',
-		`<h3 class="font-bold text-sm text-white line-clamp-2 drop-shadow-lg">${escapeHtml(title)}</h3>`,
-		year,
+		'<div class="bangumi-card__scrim" aria-hidden="true"></div>',
+		posterFoot,
+		progressBar,
+		hoverCurtain,
+		"</div>",
+		'<div class="bangumi-card__body">',
+		`<h3 class="bangumi-card__title" title="${escapeHtml(title)}">${escapeHtml(title)}</h3>`,
+		jpSubtitle,
 		comment,
 		tagList,
-		"</div>",
 		"</div>",
 		"</a>",
 	].join("");

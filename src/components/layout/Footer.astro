@@ -1,8 +1,11 @@
 ---
 import Icon from "@components/common/Icon.astro";
+import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { footerConfig, homeConfig, siteConfig } from "@/config";
+import { LinkPresets } from "@/constants/link-presets";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { LinkPreset } from "@/types/config";
 import { getSortedPosts } from "@/utils/content-utils";
 import { url } from "@/utils/url-utils";
 
@@ -11,6 +14,7 @@ const siteStartDate = siteConfig.siteStartDate || "2025-01-01";
 const { socialLinks, beian, poweredBy } = footerConfig;
 
 const posts = await getSortedPosts();
+const totalPostsCount = posts.length;
 const latestPost = posts.reduce((latest, post) => {
 	if (!latest) return post;
 	return post.data.published > latest.data.published ? post : latest;
@@ -26,79 +30,248 @@ const runningDaysText =
 const lastUpdateText = i18n(I18nKey.footerLastUpdate);
 const todayText = i18n(I18nKey.today);
 const isExternalLink = (href: string) => !/^(mailto:|tel:)/i.test(href);
+
+// 中栏「幻想乡案内板」快速传送门，随页面开关自动启停并走站内 Swup 无刷跳转
+const portalPresets: { preset: LinkPreset; enabled: boolean }[] = [
+	{ preset: LinkPreset.PostList, enabled: true },
+	{ preset: LinkPreset.Archive, enabled: true },
+	{ preset: LinkPreset.Categories, enabled: true },
+	{ preset: LinkPreset.Bangumi, enabled: !!siteConfig.pages.bangumi },
+	{ preset: LinkPreset.Books, enabled: !!siteConfig.pages.books },
+	{ preset: LinkPreset.Gallery, enabled: !!siteConfig.pages.gallery },
+	{ preset: LinkPreset.Friends, enabled: !!siteConfig.pages.friends },
+	{ preset: LinkPreset.Divination, enabled: !!siteConfig.pages.divination },
+	{ preset: LinkPreset.Collections, enabled: !!siteConfig.pages.collections },
+	{ preset: LinkPreset.About, enabled: true },
+];
+
+const portalLinks = portalPresets
+	.filter((entry) => entry.enabled)
+	.slice(0, 8)
+	.map((entry) => LinkPresets[entry.preset]);
 ---
 
 <footer class="site-footer" aria-label="站点页脚">
-	<div class="site-footer__ambient" aria-hidden="true"></div>
+	<!-- 顶部全宽终章分割条：贯通整屏的樱色胶片齿孔带 + 中央印章 -->
+	<div class="site-footer__top-ribbon" aria-hidden="true">
+		<span class="site-footer__ribbon-track"></span>
+		<span class="site-footer__crest-badge">
+			<svg
+				class="site-footer__sakura-icon"
+				viewBox="0 0 24 24"
+				width="14"
+				height="14"
+				fill="currentColor"
+			>
+				<path d="M12 2c1.4 2.2 2.1 4.3 1.4 6.1-.3.8-.8 1.4-1.4 1.9-.6-.5-1.1-1.1-1.4-1.9C9.9 6.3 10.6 4.2 12 2Zm9.5 6.9c-2.5-.5-4.7-.1-6.1 1.1-.6.5-1.1 1.2-1.3 2 .7.4 1.4.7 2.2.7 1.9.1 3.7-1.2 5.2-3.8ZM17.9 20c-.3-2.5-1.4-4.5-3-5.4-.7-.4-1.5-.6-2.3-.5-.1.8-.1 1.6.2 2.4.6 1.8 2.4 3 5.1 3.5ZM6.1 20c2.7-.5 4.5-1.7 5.1-3.5.3-.8.3-1.6.2-2.4-.8-.1-1.6.1-2.3.5-1.6.9-2.7 2.9-3 5.4ZM2.5 8.9c1.5 2.6 3.3 3.9 5.2 3.8.8 0 1.5-.3 2.2-.7-.2-.8-.7-1.5-1.3-2-1.4-1.2-3.6-1.6-6.1-1.1Z" />
+			</svg>
+			<span>END CARD // 冥界の桜庭</span>
+			<span class="site-footer__crest-star">✦</span>
+		</span>
+		<span class="site-footer__ribbon-track site-footer__ribbon-track--right"></span>
+	</div>
+
+	<!-- 全宽舞台背景层：网点纸 + 左翼垂樱花瓣 + 右翼双生冥蝶与巨幅水印 -->
+	<div class="site-footer__stage-bg" aria-hidden="true">
+		<div class="site-footer__halftone"></div>
+
+		<svg
+			class="site-footer__wing site-footer__wing--left"
+			viewBox="0 0 220 180"
+			fill="none"
+		>
+			<path
+				d="M-10 24C42 28 88 52 126 92M24 18C48 44 62 72 68 106"
+				stroke="currentColor"
+				stroke-width="1.4"
+				stroke-dasharray="4 5"
+				opacity="0.28"
+			/>
+			<path
+				d="M78 46c8-3 15 3 12 11-3 7-12 9-18 4 1-7 1-13 6-15Zm48 42c7-2 12 3 10 9-2 6-10 8-14 3 1-5 1-10 4-12Zm-76 34c6-2 11 2 9 8-2 5-8 7-12 3 0-5 1-9 3-11Z"
+				fill="currentColor"
+				opacity="0.22"
+			/>
+			<circle cx="148" cy="54" r="2.5" fill="currentColor" opacity="0.28" />
+			<circle cx="98" cy="128" r="2" fill="currentColor" opacity="0.22" />
+		</svg>
+
+		<svg
+			class="site-footer__wing site-footer__wing--right"
+			viewBox="0 0 220 180"
+			fill="none"
+		>
+			<g class="site-footer__butterfly-group">
+				<path
+					d="M151 67c-9-18-27-24-31-12-3 10 9 18 22 17-10 4-16 14-10 20 5 6 15-1 19-15Zm3 0c9-18 27-24 31-12 3 10-9 18-22 17 10 4 16 14 10 20-5 6-15-1-19-15Z"
+					fill="currentColor"
+					opacity="0.2"
+				/>
+				<path
+					d="M152.5 55v28M149 50c2 2.5 3 4.5 3.5 6.5.5-2 1.5-4 3.5-6.5"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					opacity="0.34"
+				/>
+			</g>
+			<path
+				d="M84 118c-5-10-15-13-17-7-2 6 5 10 12 9-5 2-9 8-5 11 3 3 8 0 10-8Zm2 0c5-10 15-13 17-7 2 6-5 10-12 9 5 2 9 8 5 11-3 3-8 0-10-8Z"
+				fill="currentColor"
+				opacity="0.13"
+			/>
+			<circle cx="112" cy="42" r="2.2" fill="currentColor" opacity="0.26" />
+			<circle cx="186" cy="122" r="2.8" fill="currentColor" opacity="0.2" />
+		</svg>
+
+		<span class="site-footer__watermark">HAKUGYOKUROU</span>
+	</div>
+
 	<div class="site-footer__inner">
 		<div class="site-footer__primary">
+			<!-- 左栏：白玉楼铭牌与主人签名 -->
 			<section class="site-footer__brand" aria-labelledby="footer-brand-title">
-				<p class="site-footer__eyebrow">
-					<span class="site-footer__status-dot"></span>
-					幻想乡结界稳定 / 2026
-				</p>
-				<div class="site-footer__brand-row">
-					<div class="site-footer__brand-mark" aria-hidden="true">幽</div>
-					<h2 id="footer-brand-title" class="site-footer__brand-title" aria-label="白玉楼">
-						<span>白</span><span>玉</span><span>楼</span>
-					</h2>
+				<div class="site-footer__eyebrow-wrap">
+					<p class="site-footer__eyebrow">
+						<span class="site-footer__status-dot"></span>
+						<span>幻想乡结界稳定 / 2026</span>
+					</p>
+					<span class="site-footer__jp-pill" lang="ja" aria-hidden="true">
+						境界観測中
+					</span>
 				</div>
-				<p class="site-footer__tagline">记录技术、AI 与幻想乡边缘的微小闪光。</p>
-				<p class="site-footer__code-line">
-					<span>YUYUKO.LOG</span><span aria-hidden="true">///</span><span>KEEP WALKING</span>
+
+				<div class="site-footer__brand-row">
+					<a href={url("/about/")} class="site-footer__avatar-frame" aria-label={homeConfig.name}>
+						<ImageWrapper
+							src={homeConfig.avatar}
+							alt={homeConfig.name}
+							class="site-footer__avatar"
+							loading="lazy"
+						/>
+						<span class="site-footer__avatar-pin" aria-hidden="true">✿</span>
+					</a>
+
+					<div class="site-footer__title-stack">
+						<div class="site-footer__title-line">
+							<h2 id="footer-brand-title" class="site-footer__brand-title">
+								白玉楼
+							</h2>
+							<span class="site-footer__romaji" aria-hidden="true">
+								HAKUGYOKUROU
+							</span>
+						</div>
+						<p class="site-footer__owner-line">
+							<span>@{homeConfig.name}</span>
+							<span aria-hidden="true">·</span>
+							<span>已收录 {totalPostsCount} 篇手记</span>
+							<span aria-hidden="true">·</span>
+							<span>YUYUKO.LOG</span>
+						</p>
+					</div>
+				</div>
+
+				<p class="site-footer__tagline">
+					<span class="site-footer__quote-mark" aria-hidden="true">「</span>记录技术、AI 与幻想乡边缘的微小闪光。<span class="site-footer__quote-mark" aria-hidden="true">」</span>
 				</p>
 			</section>
 
+			<!-- 中栏：幻想乡案内板（站内快速传送门，填补宽屏中段并方便读者漫游） -->
+			<nav class="site-footer__portal" aria-labelledby="footer-portal-title">
+				<div class="site-footer__section-head">
+					<p class="site-footer__eyebrow" id="footer-portal-title">
+						幻想乡案内板 / 空间传送
+					</p>
+					<span class="site-footer__jp-pill" lang="ja" aria-hidden="true">
+						案内板
+					</span>
+				</div>
+
+				<div class="site-footer__portal-grid">
+					{portalLinks.map((item) => (
+						<a href={url(item.url)} class="site-footer__portal-link">
+							{item.icon && (
+								<span class="site-footer__portal-icon" aria-hidden="true">
+									<Icon name={item.icon} is:inline />
+								</span>
+							)}
+							<span class="site-footer__portal-label">{item.name}</span>
+						</a>
+					))}
+				</div>
+			</nav>
+
+			<!-- 右栏：幻想乡联络处贴纸组与站点工具 -->
 			<section class="site-footer__contact" aria-labelledby="footer-contact-title">
-				<p class="site-footer__eyebrow" id="footer-contact-title">幻想乡联络处 / 留下坐标</p>
+				<div class="site-footer__contact-head">
+					<p class="site-footer__eyebrow" id="footer-contact-title">
+						幻想乡联络处 / 留下坐标
+					</p>
+					<span class="site-footer__contact-sub" lang="ja" aria-hidden="true">
+						通信窓口
+					</span>
+				</div>
+
 				<ul class="site-footer__social-list">
 					{socialLinks.map((link) => (
 						<li>
 							<a
 								class="site-footer__social-link"
+								data-social={link.label}
 								data-tooltip={link.label}
 								aria-label={link.label}
 								target={isExternalLink(link.href) ? "_blank" : undefined}
 								rel={isExternalLink(link.href) ? "noreferrer" : undefined}
 								href={link.href}
 							>
-								<Icon name={link.icon} is:inline />
+								<span class="site-footer__social-icon" aria-hidden="true">
+									<Icon name={link.icon} is:inline />
+								</span>
+								<span class="site-footer__social-label">{link.label}</span>
 							</a>
 						</li>
 					))}
 				</ul>
+
 				<nav class="site-footer__utility-links" aria-label="站点工具">
-					<a target="_blank" rel="noreferrer" href={url("sitemap-index.xml")}>
-						<Icon name="material-symbols:map-outline" is:inline />Sitemap
+					<a class="site-footer__utility-chip" target="_blank" rel="noreferrer" href={url("sitemap-index.xml")}>
+						<Icon name="material-symbols:map-outline" is:inline />
+						<span>Sitemap</span>
 					</a>
-					<span aria-hidden="true">/</span>
-					<a target="_blank" rel="noreferrer" href={url("rss/")}>
-						<Icon name="material-symbols:rss-feed-rounded" is:inline />RSS
+					<a class="site-footer__utility-chip" target="_blank" rel="noreferrer" href={url("rss/")}>
+						<Icon name="material-symbols:rss-feed-rounded" is:inline />
+						<span>RSS</span>
 					</a>
-					<span aria-hidden="true">/</span>
 					<button
-						class="site-footer__utility-button"
+						class="site-footer__utility-button site-footer__utility-chip"
 						onclick="window.openPrivacyModal && window.openPrivacyModal()"
 						type="button"
 					>
-						<Icon name="material-symbols:shield-outline" is:inline />隐私政策
+						<Icon name="material-symbols:shield-outline" is:inline />
+						<span>隐私政策</span>
 					</button>
-					<span aria-hidden="true">/</span>
 					<button
-						class="site-footer__utility-button"
+						class="site-footer__utility-button site-footer__utility-chip"
 						onclick="window.openUserAgreementModal && window.openUserAgreementModal()"
 						type="button"
 					>
-						<Icon name="material-symbols:description-outline" is:inline />用户协议
+						<Icon name="material-symbols:description-outline" is:inline />
+						<span>用户协议</span>
 					</button>
 				</nav>
 			</section>
 		</div>
 
+		<!-- 贯通票根虚线 -->
+		<div class="site-footer__divider" aria-hidden="true"></div>
+
+		<!-- 底部：版权备案 + 结界运行遥测胶囊 -->
 		<div class="site-footer__lower">
 			<div class="site-footer__legal">
 				<div class="site-footer__copyright-row">
-					<p class="site-footer__copyright">&copy; <span id="copyright-year">{currentYear}</span> {homeConfig.name}</p>
+					<p class="site-footer__copyright">
+						&copy; <span id="copyright-year">{currentYear}</span> {homeConfig.name}
+					</p>
 					<span class="site-footer__copyright-divider" aria-hidden="true">·</span>
 					<p class="site-footer__powered-by">
 						{poweredBy.map((item, index) => (
@@ -110,6 +283,7 @@ const isExternalLink = (href: string) => !/^(mailto:|tel:)/i.test(href);
 						))}
 					</p>
 				</div>
+
 				{(beian.icp || beian.police) && (
 					<div class="site-footer__beian">
 						{beian.icp && (
@@ -118,7 +292,8 @@ const isExternalLink = (href: string) => !/^(mailto:|tel:)/i.test(href);
 						{beian.icp && beian.police && <span aria-hidden="true">·</span>}
 						{beian.police && (
 							<a class="site-footer__police-link" target="_blank" rel="noreferrer" href={beian.policeUrl}>
-								<img src={beian.policeIcon} alt="" />{beian.police}
+								<img src={beian.policeIcon} alt="" loading="lazy" decoding="async" />
+								<span>{beian.police}</span>
 							</a>
 						)}
 					</div>
@@ -130,7 +305,7 @@ const isExternalLink = (href: string) => !/^(mailto:|tel:)/i.test(href);
 					<Icon name="material-symbols:calendar-clock-outline" is:inline />
 					<span id="footer-running-days" data-template={runningDaysText}>--</span>
 				</p>
-				<p class="site-footer__status-line">
+				<p class="site-footer__status-line site-footer__status-line--pulse">
 					<Icon name="mingcute:heartbeat-line" is:inline />
 					<span id="footer-last-update" data-template={lastUpdateText} data-today={todayText}>--</span>
 				</p>

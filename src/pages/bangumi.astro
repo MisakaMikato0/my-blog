@@ -7,6 +7,12 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { fetchBangumiCollections } from "@/utils/bangumi";
+import {
+	BANGUMI_STATUS_KEYS,
+	countCollectionsByStatus,
+	pickSpotlightItem,
+	renderBangumiSpotlight,
+} from "@/utils/bangumi-card";
 import { formatDateI18nWithTime } from "@/utils/date-utils";
 import "@/styles/pages/bangumi.css";
 
@@ -21,56 +27,176 @@ const buildTime = formatDateI18nWithTime(new Date());
 // 构建时抓取 bgm 动画收藏（subject_type=2）
 const animeItems = await fetchBangumiCollections(2);
 
-const isUserIdConfigured =
-	!!siteConfig.bangumi?.userId &&
-	siteConfig.bangumi.userId !== "you-user-id" &&
-	siteConfig.bangumi.userId.trim() !== "";
+const userId = siteConfig.bangumi?.userId?.trim() ?? "";
+const isUserIdConfigured = !!userId && userId !== "you-user-id";
+
+const statusCounts = countCollectionsByStatus(animeItems);
+const totalCount = animeItems.length;
+
+const statusTexts = {
+	wish: i18n(I18nKey.bangumiStatusWish),
+	collect: i18n(I18nKey.bangumiStatusWatched),
+	doing: i18n(I18nKey.bangumiStatusWatching),
+	on_hold: i18n(I18nKey.bangumiStatusOnHold),
+	dropped: i18n(I18nKey.bangumiStatusDropped),
+	unknown: i18n(I18nKey.bangumiStatusUnknown),
+};
+
+const spotlightItem = pickSpotlightItem(animeItems);
+const spotlightHtml = spotlightItem
+	? renderBangumiSpotlight(spotlightItem, { status: statusTexts })
+	: "";
+
+const statCards = [
+	{
+		key: "doing",
+		label: i18n(I18nKey.bangumiFilterWatching),
+		sub: "WATCHING",
+		count: statusCounts.doing || 0,
+	},
+	{
+		key: "collect",
+		label: i18n(I18nKey.bangumiFilterWatched),
+		sub: "CLEAR",
+		count: statusCounts.collect || 0,
+	},
+	{
+		key: "wish",
+		label: i18n(I18nKey.bangumiFilterWish),
+		sub: "WISHLIST",
+		count: statusCounts.wish || 0,
+	},
+	{
+		key: "all",
+		label: i18n(I18nKey.bangumiFilterAll),
+		sub: "ARCHIVE",
+		count: totalCount,
+	},
+];
 ---
 
-<MainGridLayout title={i18n(I18nKey.bangumi)} description={i18n(I18nKey.bangumiSubtitle)}>
-	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-		<div class="card-base z-10 px-9 py-6 relative w-full">
-			<!-- 页面标题 -->
-			<div class="relative w-full mb-8">
-				<div class="mb-6">
-					<div class="flex items-center gap-3 mb-3">
-						<Icon name="material-symbols:movie" class="text-[1.875rem]"></Icon>
-						<div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-							{i18n(I18nKey.bangumi)}
-						</div>
-					</div>
-					<p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
-						{i18n(I18nKey.bangumiSubtitle)}
-					</p>
-					<div class="flex items-center gap-3 mt-2">
-						<p
-							class="text-xs text-neutral-500 dark:text-neutral-500"
-							data-bangumi-updated-at
+<MainGridLayout
+	title={i18n(I18nKey.bangumi)}
+	description={i18n(I18nKey.bangumiSubtitle)}
+	hasOwnH1={true}
+>
+	<section
+		class="bangumi-showcase bangumi-showcase--anime"
+		data-bangumi-showcase="anime"
+	>
+		<!-- 顶部：番组放送手帐票根横幅 -->
+		<header class="bangumi-hero">
+			<div class="bangumi-hero__main">
+				<div class="bangumi-hero__eyebrow-row">
+					<span class="bangumi-hero__live-pill">
+						<span class="bangumi-hero__live-dot" aria-hidden="true"></span>
+						<span>ON AIR // BANGUMI LOG</span>
+					</span>
+					{isUserIdConfigured && (
+						<a
+							href={`https://bgm.tv/user/${encodeURIComponent(userId)}`}
+							target="_blank"
+							rel="noopener noreferrer nofollow"
+							class="bangumi-hero__profile-link"
 						>
-							{i18n(I18nKey.bangumiLastUpdated)} {buildTime}
-						</p>
-						<BangumiRefreshButton sectionId="anime" subjectType={2} />
-					</div>
+							<span>BGM @{userId}</span>
+							<span aria-hidden="true">↗</span>
+						</a>
+					)}
 				</div>
+
+				<div class="bangumi-hero__title-group">
+					<h1 class="bangumi-hero__title">{i18n(I18nKey.bangumi)}</h1>
+					<span class="bangumi-hero__jp-badge" lang="ja" aria-hidden="true">
+						アニメ視聴記録
+					</span>
+				</div>
+
+				<p class="bangumi-hero__subtitle">{i18n(I18nKey.bangumiSubtitle)}</p>
+
+				<div class="bangumi-hero__sync-bar">
+					<p class="bangumi-hero__timestamp" data-bangumi-updated-at>
+						{i18n(I18nKey.bangumiLastUpdated)} {buildTime}
+					</p>
+					<BangumiRefreshButton sectionId="anime" subjectType={2} />
+				</div>
+
+				{spotlightHtml && (
+					<div
+						class="bangumi-spotlight"
+						data-bangumi-spotlight
+						set:html={spotlightHtml}
+					/>
+				)}
 			</div>
 
-			{animeItems.length > 0 ? (
-				<BangumiGrid items={animeItems} sectionId="anime" />
-			) : (
-				<div class="text-center py-16">
-					<div class="inline-flex items-center justify-center w-16 h-16 bg-(--btn-regular-bg) rounded-full mb-6 border border-(--line-divider)">
-						<Icon name="material-symbols:movie" class="text-[2rem] text-(--btn-content)" />
-					</div>
-					<h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">
-						{isUserIdConfigured ? i18n(I18nKey.bangumiEmpty) : i18n(I18nKey.bangumiUserIdMissing)}
-					</h2>
-					<p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">
-						{isUserIdConfigured
-							? i18n(I18nKey.bangumiEmptyReason)
-							: i18n(I18nKey.bangumiUserIdMissingReason)}
-					</p>
+			<!-- 票根齿孔分隔线 -->
+			<div class="bangumi-hero__perforation" aria-hidden="true">
+				<span class="bangumi-hero__notch bangumi-hero__notch--start"></span>
+				<span class="bangumi-hero__perf-line"></span>
+				<span class="bangumi-hero__notch bangumi-hero__notch--end"></span>
+			</div>
+
+			<!-- 右侧 / 底部：番组视听数据存根 -->
+			<aside class="bangumi-ticket-stub" aria-label="追番统计">
+				<div class="bangumi-ticket-stub__head">
+					<span class="bangumi-ticket-stub__code">PASS // SUBJ-02</span>
+					<span class="bangumi-ticket-stub__sparkle" aria-hidden="true">✦ ✦</span>
 				</div>
-			)}
-		</div>
-	</div>
+
+				<div class="bangumi-stats-grid">
+					{statCards.map((stat) => (
+						<div class={`bangumi-stat-card bangumi-stat-card--${stat.key}`}>
+							<span class="bangumi-stat-card__value" data-bangumi-stat={stat.key}>
+								{stat.count}
+							</span>
+							<span class="bangumi-stat-card__label">{stat.label}</span>
+							<span class="bangumi-stat-card__sub" aria-hidden="true">{stat.sub}</span>
+						</div>
+					))}
+				</div>
+
+				<div class="bangumi-meter-wrap">
+					<div class="bangumi-meter" role="presentation" aria-hidden="true">
+						{BANGUMI_STATUS_KEYS.map((key) => {
+							const count = statusCounts[key] || 0;
+							const pct = totalCount > 0 ? (count / totalCount) * 100 : 0;
+							return (
+								<span
+									class={`bangumi-meter__seg bangumi-meter__seg--${key}`}
+									data-bangumi-meter-seg={key}
+									style={`width:${pct.toFixed(2)}%`}
+									hidden={count === 0}
+								/>
+							);
+						})}
+					</div>
+					<div class="bangumi-meter-legend" aria-hidden="true">
+						<span>HAKUGYOKUROU SCREENING ROOM</span>
+						<span>BGM.TV SYNC</span>
+					</div>
+				</div>
+			</aside>
+		</header>
+
+		<!-- 主体：筛选工具栏 + 二次元原画卡片网格 -->
+		{animeItems.length > 0 ? (
+			<BangumiGrid items={animeItems} sectionId="anime" />
+		) : (
+			<div class="bangumi-empty-stage">
+				<div class="bangumi-empty-stage__badge">
+					<Icon name="material-symbols:movie" class="text-[2rem]" />
+				</div>
+				<p class="bangumi-empty-stage__kaomoji" aria-hidden="true">(｡•́︿•̀｡)</p>
+				<h2 class="bangumi-empty-stage__title">
+					{isUserIdConfigured ? i18n(I18nKey.bangumiEmpty) : i18n(I18nKey.bangumiUserIdMissing)}
+				</h2>
+				<p class="bangumi-empty-stage__desc">
+					{isUserIdConfigured
+						? i18n(I18nKey.bangumiEmptyReason)
+						: i18n(I18nKey.bangumiUserIdMissingReason)}
+				</p>
+			</div>
+		)}
+	</section>
 </MainGridLayout>

@@ -3,6 +3,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import {
+	buildBangumiSearchText,
 	countCollectionsByStatus,
 	getCollectionStatusKey,
 	renderBangumiCard,
@@ -114,9 +115,20 @@ const gridConfig = {
 				data-item-section={sectionId}
 				data-item-status={getCollectionStatusKey(item.type)}
 				data-item-index={index}
+				data-item-score={item.subject.score || 0}
+				data-item-date={item.subject.date || ""}
+				data-item-search={buildBangumiSearchText(item)}
 				set:html={renderBangumiCard(item, { status: statusTexts })}
 			/>
 		))}
+	</div>
+	<div class="bangumi-filter-empty" data-bangumi-empty-filter hidden>
+		<p class="bangumi-filter-empty__kaomoji" aria-hidden="true">(´・ω・｀)</p>
+		<p class="bangumi-filter-empty__title">{i18n(I18nKey.bangumiNoData)}</p>
+		<p class="bangumi-filter-empty__desc">没有找到符合当前筛选或关键词的条目</p>
+		<button type="button" class="bangumi-filter-empty__reset" data-bangumi-reset-filter>
+			重置筛选条件
+		</button>
 	</div>
 	<nav
 		class="bangumi-pagination"

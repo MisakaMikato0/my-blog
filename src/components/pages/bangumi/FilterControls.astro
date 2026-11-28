@@ -12,26 +12,94 @@ interface Props {
 }
 
 const { filters, activeFilter, sectionId } = Astro.props;
+const isBook = sectionId === "book";
+const searchPlaceholder = isBook
+	? "搜索书名 / 原名 / 标签…"
+	: "搜索番名 / 日文原名 / 标签…";
 ---
 
-<div class="flex flex-wrap gap-1.5 mb-4">
-	{filters.map((filter) => (
-		<button
-			class:list={[
-				"px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer",
-				{
-					"bg-(--primary) text-white shadow-md": filter.value === activeFilter,
-					"bg-(--btn-regular-bg) text-(--btn-content) hover:bg-(--btn-regular-bg-hover)":
-						filter.value !== activeFilter,
-				},
-			]}
-			data-filter={filter.value}
-			data-section={sectionId}
-			type="button"
-			aria-pressed={filter.value === activeFilter}
-		>
-			{filter.label}
-			{filter.count !== undefined && <span class="ml-1">({filter.count})</span>}
-		</button>
-	))}
+<div class="bangumi-toolbar">
+	<div class="bangumi-filters" role="toolbar" aria-label="收藏状态筛选">
+		{filters.map((filter) => (
+			<button
+				class:list={[
+					"bangumi-filter-btn",
+					{
+						"is-active": filter.value === activeFilter,
+					},
+				]}
+				data-filter={filter.value}
+				data-section={sectionId}
+				type="button"
+				aria-pressed={filter.value === activeFilter}
+			>
+				{filter.label}
+				{filter.count !== undefined && <span class="ml-1">({filter.count})</span>}
+			</button>
+		))}
+	</div>
+
+	<div class="bangumi-tools">
+		<label class="bangumi-search">
+			<svg
+				class="bangumi-search__icon"
+				viewBox="0 0 24 24"
+				width="15"
+				height="15"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<circle cx="11" cy="11" r="7" />
+				<path d="m20 20-3.5-3.5" />
+			</svg>
+			<input
+				type="search"
+				class="bangumi-search__input"
+				data-bangumi-search
+				placeholder={searchPlaceholder}
+				aria-label={searchPlaceholder}
+				autocomplete="off"
+			/>
+			<button
+				type="button"
+				class="bangumi-search__clear"
+				data-bangumi-search-clear
+				aria-label="清空搜索"
+				hidden
+			>
+				×
+			</button>
+		</label>
+
+		<div class="bangumi-sort" role="group" aria-label="排序方式">
+			<button
+				type="button"
+				class="bangumi-sort__btn is-active"
+				data-bangumi-sort="default"
+				aria-pressed="true"
+			>
+				默认
+			</button>
+			<button
+				type="button"
+				class="bangumi-sort__btn"
+				data-bangumi-sort="score"
+				aria-pressed="false"
+			>
+				高分
+			</button>
+			<button
+				type="button"
+				class="bangumi-sort__btn"
+				data-bangumi-sort="date"
+				aria-pressed="false"
+			>
+				最新
+			</button>
+		</div>
+	</div>
 </div>

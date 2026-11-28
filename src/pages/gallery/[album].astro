@@ -10,14 +10,13 @@ import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import {
 	getAlbumCover,
 	getPhotoThumb,
-	scanAlbumPhotos,
 	readAlbumCaptions,
+	scanAlbumPhotos,
 } from "@/utils/gallery-utils";
 import { getApiUrlList } from "@/utils/image-utils";
 import { url } from "@/utils/url-utils";
 import "@/styles/pages/gallery.css";
 
-// 检查页面是否启用
 if (!siteConfig.pages.gallery) {
 	return Astro.redirect("/404/");
 }
@@ -40,115 +39,91 @@ const cover = getAlbumCover(albumMeta, photos);
 const columnWidth = galleryConfig.columnWidth || 240;
 const captions = readAlbumCaptions(albumMeta.id);
 
-// 从照片URL中提取文件名，在 captions 中查找说明
-// 照片URL格式: /gallery/{albumId}/{filename}
 function getCaption(photoUrl: string): string {
 	const parts = photoUrl.split("/");
 	const filename = parts[parts.length - 1];
 	return captions[filename] || "";
 }
 
-// 模糊背景：优先使用当前相册封面，其次文章封面随机图接口，最后本地兜底
 const bgPreferred = cover;
 const bgApiUrls = getApiUrlList(undefined, albumId);
 const bgFallback =
 	coverImageConfig.randomCoverImage.fallback || "/assets/images/aut.webp";
 ---
 
-<MainGridLayout title={albumMeta.name} description={albumMeta.description || ""}>
+<MainGridLayout title={albumMeta.name} description={albumMeta.description || ""} hasOwnH1>
   <GalleryBackground
     client:load
     preferredSrc={bgPreferred}
     apiUrls={bgApiUrls}
     fallback={bgFallback}
   />
-  <div class="w-full rounded-(--radius-large) overflow-hidden relative">
-    {cover ? (
-      <div class="relative w-full aspect-[3/1] min-h-[200px] max-h-[360px]">
-        <img
-          src={cover}
-          alt={albumMeta.name}
-          class="w-full h-full object-cover"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-        <a
-          href={url("/gallery/")}
-          class="absolute top-4 left-4 inline-flex items-center gap-1.5 text-sm text-white/90 hover:text-white bg-black/30 hover:bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-lg transition-colors"
-        >
-          <Icon name="material-symbols:arrow-back" class="text-base" />
-          {i18n(I18nKey.galleryBackToAlbums)}
-        </a>
-        <div class="absolute bottom-0 left-0 right-0 p-6">
-          <div class="text-2xl sm:text-3xl font-bold text-white mb-2 drop-shadow-lg">
-            {albumMeta.name}
-          </div>
-          {albumMeta.description && (
-            <p class="text-sm text-white/75 leading-relaxed mb-2 max-w-2xl line-clamp-2">
-              {albumMeta.description}
-            </p>
-          )}
-          <div class="flex items-center gap-4 text-sm text-white/80 flex-wrap">
-            {albumMeta.date && (
-              <span class="inline-flex items-center gap-1">
-                <Icon name="material-symbols:calendar-today" class="text-sm" />
-                {albumMeta.date}
-              </span>
-            )}
-            {albumMeta.location && (
-              <span class="inline-flex items-center gap-1">
-                <Icon name="material-symbols:location-on" class="text-sm" />
-                {albumMeta.location}
-              </span>
-            )}
-            <span class="inline-flex items-center gap-1">
-              <Icon name="material-symbols:photo-library" class="text-sm" />
-              {photos.length} {i18n(I18nKey.galleryPhotos)}
-            </span>
-          </div>
-          {albumMeta.tags && albumMeta.tags.length > 0 && (
-            <div class="flex flex-wrap gap-1.5 mt-2.5">
-              {albumMeta.tags.map((tag) => (
-                <span class="text-xs px-2 py-0.5 rounded bg-white/20 text-white/90 backdrop-blur-sm">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    ) : (
-      <div class="gallery-panel px-6 py-4">
-        <a
-          href={url("/gallery/")}
-          class="inline-flex items-center gap-1 text-sm text-(--primary) hover:underline mb-3"
-        >
-          <Icon name="material-symbols:arrow-back" class="text-base" />
-          {i18n(I18nKey.galleryBackToAlbums)}
-        </a>
-        <div class="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-          {albumMeta.name}
-        </div>
-        <div class="flex items-center gap-4 text-sm text-neutral-500 dark:text-neutral-400 mt-2 flex-wrap">
-          {albumMeta.date && (
-            <span class="inline-flex items-center gap-1">
-              <Icon name="material-symbols:calendar-today" class="text-sm" />
-              {albumMeta.date}
-            </span>
-          )}
-          {albumMeta.location && (
-            <span class="inline-flex items-center gap-1">
-              <Icon name="material-symbols:location-on" class="text-sm" />
-              {albumMeta.location}
-            </span>
-          )}
-          <span>{photos.length} {i18n(I18nKey.galleryPhotos)}</span>
-        </div>
-      </div>
-    )}
-  </div>
 
-  <div class="w-full rounded-(--radius-large) overflow-hidden relative mt-4">
-    <div class="gallery-panel z-10 px-6 py-6 relative w-full">
+  <section class="gallery-detail-showcase">
+    <header class="album-hero gallery-panel">
+      {cover ? (
+        <div class="album-hero__cover-stage">
+          <img
+            src={cover}
+            alt={albumMeta.name}
+            class="album-hero__cover-img"
+          />
+          <div class="album-hero__scrim" aria-hidden="true"></div>
+          <a href={url("/gallery/")} class="album-hero__back">
+            <Icon name="material-symbols:arrow-back" class="text-base" />
+            <span>{i18n(I18nKey.galleryBackToAlbums)}</span>
+          </a>
+
+          <div class="album-hero__content">
+            <span class="album-hero__kicker">ALBUM CHAPTER // 留影手帐 ✿</span>
+            <h1 class="album-hero__title">{albumMeta.name}</h1>
+            {albumMeta.description && (
+              <p class="album-hero__desc">{albumMeta.description}</p>
+            )}
+            <div class="album-hero__meta">
+              {albumMeta.date && (
+                <span class="album-hero__chip">
+                  <Icon name="material-symbols:calendar-today" class="text-sm" />
+                  <span>{albumMeta.date}</span>
+                </span>
+              )}
+              {albumMeta.location && (
+                <span class="album-hero__chip">
+                  <Icon name="material-symbols:location-on" class="text-sm" />
+                  <span>{albumMeta.location}</span>
+                </span>
+              )}
+              <span class="album-hero__chip album-hero__chip--accent">
+                <Icon name="material-symbols:photo-library" class="text-sm" />
+                <span>{photos.length} {i18n(I18nKey.galleryPhotos)}</span>
+              </span>
+            </div>
+            {albumMeta.tags && albumMeta.tags.length > 0 && (
+              <div class="album-hero__tags">
+                {albumMeta.tags.map((tag) => (
+                  <span class="album-hero__tag">#{tag}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div class="album-hero__plain">
+          <a href={url("/gallery/")} class="album-hero__back album-hero__back--plain">
+            <Icon name="material-symbols:arrow-back" class="text-base" />
+            <span>{i18n(I18nKey.galleryBackToAlbums)}</span>
+          </a>
+          <h1 class="album-hero__plain-title">{albumMeta.name}</h1>
+          <div class="album-hero__plain-meta">
+            {albumMeta.date && <span>{albumMeta.date}</span>}
+            {albumMeta.location && <span>{albumMeta.location}</span>}
+            <span>{photos.length} {i18n(I18nKey.galleryPhotos)}</span>
+          </div>
+        </div>
+      )}
+    </header>
+
+    <div class="gallery-board gallery-panel">
       {photos.length > 0 ? (
         <div
           class="gallery-masonry"
@@ -166,11 +141,11 @@ const bgFallback =
           <DynamicPhotos albumId={albumMeta.id} client:visible />
         </div>
       ) : (
-        <div class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-500">
-          <Icon name="material-symbols:photo-library" class="text-6xl mb-4 opacity-50" />
-          <p class="text-lg">{i18n(I18nKey.galleryNoAlbums)}</p>
+        <div class="gallery-empty-box">
+          <p class="gallery-empty-kaomoji" aria-hidden="true">(｡•́︿•̀｡)</p>
+          <p class="gallery-empty-title">{i18n(I18nKey.galleryNoAlbums)}</p>
         </div>
       )}
     </div>
-  </div>
+  </section>
 </MainGridLayout>

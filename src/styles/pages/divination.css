@@ -1,33 +1,1622 @@
-/* ============================================
-   卜筮页面
-   ============================================ */
+/* ==========================================================================
+   卜筮（Divination）页面 — 白玉楼占星卜筮茶席 & 二次元灵符牌阵系统
+   ========================================================================== */
 
 .divination-page {
-	width: min(100%, 960px);
-	margin-inline: auto;
-	padding-block: 1.5rem 0.5rem;
+	--div-sakura: #ff5c93;
+	--div-sakura-deep: #e63e79;
+	--div-accent-soft: rgb(255 92 147 / 0.11);
+	--div-violet: #8b5cf6;
+	--div-violet-soft: rgb(139 92 246 / 0.11);
+	--div-sky: #0ea5e9;
+	--div-jade: #10b981;
+	--div-gold: #d97706;
+
+	--div-hero-bg: linear-gradient(
+		135deg,
+		#ffffff 0%,
+		#fff4f9 55%,
+		#f4f2ff 100%
+	);
+	--div-surface: #ffffff;
+	--div-surface-soft: #fff9fc;
+	--div-ai-bg: linear-gradient(
+		135deg,
+		rgb(255 92 147 / 0.06) 0%,
+		rgb(139 92 246 / 0.06) 100%
+	);
+	--div-border: rgb(255 92 147 / 0.22);
+	--div-border-strong: rgb(255 92 147 / 0.48);
+	--div-cel-shadow: rgb(255 92 147 / 0.17);
+	--div-halftone: rgb(255 92 147 / 0.15);
+
+	width: 100%;
+	padding-block: 0.5rem 1rem;
 }
 
-.divination-page__header {
-	margin: 0 0 1.25rem;
+:root.dark .divination-page {
+	--div-sakura: #ff7aa8;
+	--div-sakura-deep: #f2528b;
+	--div-accent-soft: rgb(255 122 168 / 0.15);
+	--div-violet: #a78bfa;
+	--div-violet-soft: rgb(167 139 250 / 0.15);
+	--div-sky: #38bdf8;
+	--div-jade: #34d399;
+	--div-gold: #fbbf24;
+
+	--div-hero-bg: linear-gradient(
+		135deg,
+		#181b28 0%,
+		#221a2d 55%,
+		#171e30 100%
+	);
+	--div-surface: #181b28;
+	--div-surface-soft: #1f2334;
+	--div-ai-bg: linear-gradient(
+		135deg,
+		rgb(255 122 168 / 0.09) 0%,
+		rgb(167 139 250 / 0.09) 100%
+	);
+	--div-border: rgb(255 122 168 / 0.22);
+	--div-border-strong: rgb(255 122 168 / 0.52);
+	--div-cel-shadow: rgb(0 0 0 / 0.44);
+	--div-halftone: rgb(255 122 168 / 0.13);
 }
 
-.divination-page__subtitle {
-	margin: 0.5rem 0 0;
+.divination-app {
+	display: flex;
+	flex-direction: column;
+	gap: 1.15rem;
+}
+
+/* ==========================================================================
+   顶部：占星卜筮祭坛横幅（左文案礼法 + 右旋转天象罗盘）
+   ========================================================================== */
+
+.divination-hero {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) auto;
+	align-items: center;
+	gap: 1.5rem;
+	padding: 1.5rem 1.75rem;
+	border-radius: 1.25rem;
+	border: 1.5px solid var(--div-border);
+	background: var(--div-hero-bg);
+	box-shadow:
+		0 14px 32px -18px rgb(255 92 147 / 0.22),
+		3px 3px 0 var(--div-cel-shadow);
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.divination-hero::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image: radial-gradient(
+		var(--div-halftone) 1.25px,
+		transparent 1.25px
+	);
+	background-size: 10px 10px;
+	mask-image: radial-gradient(
+		circle at 86% 24%,
+		#000 0%,
+		rgb(0 0 0 / 0.42) 38%,
+		transparent 72%
+	);
+	pointer-events: none;
+}
+
+.divination-hero__main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7rem;
+	min-width: 0;
+}
+
+.divination-hero__eyebrow-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.divination-hero__pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.22rem 0.68rem;
+	border-radius: 999px;
+	background: var(--div-accent-soft);
+	border: 1px solid var(--div-border);
+	color: var(--div-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+}
+
+.divination-hero__dot {
+	width: 0.44rem;
+	height: 0.44rem;
+	border-radius: 999px;
+	background: var(--div-violet);
+	box-shadow: 0 0 0 3px var(--div-violet-soft);
+}
+
+.divination-hero__jp {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.14rem 0.52rem;
+	border-radius: 0.38rem;
+	background: var(--div-violet-soft);
+	color: var(--div-violet);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+}
+
+.divination-hero__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.65rem;
+}
+
+.divination-hero__title {
+	margin: 0;
+	font-size: clamp(1.75rem, 3vw, 2.25rem);
+	font-weight: 900;
+	line-height: 1.15;
+	letter-spacing: 0.02em;
+	color: var(--deep-text);
+}
+
+.divination-hero__seal {
+	padding: 0.14rem 0.5rem;
+	border-radius: 0.35rem;
+	border: 1px solid var(--div-border-strong);
+	color: var(--div-sakura);
+	font-size: 0.72rem;
+	font-weight: 800;
+	letter-spacing: 0.12em;
+}
+
+.divination-hero__subtitle {
+	margin: -0.1rem 0 0;
 	color: var(--content-meta);
-	font-size: 0.95rem;
-}
-
-.divination-page__disclaimer {
-	margin: 0.75rem 0 0;
-	padding: 0.6rem 0.9rem;
-	border: 1px dashed var(--line-divider);
-	border-radius: var(--radius-medium, 0.5rem);
-	color: var(--content-meta);
-	font-size: 0.85rem;
+	font-size: 0.92rem;
 	line-height: 1.6;
 }
 
-.divination-page__main {
-	margin-top: 1.25rem;
+.divination-hero__disclaimer {
+	margin: 0.15rem 0 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.45rem;
+	padding: 0.55rem 0.8rem;
+	border-radius: 0.8rem;
+	border: 1px dashed var(--div-border);
+	background: color-mix(in oklch, var(--div-surface) 78%, transparent);
+	color: var(--content-meta);
+	font-size: 0.8rem;
+	line-height: 1.55;
+}
+
+.divination-hero__disclaimer-tag {
+	color: var(--div-sakura);
+	font-weight: 800;
+	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+.divination-hero__altar {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 0.25rem;
+}
+
+/* ==========================================================================
+   五法灵符切换卡（桌面五等分，手机端单行横向滑动）
+   ========================================================================== */
+
+.divination-app__tabs {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+.divination-app__tab {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.22rem;
+	padding: 0.72rem 0.88rem;
+	border-radius: 0.95rem;
+	border: 1.5px solid var(--div-border);
+	background: var(--div-surface);
+	color: var(--deep-text);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease,
+		background-color 180ms ease,
+		box-shadow 180ms ease;
+}
+
+.divination-app__tab:hover:not(.divination-app__tab--active) {
+	transform: translateY(-2px);
+	border-color: var(--div-border-strong);
+	background: var(--div-surface-soft);
+	box-shadow: 2px 2px 0 var(--div-cel-shadow);
+}
+
+.divination-app__tab:active {
+	transform: scale(0.98);
+}
+
+.divination-app__tab-top {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.35rem;
+	margin-bottom: 0.08rem;
+}
+
+.divination-app__tab-glyph {
+	display: inline-grid;
+	place-items: center;
+	width: 1.45rem;
+	height: 1.45rem;
+	border-radius: 0.45rem;
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+	font-size: 0.82rem;
+	font-weight: 800;
+}
+
+.divination-app__tab-tag {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.58rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	color: var(--content-meta);
+	opacity: 0.72;
+}
+
+.divination-app__tab-label {
+	font-size: 0.94rem;
+	font-weight: 800;
+	line-height: 1.25;
+}
+
+.divination-app__tab-desc {
+	font-size: 0.72rem;
+	color: var(--content-meta);
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
+}
+
+.divination-app__tab--active {
+	border-color: transparent;
+	background: linear-gradient(
+		135deg,
+		var(--div-sakura) 0%,
+		var(--div-violet) 100%
+	);
+	color: #ffffff;
+	box-shadow:
+		0 8px 20px -8px rgb(255 92 147 / 0.45),
+		3px 3px 0 var(--div-cel-shadow);
+}
+
+.divination-app__tab--active .divination-app__tab-glyph {
+	background: rgb(255 255 255 / 0.22);
+	color: #ffffff;
+}
+
+.divination-app__tab--active .divination-app__tab-tag,
+.divination-app__tab--active .divination-app__tab-desc {
+	color: rgb(255 255 255 / 0.88);
+	opacity: 1;
+}
+
+/* ==========================================================================
+   五大法门共享面板与表单控件
+   ========================================================================== */
+
+.divination-page .panel {
+	display: grid;
+	gap: 1.15rem;
+}
+
+.divination-page .panel__form,
+.divination-page .panel__result {
+	display: grid;
+	gap: 1rem;
+	padding: 1.25rem 1.35rem;
+	border-radius: 1.1rem;
+	border: 1.5px solid var(--div-border);
+	background: var(--div-surface);
+	box-shadow: 3px 3px 0 var(--div-cel-shadow);
+}
+
+.divination-page .panel__form-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 0.9rem;
+	align-items: end;
+}
+
+.divination-page .field {
+	display: grid;
+	gap: 0.38rem;
+}
+
+.divination-page .field__label {
+	font-size: 0.82rem;
+	font-weight: 700;
+	color: var(--deep-text);
+}
+
+.divination-page .field__input {
+	padding: 0.56rem 0.8rem;
+	border: 1.5px solid var(--div-border);
+	border-radius: 0.72rem;
+	background: var(--div-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.9rem;
+	transition:
+		border-color 180ms ease,
+		box-shadow 180ms ease;
+}
+
+.divination-page .field__input::placeholder {
+	color: var(--content-meta);
+	opacity: 0.78;
+}
+
+.divination-page .field__input:focus {
+	outline: none;
+	border-color: var(--div-sakura);
+	box-shadow: 0 0 0 3px var(--div-accent-soft);
+}
+
+.divination-page .field__input--select {
+	width: 100%;
+	max-width: 340px;
+	cursor: pointer;
+}
+
+.divination-page .field__hint {
+	font-size: 0.74rem;
+	color: var(--content-meta);
+}
+
+.divination-page .field__seg {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding: 0.22rem;
+	border-radius: 0.82rem;
+	border: 1px solid var(--div-border);
+	background: var(--div-surface-soft);
+	width: fit-content;
+	max-width: 100%;
+}
+
+.divination-page .field__seg-item {
+	padding: 0.42rem 0.9rem;
+	border: 0;
+	border-radius: 0.62rem;
+	background: transparent;
+	color: var(--content-meta);
+	font-size: 0.84rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		color 160ms ease;
+}
+
+.divination-page .field__seg-item:hover:not(.field__seg-item--active) {
+	color: var(--deep-text);
+}
+
+.divination-page .field__seg-item--active {
+	background: var(--div-sakura);
+	color: #ffffff;
+}
+
+.divination-page .panel__action {
+	justify-self: start;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 7.5rem;
+	padding: 0.62rem 1.75rem;
+	border: 0;
+	border-radius: 999px;
+	background: linear-gradient(
+		135deg,
+		var(--div-sakura) 0%,
+		var(--div-violet) 100%
+	);
+	color: #ffffff;
+	font-size: 0.94rem;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	box-shadow:
+		0 8px 18px -6px rgb(255 92 147 / 0.45),
+		2px 2px 0 var(--div-cel-shadow);
+	transition:
+		transform 160ms ease,
+		opacity 160ms ease;
+}
+
+.divination-page .panel__action:hover {
+	transform: translateY(-1px);
+	opacity: 0.95;
+}
+
+.divination-page .panel__action:active {
+	transform: scale(0.97);
+}
+
+.divination-page .panel__error {
+	margin: 0;
+	color: #f43f5e;
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+/* ==========================================================================
+   结果头部与通用信息块
+   ========================================================================== */
+
+.divination-page .panel__result-header {
+	display: grid;
+	gap: 0.32rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px dashed var(--div-border);
+}
+
+.divination-page .panel__result-kicker {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.66rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	color: var(--div-sakura);
+}
+
+.divination-page .panel__result-title {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 900;
+	color: var(--deep-text);
+}
+
+.divination-page .panel__result-arrow {
+	color: var(--div-violet);
+	font-weight: 700;
+	font-size: 1.05rem;
+}
+
+.divination-page .panel__result-meta {
+	margin: 0;
+	color: var(--content-meta);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.76rem;
+	line-height: 1.6;
+}
+
+.divination-page .panel__result-question {
+	margin: 0.2rem 0 0;
+	padding: 0.45rem 0.75rem;
+	border-radius: 0.65rem;
+	border-left: 3px solid var(--div-sakura);
+	background: var(--div-accent-soft);
+	color: var(--deep-text);
+	font-size: 0.86rem;
+	font-weight: 600;
+}
+
+.divination-page .panel__callout {
+	padding: 0.6rem 0.85rem;
+	border: 1px dashed var(--div-border-strong);
+	border-radius: 0.75rem;
+	background: var(--div-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.86rem;
+	line-height: 1.65;
+}
+
+.divination-page .panel__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 0.75rem;
+}
+
+.divination-page .panel__block {
+	padding: 0.8rem 0.95rem;
+	border: 1px solid var(--div-border);
+	border-radius: 0.85rem;
+	background: var(--div-surface-soft);
+}
+
+.divination-page .panel__block h4 {
+	margin: 0 0 0.42rem;
+	font-size: 0.84rem;
+	font-weight: 800;
+	color: var(--div-sakura);
+}
+
+.divination-page .panel__block p {
+	margin: 0;
+	font-size: 0.86rem;
+	line-height: 1.7;
+	color: var(--deep-text);
+}
+
+.divination-page .panel__verse,
+.divination-page .panel__text {
+	margin: 0.25rem 0;
+	color: var(--deep-text);
+	font-size: 0.9rem;
+	line-height: 1.8;
+}
+
+.divination-page .panel__list {
+	margin: 0;
+	padding-left: 1.1rem;
+	color: var(--content-meta);
+	font-size: 0.83rem;
+	line-height: 1.8;
+}
+
+.divination-page .panel__list strong {
+	color: var(--deep-text);
+}
+
+/* ==========================================================================
+   法门专属组件：六爻纳甲盘 / 梅花体用 / 小六壬六宫 / 灵签笺 / 塔罗星芒牌
+   ========================================================================== */
+
+/* 1. 六爻纳甲表格 */
+.yao-table {
+	display: grid;
+	border: 1.5px solid var(--div-border);
+	border-radius: 0.85rem;
+	overflow: hidden;
+	font-size: 0.82rem;
+}
+
+.yao-table__row {
+	display: grid;
+	grid-template-columns: 3.2rem 6.5rem 3.4rem 3rem 3rem 3.6rem 3rem 1fr;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.48rem 0.7rem;
+	border-bottom: 1px solid var(--div-border);
+}
+
+.yao-table__row:last-child {
+	border-bottom: none;
+}
+
+.yao-table__row--head {
+	background: var(--div-surface-soft);
+	font-weight: 800;
+	color: var(--content-meta);
+}
+
+.yao-table__row--moving {
+	background: var(--div-accent-soft);
+}
+
+.yao-table__yao {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	white-space: nowrap;
+	color: var(--deep-text);
+}
+
+.yao-table__row--moving .yao-table__yao {
+	color: var(--div-sakura);
+	font-weight: 700;
+}
+
+.yao-badge {
+	font-style: normal;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.06rem 0.38rem;
+	border-radius: 0.32rem;
+	font-size: 0.7rem;
+	font-weight: 800;
+}
+
+.yao-badge--world {
+	background: rgb(16 185 129 / 0.16);
+	color: var(--div-jade);
+}
+
+.yao-badge--resp {
+	background: rgb(14 165 233 / 0.16);
+	color: var(--div-sky);
+}
+
+.yao-table__status {
+	color: var(--content-meta);
+}
+
+/* 2. 梅花易数体用三卡 */
+.meihua-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 0.75rem;
+}
+
+.meihua-card {
+	padding: 0.8rem 0.95rem;
+	border: 1px solid var(--div-border);
+	border-radius: 0.85rem;
+	background: var(--div-surface-soft);
+}
+
+.meihua-card--relation {
+	border-color: var(--div-border-strong);
+	background: var(--div-ai-bg);
+}
+
+.meihua-card h4 {
+	margin: 0 0 0.35rem;
+	font-size: 0.82rem;
+	font-weight: 800;
+	color: var(--div-sakura);
+}
+
+.meihua-card p {
+	margin: 0.2rem 0;
+	font-size: 0.88rem;
+	line-height: 1.55;
+}
+
+.meihua-card__relation {
+	font-size: 1.08rem !important;
+	font-weight: 800;
+	color: var(--deep-text);
+}
+
+.meihua-card__meta {
+	color: var(--content-meta);
+	font-size: 0.76rem !important;
+}
+
+/* 3. 小六壬六宫御守石 */
+.xlr-flow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.xlr-node {
+	display: grid;
+	gap: 0.14rem;
+	padding: 0.58rem 0.85rem;
+	border-radius: 0.82rem;
+	border: 1.5px solid var(--div-border);
+	background: var(--div-surface-soft);
+}
+
+.xlr-node--primary {
+	border-color: transparent;
+	background: linear-gradient(
+		135deg,
+		var(--div-sakura) 0%,
+		var(--div-violet) 100%
+	);
+	color: #ffffff;
+	box-shadow: 2px 2px 0 var(--div-cel-shadow);
+}
+
+.xlr-node__name {
+	font-size: 0.92rem;
+	font-weight: 800;
+}
+
+.xlr-node__verse {
+	font-size: 0.72rem;
+	color: var(--content-meta);
+}
+
+.xlr-node--primary .xlr-node__verse {
+	color: rgb(255 255 255 / 0.88);
+}
+
+.xlr-flow__arrow {
+	color: var(--div-sakura);
+	font-weight: 700;
+	font-size: 0.85rem;
+}
+
+/* 4. 观音灵签 · 御神籤诗笺 */
+.omikuji-slip {
+	position: relative;
+	padding: 1rem 1.2rem;
+	border-radius: 0.95rem;
+	border: 1.5px solid var(--div-border-strong);
+	background: var(--div-ai-bg);
+	box-shadow: inset 0 0 0 3px var(--div-surface);
+}
+
+.omikuji-slip__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 0.55rem;
+	padding-bottom: 0.42rem;
+	border-bottom: 1px dashed var(--div-border);
+	color: var(--div-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.74rem;
+	font-weight: 800;
+}
+
+.panel__poem {
+	margin: 0;
+	white-space: pre-wrap;
+	font-family: var(--font-serif, "Noto Serif SC", serif);
+	font-size: 1.02rem;
+	font-weight: 700;
+	line-height: 1.95;
+	letter-spacing: 0.06em;
+	color: var(--deep-text);
+}
+
+/* 5. 塔罗星芒收藏牌 */
+.tarot-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+	gap: 0.85rem;
+}
+
+.tarot-grid--single {
+	grid-template-columns: minmax(0, 240px);
+	justify-content: center;
+}
+
+.tarot-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.42rem;
+	padding: 0.75rem;
+	border-radius: 0.95rem;
+	border: 1.5px solid var(--div-border);
+	background: var(--div-surface-soft);
+	box-shadow: 2px 2px 0 var(--div-cel-shadow);
+	transition:
+		transform 200ms ease,
+		border-color 200ms ease;
+}
+
+.tarot-card:hover {
+	transform: translateY(-3px);
+	border-color: var(--div-border-strong);
+}
+
+.tarot-card--reversed {
+	border-style: dashed;
+}
+
+.tarot-card__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.35rem;
+}
+
+.tarot-card__position {
+	font-size: 0.72rem;
+	font-weight: 800;
+	color: var(--div-violet);
+}
+
+.tarot-card__orientation {
+	padding: 0.08rem 0.42rem;
+	border-radius: 999px;
+	background: rgb(16 185 129 / 0.14);
+	color: var(--div-jade);
+	font-size: 0.66rem;
+	font-weight: 800;
+}
+
+.tarot-card__orientation--rev {
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+}
+
+.tarot-card__image-wrap {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	aspect-ratio: 180 / 315;
+	overflow: hidden;
+	border-radius: 0.6rem;
+	border: 1px solid var(--div-border);
+	background: var(--div-surface);
+}
+
+.tarot-card__image {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.tarot-card__image.is-reversed {
+	transform: rotate(180deg);
+}
+
+.tarot-card__name {
+	margin-top: 0.1rem;
+	font-size: 0.94rem;
+	font-weight: 800;
+	line-height: 1.35;
+	color: var(--deep-text);
+}
+
+.tarot-card__keywords {
+	font-size: 0.75rem;
+	color: var(--content-meta);
+	line-height: 1.5;
+}
+
+.tarot-card__element {
+	margin-top: auto;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 700;
+	color: var(--div-sakura);
+}
+
+/* ==========================================================================
+   平板与手机端适配（<= 860px & <= 640px）
+   ========================================================================== */
+
+@media (max-width: 860px) {
+	.divination-hero {
+		grid-template-columns: minmax(0, 1fr);
+		text-align: left;
+		gap: 1.1rem;
+		padding: 1.2rem 1.15rem;
+	}
+
+	.divination-hero__altar {
+		order: -1;
+		padding: 0;
+	}
+
+	/* 手机/小屏五法切换栏改为单行顺滑横滑卡片，不占满半屏高度 */
+	.divination-app__tabs {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+		margin: 0 -0.25rem;
+		padding: 0.1rem 0.25rem 0.25rem;
+	}
+
+	.divination-app__tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.divination-app__tab {
+		flex: 0 0 9.4rem;
+	}
+}
+
+@media (max-width: 640px) {
+	.divination-hero {
+		border-radius: 1.05rem;
+		padding: 1.05rem 1rem;
+		gap: 0.85rem;
+	}
+
+	.divination-hero__title {
+		font-size: 1.55rem;
+	}
+
+	.divination-hero__subtitle {
+		font-size: 0.84rem;
+	}
+
+	.divination-hero__disclaimer {
+		font-size: 0.75rem;
+		padding: 0.48rem 0.65rem;
+	}
+
+	.divination-app__tab {
+		flex-basis: 8.4rem;
+		padding: 0.6rem 0.72rem;
+	}
+
+	.divination-page .panel__form,
+	.divination-page .panel__result {
+		padding: 1rem 0.95rem;
+		border-radius: 0.95rem;
+	}
+
+	/* iOS Safari 防聚焦自动缩放 */
+	.divination-page .field__input {
+		font-size: 1rem;
+	}
+
+	.divination-page .field__input--select {
+		max-width: 100%;
+	}
+
+	.divination-page .panel__action {
+		width: 100%;
+	}
+
+	.yao-table {
+		overflow-x: auto;
+	}
+
+	.yao-table__row {
+		grid-template-columns: 2.8rem 5.4rem 3rem 2.6rem 2.6rem 3.2rem 2.6rem 1fr;
+		min-width: 480px;
+	}
+
+	/* 手机端塔罗多张牌阵改为整齐双列 */
+	.tarot-grid:not(.tarot-grid--single) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.6rem;
+	}
+
+	.tarot-card {
+		padding: 0.58rem;
+	}
+
+	.tarot-card__name {
+		font-size: 0.84rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.divination-app__tab,
+	.divination-page .panel__action,
+	.tarot-card {
+		transition: none;
+	}
+}
+
+/* 隐藏数字输入框原生浏览器上下微调灰箭头 */
+.divination-page input[type="number"] {
+	appearance: textfield;
+	-moz-appearance: textfield;
+}
+
+.divination-page input[type="number"]::-webkit-inner-spin-button,
+.divination-page input[type="number"]::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+/* ==========================================================================
+   自定义二次元星历时辰选择器（DateTimePicker）
+   ========================================================================== */
+
+.dt-picker {
+	position: relative;
+	width: 100%;
+}
+
+.dt-picker__control {
+	position: relative;
+	display: flex;
+	align-items: center;
+	width: 100%;
+}
+
+.dt-picker__trigger {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 2.55rem;
+	padding: 0.5rem 0.8rem;
+	border: 1.5px solid var(--div-border);
+	border-radius: 0.75rem;
+	background: var(--div-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.88rem;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		border-color 180ms ease,
+		box-shadow 180ms ease,
+		background-color 180ms ease;
+}
+
+.dt-picker.has-reset .dt-picker__trigger,
+.dt-picker__trigger.has-value {
+	padding-right: 2.3rem;
+}
+
+.dt-picker__trigger:hover,
+.dt-picker__trigger.is-open {
+	border-color: var(--div-sakura);
+	background: var(--div-surface);
+}
+
+.dt-picker__trigger.is-open,
+.dt-picker__trigger:focus-visible {
+	outline: none;
+	border-color: var(--div-sakura);
+	box-shadow: 0 0 0 3px var(--div-accent-soft);
+}
+
+.dt-picker__icon {
+	flex: none;
+	color: var(--div-sakura);
+}
+
+.dt-picker__value {
+	flex: 1;
+	min-width: 0;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.82rem;
+	font-weight: 700;
+	color: var(--deep-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dt-picker__placeholder {
+	flex: 1;
+	min-width: 0;
+	color: var(--content-meta);
+	font-size: 0.84rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dt-picker__chevron {
+	flex: none;
+	color: var(--content-meta);
+	transition: transform 180ms ease;
+}
+
+.dt-picker__chevron.is-open {
+	transform: rotate(180deg);
+	color: var(--div-sakura);
+}
+
+.dt-picker__reset-chip {
+	position: absolute;
+	right: 2rem;
+	width: 1.3rem;
+	height: 1.3rem;
+	border: 0;
+	border-radius: 999px;
+	display: grid;
+	place-items: center;
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+	font-size: 0.88rem;
+	font-weight: 800;
+	line-height: 1;
+	cursor: pointer;
+	transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.dt-picker__reset-chip:hover {
+	transform: scale(1.08);
+}
+
+/* 弹出面板 */
+.dt-picker__popover {
+	position: absolute;
+	top: calc(100% + 0.48rem);
+	left: 0;
+	z-index: 65;
+	width: min(24.5rem, calc(100vw - 2rem));
+	padding: 0.85rem;
+	border-radius: 1.05rem;
+	border: 1.5px solid var(--div-border-strong);
+	background: var(--div-surface);
+	box-shadow:
+		0 18px 38px -12px rgb(15 18 30 / 0.26),
+		4px 4px 0 var(--div-cel-shadow);
+	animation: div-pop-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 双列同行右侧字段的弹窗向右对齐，避免超出外层卡片右边界 */
+@media (min-width: 641px) {
+	.panel__form-row > .field:last-child .dt-picker__popover {
+		left: auto;
+		right: 0;
+	}
+}
+
+@keyframes div-pop-in {
+	from {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.dt-picker__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 6.6rem;
+	gap: 0.75rem;
+}
+
+.dt-picker__calendar {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.dt-picker__nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.2rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px dashed var(--div-border);
+}
+
+.dt-picker__month-title {
+	flex: 1;
+	text-align: center;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.82rem;
+	font-weight: 800;
+	color: var(--deep-text);
+}
+
+.dt-picker__nav-btn {
+	width: 1.65rem;
+	height: 1.65rem;
+	border: 1px solid var(--div-border);
+	border-radius: 0.48rem;
+	background: var(--div-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.88rem;
+	font-weight: 800;
+	line-height: 1;
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	transition:
+		border-color 150ms ease,
+		color 150ms ease,
+		background-color 150ms ease;
+}
+
+.dt-picker__nav-btn:hover {
+	border-color: var(--div-sakura);
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+}
+
+.dt-picker__weekdays {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	text-align: center;
+	font-size: 0.7rem;
+	font-weight: 700;
+	color: var(--content-meta);
+}
+
+.dt-picker__weekdays .is-weekend {
+	color: var(--div-sakura);
+}
+
+.dt-picker__days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 2px;
+}
+
+.dt-picker__day {
+	height: 1.9rem;
+	border: 0;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: var(--deep-text);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.74rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease,
+		transform 120ms ease;
+}
+
+.dt-picker__day.is-outside {
+	color: var(--content-meta);
+	opacity: 0.42;
+}
+
+.dt-picker__day.is-today:not(.is-selected) {
+	box-shadow: inset 0 0 0 1.5px var(--div-sakura);
+	color: var(--div-sakura);
+	font-weight: 800;
+}
+
+.dt-picker__day:hover:not(.is-selected) {
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+}
+
+.dt-picker__day.is-selected {
+	background: linear-gradient(
+		135deg,
+		var(--div-sakura) 0%,
+		var(--div-violet) 100%
+	);
+	color: #ffffff;
+	font-weight: 800;
+	box-shadow: 0 3px 8px -2px rgb(255 92 147 / 0.45);
+}
+
+/* 右侧时辰选择列 */
+.dt-picker__clock {
+	display: flex;
+	flex-direction: column;
+	gap: 0.42rem;
+	padding-left: 0.65rem;
+	border-left: 1px dashed var(--div-border);
+}
+
+.dt-picker__shichen-badge {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem;
+	padding: 0.24rem 0.42rem;
+	border-radius: 0.5rem;
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 800;
+}
+
+.dt-picker__shichen-tag {
+	padding: 0.04rem 0.28rem;
+	border-radius: 0.3rem;
+	background: var(--div-surface);
+	font-family: inherit;
+}
+
+.dt-picker__columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.28rem;
+	height: 12rem;
+}
+
+.dt-picker__col {
+	overflow-y: auto;
+	scrollbar-width: thin;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-right: 2px;
+}
+
+.dt-picker__col::-webkit-scrollbar {
+	width: 3px;
+}
+
+.dt-picker__col::-webkit-scrollbar-thumb {
+	background: var(--div-border-strong);
+	border-radius: 999px;
+}
+
+.dt-picker__time-item {
+	flex: none;
+	height: 1.7rem;
+	border: 0;
+	border-radius: 0.42rem;
+	background: transparent;
+	color: var(--deep-text);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.74rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dt-picker__time-item:hover:not(.is-selected) {
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+}
+
+.dt-picker__time-item.is-selected {
+	background: var(--div-sakura);
+	color: #ffffff;
+	font-weight: 800;
+}
+
+.dt-picker__footer {
+	margin-top: 0.7rem;
+	padding-top: 0.6rem;
+	border-top: 1px dashed var(--div-border);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.45rem;
+}
+
+.dt-picker__footer-left {
+	display: flex;
+	align-items: center;
+	gap: 0.38rem;
+}
+
+.dt-picker__ghost-btn {
+	padding: 0.32rem 0.65rem;
+	border-radius: 999px;
+	border: 1px solid var(--div-border);
+	background: var(--div-surface-soft);
+	color: var(--content-meta);
+	font-size: 0.72rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: border-color 150ms ease, color 150ms ease;
+}
+
+.dt-picker__ghost-btn:hover {
+	border-color: var(--div-sakura);
+	color: var(--div-sakura);
+}
+
+.dt-picker__confirm-btn {
+	padding: 0.34rem 0.9rem;
+	border: 0;
+	border-radius: 999px;
+	background: linear-gradient(
+		135deg,
+		var(--div-sakura) 0%,
+		var(--div-violet) 100%
+	);
+	color: #ffffff;
+	font-size: 0.74rem;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+/* ==========================================================================
+   自定义二次元星芒下拉菜单（CustomSelect — 替代系统灰框 <select>）
+   ========================================================================== */
+
+.cselect {
+	position: relative;
+	width: 100%;
+	max-width: 24rem;
+}
+
+.cselect__trigger {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 2.55rem;
+	padding: 0.5rem 0.85rem;
+	border: 1.5px solid var(--div-border);
+	border-radius: 0.75rem;
+	background: var(--div-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.9rem;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		border-color 180ms ease,
+		box-shadow 180ms ease,
+		background-color 180ms ease;
+}
+
+.cselect__trigger:hover,
+.cselect__trigger.is-open {
+	border-color: var(--div-sakura);
+	background: var(--div-surface);
+}
+
+.cselect__trigger.is-open,
+.cselect__trigger:focus-visible {
+	outline: none;
+	border-color: var(--div-sakura);
+	box-shadow: 0 0 0 3px var(--div-accent-soft);
+}
+
+.cselect__spark {
+	color: var(--div-sakura);
+	font-size: 0.82rem;
+	flex: none;
+}
+
+.cselect__current-label {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.cselect__current-badge {
+	flex: none;
+	padding: 0.1rem 0.48rem;
+	border-radius: 999px;
+	background: var(--div-accent-soft);
+	color: var(--div-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 800;
+}
+
+.cselect__chevron {
+	flex: none;
+	color: var(--content-meta);
+	transition: transform 180ms ease;
+}
+
+.cselect__chevron.is-open {
+	transform: rotate(180deg);
+	color: var(--div-sakura);
+}
+
+.cselect__menu {
+	position: absolute;
+	top: calc(100% + 0.45rem);
+	left: 0;
+	right: 0;
+	z-index: 65;
+	display: flex;
+	flex-direction: column;
+	gap: 0.22rem;
+	padding: 0.42rem;
+	border-radius: 0.95rem;
+	border: 1.5px solid var(--div-border-strong);
+	background: var(--div-surface);
+	box-shadow:
+		0 16px 34px -10px rgb(15 18 30 / 0.24),
+		4px 4px 0 var(--div-cel-shadow);
+	animation: div-pop-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cselect__option {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem;
+	width: 100%;
+	padding: 0.52rem 0.68rem;
+	border: 0;
+	border-radius: 0.68rem;
+	background: transparent;
+	color: var(--deep-text);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
+}
+
+.cselect__option:hover:not(.is-selected) {
+	background: var(--div-accent-soft);
+}
+
+.cselect__option.is-selected {
+	background: linear-gradient(
+		135deg,
+		rgb(255 92 147 / 0.14) 0%,
+		rgb(139 92 246 / 0.14) 100%
+	);
+	color: var(--div-sakura);
+}
+
+.cselect__option-main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	min-width: 0;
+}
+
+.cselect__option-label {
+	font-size: 0.86rem;
+	font-weight: 800;
+}
+
+.cselect__option-desc {
+	font-size: 0.7rem;
+	color: var(--content-meta);
+}
+
+.cselect__option-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	flex: none;
+}
+
+.cselect__option-badge {
+	padding: 0.08rem 0.42rem;
+	border-radius: 999px;
+	border: 1px solid var(--div-border);
+	background: var(--div-surface-soft);
+	color: var(--content-meta);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.66rem;
+	font-weight: 700;
+}
+
+.cselect__option.is-selected .cselect__option-badge {
+	border-color: var(--div-border-strong);
+	color: var(--div-sakura);
+}
+
+.cselect__option-check {
+	width: 0.9rem;
+	text-align: center;
+	color: var(--div-sakura);
+	font-size: 0.78rem;
+	font-weight: 900;
+}
+
+/* 手机端弹窗自适应 */
+@media (max-width: 640px) {
+	.cselect {
+		max-width: 100%;
+	}
+
+	.dt-picker__popover {
+		left: 0;
+		right: 0;
+		width: 100%;
+		padding: 0.75rem;
+	}
+
+	.dt-picker__body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.65rem;
+	}
+
+	.dt-picker__clock {
+		padding-left: 0;
+		padding-top: 0.55rem;
+		border-left: 0;
+		border-top: 1px dashed var(--div-border);
+	}
+
+	.dt-picker__columns {
+		height: 7.5rem;
+	}
 }

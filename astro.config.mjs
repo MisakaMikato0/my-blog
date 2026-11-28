@@ -249,7 +249,15 @@ export default defineConfig({
 		plugins: [tailwindcss()],
 		server: {
 			watch: {
-				ignored: ["**/package/**", "**/Firefly-docs/**"],
+				ignored: [
+					"**/package/**",
+					"**/Firefly-docs/**",
+					"**/.pnpm-store/**",
+					"**/.worktrees/**",
+					"**/.wrangler/**",
+					"**/.opensquilla-cache/**",
+					"**/output/**",
+				],
 			},
 			proxy: {
 				"^/api/(?!allPostMeta\\.json/?(?:$|\\?)|holidays\\.json/?(?:$|\\?))": {

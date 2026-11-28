@@ -1,8 +1,72 @@
-/* ============================================
-   相册页 — gallery/index.astro + gallery/[album].astro + AlbumCard.astro
-   ============================================ */
+/* ==========================================================================
+   相册页（Gallery）— 可爱二次元拍立得手帐 & 随机壁纸扭蛋机
+   覆盖：gallery/index.astro · gallery/[album].astro · DynamicAlbumViewer
+        AlbumCard · DynamicAlbums · NetworkAlbum · PhotoCard
+   ========================================================================== */
 
-/* --- 模糊背景层（客户端挂载于 document.body，规避 Swup transform 影响） --- */
+.gallery-showcase,
+.gallery-detail-showcase {
+	--gal-sakura: #ff639b;
+	--gal-sakura-deep: #e63e79;
+	--gal-sakura-soft: rgb(255 99 155 / 0.12);
+	--gal-peach: #ff9c7a;
+	--gal-sky: #38bdf8;
+	--gal-lavender: #a78bfa;
+	--gal-butter: rgb(255 224 130 / 0.86);
+
+	--gal-surface: rgb(255 255 255 / 0.9);
+	--gal-surface-solid: #ffffff;
+	--gal-surface-soft: #fff8fc;
+	--gal-hero-bg: linear-gradient(
+		135deg,
+		rgb(255 255 255 / 0.92) 0%,
+		rgb(255 243 249 / 0.92) 56%,
+		rgb(242 248 255 / 0.92) 100%
+	);
+	--gal-border: rgb(255 99 155 / 0.24);
+	--gal-border-strong: rgb(255 99 155 / 0.5);
+	--gal-cel-shadow: rgb(255 99 155 / 0.18);
+	--gal-halftone: rgb(255 99 155 / 0.16);
+	--gal-tag-bg: rgb(255 99 155 / 0.11);
+	--gal-tag-text: #c22563;
+
+	display: flex;
+	flex-direction: column;
+	gap: 1.15rem;
+	width: 100%;
+}
+
+:root.dark .gallery-showcase,
+:root.dark .gallery-detail-showcase {
+	--gal-sakura: #ff82b0;
+	--gal-sakura-deep: #f2528b;
+	--gal-sakura-soft: rgb(255 130 176 / 0.16);
+	--gal-peach: #ffb093;
+	--gal-sky: #38bdf8;
+	--gal-lavender: #c4b5fd;
+	--gal-butter: rgb(255 214 128 / 0.78);
+
+	--gal-surface: rgb(24 27 40 / 0.88);
+	--gal-surface-solid: #191d2b;
+	--gal-surface-soft: #212638;
+	--gal-hero-bg: linear-gradient(
+		135deg,
+		rgb(24 27 40 / 0.9) 0%,
+		rgb(36 27 46 / 0.9) 56%,
+		rgb(22 32 48 / 0.9) 100%
+	);
+	--gal-border: rgb(255 130 176 / 0.24);
+	--gal-border-strong: rgb(255 130 176 / 0.52);
+	--gal-cel-shadow: rgb(0 0 0 / 0.44);
+	--gal-halftone: rgb(255 130 176 / 0.14);
+	--gal-tag-bg: rgb(255 130 176 / 0.15);
+	--gal-tag-text: #ffc4da;
+}
+
+/* ==========================================================================
+   全屏柔和模糊背景（客户端挂载于 body，兼容 Swup 切页）
+   ========================================================================== */
+
 .gallery-bg-host {
 	position: fixed;
 	inset: 0;
@@ -11,7 +75,6 @@
 	pointer-events: none;
 }
 
-/* 内容层抬升到模糊背景之上（gallery.css 仅被相册页面引用，不影响其他页面） */
 #main-grid-wrapper {
 	position: relative;
 	z-index: 1;
@@ -23,7 +86,7 @@
 	width: calc(100% + 24px);
 	height: calc(100% + 24px);
 	object-fit: cover;
-	filter: blur(12px) saturate(1.15) brightness(0.95);
+	filter: blur(14px) saturate(1.15) brightness(0.96);
 	transform: scale(1.06);
 	opacity: 0;
 	transition: opacity 0.6s ease;
@@ -36,18 +99,17 @@
 .gallery-bg-overlay {
 	position: absolute;
 	inset: 0;
-	background: rgba(255, 255, 255, 0.4);
+	background: rgb(255 247 251 / 0.56);
 }
 
 :root.dark .gallery-bg-overlay {
-	background: rgba(15, 23, 42, 0.55);
+	background: rgb(15 20 34 / 0.66);
 }
 
-/* "换一张背景"按钮（左下角，仅在有随机图接口时生成） */
 .gallery-bg-switch {
 	position: fixed;
 	left: 1.25rem;
-	bottom: 1.25rem;
+	bottom: 5rem;
 	z-index: 55;
 	display: flex;
 	align-items: center;
@@ -55,244 +117,340 @@
 	width: 2.5rem;
 	height: 2.5rem;
 	border-radius: 9999px;
-	border: 1px solid rgba(255, 255, 255, 0.35);
-	background: rgba(255, 255, 255, 0.25);
-	color: #374151;
+	border: 1.5px solid rgb(255 99 155 / 0.35);
+	background: rgb(255 255 255 / 0.78);
+	color: #d9467b;
 	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
 	cursor: pointer;
 	pointer-events: auto;
-	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-	transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+	box-shadow: 0 4px 14px rgb(255 99 155 / 0.22);
+	transition:
+		transform 180ms ease,
+		background-color 180ms ease;
 }
 
 .gallery-bg-switch:hover {
-	transform: scale(1.08);
-	background: rgba(255, 255, 255, 0.45);
+	transform: scale(1.08) rotate(18deg);
+	background: #ffffff;
 }
 
 :root.dark .gallery-bg-switch {
-	border-color: rgba(255, 255, 255, 0.25);
-	background: rgba(17, 24, 39, 0.35);
-	color: #e5e7eb;
+	border-color: rgb(255 130 176 / 0.35);
+	background: rgb(24 27 40 / 0.78);
+	color: #ff82b0;
 }
 
-:root.dark .gallery-bg-switch:hover {
-	background: rgba(17, 24, 39, 0.6);
-}
-
-/* --- 毛玻璃卡片（gallery-panel，独立于 card-base 的极简透明规则） --- */
-.gallery-panel {
-	background: rgba(255, 255, 255, 0.82);
-	border: 1px solid rgba(255, 255, 255, 0.4);
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-	border-radius: var(--radius-large, 1rem);
-}
-
-:root.dark .gallery-panel {
-	background: rgba(17, 24, 39, 0.84);
-	border-color: rgba(255, 255, 255, 0.08);
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-}
-
-/* --- 移动端适配：降低模糊强度，提升可读性 --- */
 @media (max-width: 768px) {
-	.gallery-bg-img {
-		filter: blur(10px) saturate(1.15) brightness(0.95);
-	}
-
-	.gallery-panel {
-		background: rgba(255, 255, 255, 0.86);
-	}
-
-	:root.dark .gallery-panel {
-		background: rgba(17, 24, 39, 0.88);
-	}
-
-	.gallery-bg-overlay {
-		background: rgba(255, 255, 255, 0.5);
-	}
 	.gallery-bg-switch {
 		left: 1rem;
-		bottom: calc(0.75rem + 3.25rem + 0.75rem);
-	}
-
-	:root.dark .gallery-bg-overlay {
-		background: rgba(15, 23, 42, 0.6);
+		bottom: calc(0.75rem + 3.85rem + 0.5rem);
 	}
 }
 
-/* --- 不支持 backdrop-filter 的浏览器回退为高不透明度纯色 --- */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.gallery-panel {
-		background: rgba(255, 255, 255, 0.95);
-	}
-
-	:root.dark .gallery-panel {
-		background: rgba(17, 24, 39, 0.95);
-	}
-
-	.gallery-bg-switch {
-		background: rgba(255, 255, 255, 0.9);
-	}
-
-	:root.dark .gallery-bg-switch {
-		background: rgba(17, 24, 39, 0.9);
-	}
+/* 共享毛玻璃赛璐璐手帐容器 */
+.gallery-panel {
+	border-radius: 1.25rem;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface);
+	backdrop-filter: blur(12px);
+	box-shadow:
+		0 14px 34px -18px rgb(255 99 155 / 0.24),
+		3px 3px 0 var(--gal-cel-shadow);
 }
-/* ============================================
-   相册页 — gallery/index.astro + gallery/[album].astro + AlbumCard.astro
-   ============================================ */
 
-/* --- gallery/index.astro --- */
-[data-gallery-tab-nav] {
+/* ==========================================================================
+   顶部：可爱拍立得手帐横幅
+   ========================================================================== */
+
+.gallery-hero {
 	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1.45fr) minmax(200px, 0.72fr);
+	align-items: center;
+	gap: 1.35rem;
+	padding: 1.45rem 1.65rem;
+	background: var(--gal-hero-bg);
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.gallery-hero::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image: radial-gradient(
+		var(--gal-halftone) 1.3px,
+		transparent 1.3px
+	);
+	background-size: 10px 10px;
+	mask-image: radial-gradient(
+		circle at 90% 15%,
+		#000 0%,
+		rgb(0 0 0 / 0.42) 38%,
+		transparent 70%
+	);
+	pointer-events: none;
+}
+
+.gallery-hero__main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	min-width: 0;
+}
+
+.gallery-hero__eyebrow-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.48rem;
+}
+
+.gallery-hero__pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.22rem 0.68rem;
+	border-radius: 999px;
+	background: var(--gal-sakura-soft);
+	border: 1px solid var(--gal-border);
+	color: var(--gal-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+}
+
+.gallery-hero__dot {
+	width: 0.44rem;
+	height: 0.44rem;
+	border-radius: 999px;
+	background: var(--gal-sakura);
+	box-shadow: 0 0 0 3px var(--gal-sakura-soft);
+}
+
+.gallery-hero__jp {
+	padding: 0.14rem 0.52rem;
+	border-radius: 0.4rem;
+	background: rgb(56 189 248 / 0.13);
+	color: var(--gal-sky);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+}
+
+.gallery-admin-entry {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.28rem;
+	padding: 0.16rem 0.58rem;
+	border-radius: 999px;
+	border: 1px dashed var(--gal-border-strong);
+	color: var(--gal-sakura);
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition: background-color 180ms ease;
+}
+
+.gallery-admin-entry:hover {
+	background: var(--gal-sakura-soft);
+}
+
+.gallery-hero__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.65rem;
+}
+
+.gallery-hero__title {
+	margin: 0;
+	font-size: clamp(1.75rem, 3vw, 2.25rem);
+	font-weight: 900;
+	line-height: 1.15;
+	color: var(--deep-text);
+}
+
+.gallery-hero__stamp {
+	padding: 0.14rem 0.52rem;
+	border-radius: 0.4rem;
+	border: 1px solid var(--gal-border-strong);
+	color: var(--gal-sakura);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.66rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+}
+
+.gallery-hero__subtitle {
+	margin: 0;
+	color: var(--content-meta);
+	font-size: 0.9rem;
+	line-height: 1.6;
+}
+
+.gallery-hero__quote {
+	color: var(--gal-sakura);
+	font-weight: 800;
+}
+
+/* 右侧：拍立得胶片计数存根 */
+.gallery-hero__counter {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	padding: 0.85rem 0.95rem;
+	border-radius: 1rem;
+	border: 1.5px dashed var(--gal-border-strong);
+	background: color-mix(in oklch, var(--gal-surface-solid) 82%, transparent);
+}
+
+.gallery-counter-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.64rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	color: var(--content-meta);
+}
+
+.gallery-counter-rec {
+	color: var(--gal-sakura);
+}
+
+.gallery-counter-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+
+.gallery-counter-cell {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0.48rem 0.4rem;
+	border-radius: 0.72rem;
+	background: var(--gal-surface-soft);
+	border: 1px solid var(--gal-border);
+}
+
+.gallery-counter-val {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 1.35rem;
+	font-weight: 900;
+	line-height: 1.15;
+	color: var(--deep-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.gallery-counter-label {
+	margin-top: 0.12rem;
+	font-size: 0.72rem;
+	font-weight: 700;
+	color: var(--content-meta);
+}
+
+/* ==========================================================================
+   主体画板 + 双模式胶囊切换栏
+   ========================================================================== */
+
+.gallery-board {
+	padding: 1.25rem 1.45rem 1.6rem;
+}
+
+.gallery-mode-bar {
+	display: flex;
+	justify-content: flex-start;
+	margin-bottom: 1.1rem;
+}
+
+.gallery-mode-scroll {
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.gallery-mode-scroll::-webkit-scrollbar {
+	display: none;
+}
+
+.gallery-mode-nav {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.26rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-soft);
 }
 
 .gallery-tab-indicator {
 	position: absolute;
-	bottom: 0;
-	height: 2px;
-	background: black;
-	transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-	z-index: 1;
-	pointer-events: none;
-}
-
-:root.dark .gallery-tab-indicator {
-	background: white;
-}
-
-.gallery-tab-btn {
-	position: relative;
-	z-index: 2;
-	background: transparent;
-	border: none;
-	cursor: pointer;
-	color: #6b7280;
-	border-bottom: 2px solid transparent;
-}
-
-:root.dark .gallery-tab-btn {
-	color: #9ca3af;
-}
-
-.gallery-tab-btn:hover {
-	color: #374151;
-}
-
-:root.dark .gallery-tab-btn:hover {
-	color: #d1d5db;
-}
-
-.gallery-tab-btn-active {
-	color: black;
-}
-
-:root.dark .gallery-tab-btn-active {
-	color: white;
-}
-
-/* --- 相册标签筛选栏（tools-tab 系列） ---
-   由 b81ff6c 重构引入的语义化 class，当时配套样式未落地，
-   此处补回胶囊容器 + 滑动指示条 + 激活高亮（跟随主题变量）。 */
-.tools-tab-wrapper {
-	margin-bottom: 1.5rem;
-}
-
-.tools-tab-pill {
-	position: relative;
-	display: flex;
-	gap: 0.25rem;
-	width: max-content;
-	max-width: 100%;
-	padding: 0.25rem;
-	border-radius: 9999px;
-	border: 1px solid var(--line-divider, rgba(120, 120, 120, 0.25));
-	background: color-mix(
-		in oklch,
-		var(--float-panel-bg, #ffffff) 82%,
-		transparent
+	top: 0.26rem;
+	bottom: 0.26rem;
+	border-radius: 999px;
+	background: linear-gradient(
+		135deg,
+		var(--gal-sakura) 0%,
+		var(--gal-peach) 100%
 	);
-}
-
-.tools-tab-indicator {
-	position: absolute;
-	top: 0.25rem;
-	bottom: 0.25rem;
-	border-radius: 9999px;
-	background: color-mix(
-		in oklch,
-		var(--primary, #2563eb) 15%,
-		transparent
-	);
+	box-shadow: 0 4px 12px -3px rgb(255 99 155 / 0.42);
 	transition:
-		left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-		width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		left 280ms cubic-bezier(0.22, 1, 0.36, 1),
+		width 280ms cubic-bezier(0.22, 1, 0.36, 1);
 	z-index: 0;
 	pointer-events: none;
 }
 
-.tools-tab-btn {
+.gallery-tab-btn {
 	position: relative;
 	z-index: 1;
-	flex-shrink: 0;
-	padding: 0.375rem 1rem;
-	border: none;
-	border-radius: 9999px;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.46rem 1.05rem;
+	border: 0;
+	border-radius: 999px;
 	background: transparent;
-	font-size: 0.875rem;
-	font-weight: 500;
-	line-height: 1.4;
-	color: #6b7280;
-	cursor: pointer;
+	font-size: 0.86rem;
+	font-weight: 800;
 	white-space: nowrap;
-	transition: color 0.2s ease;
+	cursor: pointer;
+	transition: color 200ms ease;
 }
 
-.tools-tab-btn:hover {
-	color: #374151;
+.gallery-tab-btn-inactive {
+	color: var(--content-meta);
 }
 
-.tools-tab-btn:disabled {
-	opacity: 1;
-	cursor: default;
+.gallery-tab-btn-inactive:hover {
+	color: var(--deep-text);
 }
 
-.tools-tab-btn-active {
-	color: var(--primary, #2563eb);
+.gallery-tab-btn-active {
+	color: #ffffff;
 }
 
-:root.dark .tools-tab-btn {
-	color: #9ca3af;
+/* ==========================================================================
+   搜索框 + 粉彩标签筛选栏
+   ========================================================================== */
+
+.gallery-controls-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 1.4rem;
 }
 
-:root.dark .tools-tab-btn:hover {
-	color: #d1d5db;
-}
-
-:root.dark .tools-tab-btn-active {
-	color: var(--primary, #60a5fa);
-}
-
-.gallery-card-fade-in {
-	animation: galleryFadeInUp 0.35s ease-out both;
-}
-
-@keyframes galleryFadeInUp {
-	from {
-		opacity: 0;
-		transform: translateY(10px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-/* --- 搜索框 --- */
 .gallery-search-wrapper {
-	margin-bottom: 1rem;
+	flex: 1 1 240px;
+	min-width: 0;
 }
 
 .gallery-search-input-group {
@@ -303,94 +461,822 @@
 
 .gallery-search-icon {
 	position: absolute;
-	left: 12px;
-	font-size: 1.25rem;
-	color: #9ca3af;
+	left: 0.85rem;
+	font-size: 1.15rem;
+	color: var(--gal-sakura);
 	pointer-events: none;
-}
-
-:root.dark .gallery-search-icon {
-	color: #6b7280;
 }
 
 .gallery-search-input {
 	width: 100%;
-	padding: 0.625rem 2.5rem 0.625rem 2.75rem;
-	border-radius: 0.75rem;
-	border: 1px solid var(--line-divider, #e5e7eb);
-	background: var(--card-bg, #f9fafb);
-	color: var(--text-primary, #1f2937);
-	font-size: 0.875rem;
-	transition: border-color 0.2s, box-shadow 0.2s;
+	height: 2.5rem;
+	padding: 0 2.35rem 0 2.5rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-soft);
+	color: var(--deep-text);
+	font-size: 0.86rem;
 	outline: none;
-}
-
-:root.dark .gallery-search-input {
-	background: var(--card-bg, #1f2937);
-	border-color: var(--line-divider, #374151);
-	color: var(--text-primary, #f3f4f6);
-}
-
-.gallery-search-input:focus {
-	border-color: var(--primary, #3b82f6);
-	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+	transition:
+		border-color 180ms ease,
+		box-shadow 180ms ease;
 }
 
 .gallery-search-input::placeholder {
-	color: #9ca3af;
+	color: var(--content-meta);
+	opacity: 0.75;
 }
 
-:root.dark .gallery-search-input::placeholder {
-	color: #6b7280;
+.gallery-search-input:focus {
+	border-color: var(--gal-sakura);
+	background: var(--gal-surface-solid);
+	box-shadow: 0 0 0 3px var(--gal-sakura-soft);
 }
 
 .gallery-search-clear {
 	position: absolute;
-	right: 8px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	border: none;
-	border-radius: 50%;
-	background: transparent;
-	color: #9ca3af;
+	right: 0.45rem;
+	display: grid;
+	place-items: center;
+	width: 1.65rem;
+	height: 1.65rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--gal-sakura-soft);
+	color: var(--gal-sakura);
 	cursor: pointer;
-	transition: background 0.2s, color 0.2s;
 }
 
-.gallery-search-clear:hover {
-	background: rgba(0, 0, 0, 0.08);
-	color: #374151;
+.tools-tab-wrapper {
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
 }
 
-:root.dark .gallery-search-clear:hover {
-	background: rgba(255, 255, 255, 0.1);
-	color: #d1d5db;
+.tools-tab-wrapper::-webkit-scrollbar {
+	display: none;
 }
 
-/* --- 相册首页网格 --- */
+.tools-tab-pill {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	padding: 0.22rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-soft);
+}
+
+.tools-tab-indicator {
+	position: absolute;
+	top: 0.22rem;
+	bottom: 0.22rem;
+	border-radius: 999px;
+	background: var(--gal-sakura-soft);
+	border: 1px solid var(--gal-border-strong);
+	transition:
+		left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+		width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+	z-index: 0;
+	pointer-events: none;
+}
+
+.tools-tab-btn {
+	position: relative;
+	z-index: 1;
+	flex: none;
+	padding: 0.34rem 0.85rem;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	font-size: 0.8rem;
+	font-weight: 700;
+	color: var(--content-meta);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: color 180ms ease;
+}
+
+.tools-tab-btn:hover {
+	color: var(--deep-text);
+}
+
+.tools-tab-btn:disabled {
+	opacity: 1;
+	cursor: default;
+}
+
+.tools-tab-btn-active {
+	color: var(--gal-sakura);
+}
+
+.gallery-card-fade-in {
+	animation: galleryFadeInUp 0.32s ease-out both;
+}
+
+@keyframes galleryFadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ==========================================================================
+   可爱和纸胶带拍立得堆叠相册卡（标题与标签全端常驻可见！）
+   ========================================================================== */
+
 .album-grid {
 	display: grid;
 	grid-template-columns: repeat(1, minmax(0, 1fr));
-	gap: 1.5rem;
-	margin: 1.5rem 0;
+	gap: 1.35rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 580px) {
 	.album-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 960px) {
 	.album-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 
-/* --- gallery/[album].astro --- */
+.album-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	padding: 1.15rem 1rem 1rem;
+	border-radius: 1.15rem;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-soft);
+	box-shadow: 3px 3px 0 var(--gal-cel-shadow);
+	text-decoration: none;
+	color: inherit;
+	transition:
+		transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 220ms ease,
+		box-shadow 260ms ease;
+}
+
+.album-card:hover {
+	transform: translate(-2px, -4px);
+	border-color: var(--gal-border-strong);
+	box-shadow:
+		0 16px 28px -16px rgb(255 99 155 / 0.34),
+		4px 4px 0 var(--gal-cel-shadow);
+}
+
+.album-card:active {
+	transform: scale(0.985);
+}
+
+/* 顶部半透明奶油黄和纸胶带 */
+.polaroid-tape {
+	position: absolute;
+	top: -0.55rem;
+	left: 50%;
+	z-index: 8;
+	width: 4.5rem;
+	height: 1.15rem;
+	border-radius: 2px;
+	background: var(--gal-butter);
+	box-shadow: 0 2px 5px rgb(0 0 0 / 0.08);
+	transform: translateX(-50%) rotate(-3deg);
+	pointer-events: none;
+}
+
+.album-card:nth-child(even) .polaroid-tape {
+	transform: translateX(-50%) rotate(2.5deg);
+	background: rgb(255 178 206 / 0.8);
+}
+
+.polaroid-stack {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 4 / 3.25;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 0.75rem;
+}
+
+.polaroid-photo {
+	position: absolute;
+	width: 84%;
+	aspect-ratio: 4 / 3;
+	padding: 6px 6px 20px 6px;
+	border-radius: 0.45rem;
+	background: #ffffff;
+	border: 1px solid rgb(255 99 155 / 0.16);
+	box-shadow: 0 6px 16px rgb(30 20 40 / 0.14);
+	transform: translateY(var(--polaroid-offset, 0px))
+		rotate(var(--polaroid-rotate, 0deg));
+	transition:
+		transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 420ms ease;
+}
+
+:root.dark .polaroid-photo {
+	background: #272c40;
+	border-color: rgb(255 130 176 / 0.22);
+	box-shadow: 0 8px 18px rgb(0 0 0 / 0.42);
+}
+
+.polaroid-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 0.25rem;
+	display: block;
+	pointer-events: none;
+}
+
+.polaroid-empty {
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+	border-radius: 0.25rem;
+	background: var(--gal-sakura-soft);
+	font-size: 2rem;
+}
+
+/* 悬停时拍立得可爱扇形展开 */
+@media (hover: hover) and (pointer: fine) {
+	.album-card:hover .polaroid-photo:nth-child(1) {
+		transform: translateY(-8px) translateX(-4px) rotate(-5deg);
+	}
+
+	.album-card:hover .polaroid-photo:nth-child(2) {
+		transform: translateY(-4px) translateX(4px) rotate(6deg);
+	}
+
+	.album-card:hover .polaroid-photo:nth-child(3) {
+		transform: translateY(2px) translateX(-6px) rotate(-2deg);
+	}
+}
+
+.album-card-badge {
+	position: absolute;
+	top: 0.25rem;
+	right: 0.25rem;
+	z-index: 6;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.22rem;
+	padding: 0.2rem 0.58rem;
+	border-radius: 999px;
+	background: linear-gradient(
+		135deg,
+		var(--gal-sakura) 0%,
+		var(--gal-peach) 100%
+	);
+	color: #ffffff;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 800;
+	box-shadow: 0 3px 10px rgb(255 99 155 / 0.35);
+}
+
+/* 常驻手帐信息区 */
+.polaroid-details {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding-top: 0.65rem;
+	border-top: 1px dashed var(--gal-border);
+}
+
+.polaroid-title-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.polaroid-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 900;
+	color: var(--deep-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: color 180ms ease;
+}
+
+.album-card:hover .polaroid-title {
+	color: var(--gal-sakura);
+}
+
+.polaroid-arrow {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 999px;
+	display: grid;
+	place-items: center;
+	background: var(--gal-sakura-soft);
+	color: var(--gal-sakura);
+	font-size: 0.78rem;
+	font-weight: 800;
+	transition: transform 180ms ease;
+}
+
+.album-card:hover .polaroid-arrow {
+	transform: translate(2px, -2px);
+}
+
+.polaroid-desc {
+	margin: 0;
+	font-size: 0.78rem;
+	line-height: 1.5;
+	color: var(--content-meta);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.polaroid-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.38rem;
+}
+
+.polaroid-meta-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	background: var(--gal-surface-solid);
+	border: 1px solid var(--gal-border);
+	color: var(--content-meta);
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.68rem;
+	font-weight: 600;
+}
+
+.polaroid-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-top: 0.1rem;
+}
+
+.polaroid-tag {
+	padding: 0.1rem 0.48rem;
+	border-radius: 999px;
+	background: var(--gal-tag-bg);
+	color: var(--gal-tag-text);
+	font-size: 0.66rem;
+	font-weight: 700;
+}
+
+.polaroid-tag::before {
+	content: "#";
+	opacity: 0.65;
+	margin-right: 0.08rem;
+}
+
+/* ==========================================================================
+   网络相册：随机二次元壁纸扭蛋机（NetworkAlbum）
+   ========================================================================== */
+
+.network-album {
+	display: flex;
+	flex-direction: column;
+	gap: 1.15rem;
+}
+
+.net-gacha-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	padding: 1rem 1.1rem;
+	border-radius: 1rem;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-soft);
+}
+
+.net-gacha-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem;
+}
+
+.net-gacha-kicker {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.72rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	color: var(--gal-sakura);
+}
+
+.net-gacha-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.55rem;
+}
+
+.net-stepper {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+	height: 2.2rem;
+	padding: 0.18rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-solid);
+}
+
+.net-stepper__btn {
+	width: 1.75rem;
+	height: 1.75rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--gal-sakura-soft);
+	color: var(--gal-sakura);
+	font-size: 0.95rem;
+	font-weight: 900;
+	line-height: 1;
+	cursor: pointer;
+	display: grid;
+	place-items: center;
+}
+
+.net-stepper__btn:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+.net-stepper__val {
+	min-width: 3rem;
+	text-align: center;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.76rem;
+	font-weight: 800;
+	color: var(--deep-text);
+}
+
+.net-fetch-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.42rem;
+	height: 2.2rem;
+	padding: 0 1.15rem;
+	border: 0;
+	border-radius: 999px;
+	background: linear-gradient(
+		135deg,
+		var(--gal-sakura) 0%,
+		var(--gal-lavender) 100%
+	);
+	color: #ffffff;
+	font-size: 0.82rem;
+	font-weight: 800;
+	cursor: pointer;
+	box-shadow: 0 6px 16px -6px rgb(255 99 155 / 0.5);
+	transition:
+		transform 160ms ease,
+		opacity 160ms ease;
+}
+
+.net-fetch-btn:hover:not(:disabled) {
+	transform: translateY(-1px);
+	opacity: 0.94;
+}
+
+.net-fetch-btn:disabled {
+	opacity: 0.65;
+	cursor: not-allowed;
+}
+
+.net-cooldown-num {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+}
+
+.net-cat-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.net-cat-chip {
+	flex: none;
+	padding: 0.32rem 0.75rem;
+	border-radius: 999px;
+	border: 1px solid var(--gal-border);
+	background: var(--gal-surface-solid);
+	color: var(--content-meta);
+	font-size: 0.76rem;
+	font-weight: 700;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease;
+}
+
+.net-cat-chip:hover:not(.is-active) {
+	border-color: var(--gal-sakura);
+	color: var(--gal-sakura);
+}
+
+.net-cat-chip.is-active {
+	border-color: transparent;
+	background: var(--gal-sakura);
+	color: #ffffff;
+	box-shadow: 0 3px 10px -2px rgb(255 99 155 / 0.4);
+}
+
+.net-error {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.72rem 0.95rem;
+	border-radius: 0.8rem;
+	background: rgb(244 63 94 / 0.12);
+	color: #f43f5e;
+	font-size: 0.84rem;
+	font-weight: 600;
+}
+
+.net-image-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+	gap: 0.9rem;
+}
+
+.net-card {
+	display: block;
+	padding: 0.42rem;
+	border-radius: 0.95rem;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-solid);
+	box-shadow: 2px 2px 0 var(--gal-cel-shadow);
+	text-decoration: none;
+	transition:
+		transform 200ms ease,
+		border-color 200ms ease;
+}
+
+.net-card:hover {
+	transform: translateY(-3px);
+	border-color: var(--gal-border-strong);
+}
+
+.net-card__frame {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	border-radius: 0.65rem;
+	overflow: hidden;
+	background: var(--gal-surface-soft);
+}
+
+.net-card__frame img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: transform 360ms ease;
+}
+
+.net-card:hover .net-card__frame img {
+	transform: scale(1.05);
+}
+
+.net-card__num {
+	position: absolute;
+	top: 0.42rem;
+	left: 0.42rem;
+	padding: 0.1rem 0.42rem;
+	border-radius: 999px;
+	background: rgb(15 18 28 / 0.65);
+	backdrop-filter: blur(4px);
+	color: #ffffff;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.64rem;
+	font-weight: 800;
+}
+
+.net-card__overlay {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: rgb(15 18 30 / 0.34);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.net-card:hover .net-card__overlay {
+	opacity: 1;
+}
+
+.net-card__zoom {
+	padding: 0.3rem 0.72rem;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.92);
+	color: #d9467b;
+	font-size: 0.74rem;
+	font-weight: 800;
+}
+
+/* ==========================================================================
+   相册详情页横幅 & 瀑布流拍立得照片卡（[album].astro + PhotoCard）
+   ========================================================================== */
+
+.album-hero {
+	overflow: hidden;
+}
+
+.album-hero__cover-stage {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 3 / 1;
+	min-height: 220px;
+	max-height: 350px;
+}
+
+.album-hero__cover-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.album-hero__scrim {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to top,
+		rgb(16 14 26 / 0.84) 0%,
+		rgb(16 14 26 / 0.38) 52%,
+		rgb(16 14 26 / 0.14) 100%
+	);
+}
+
+.album-hero__back {
+	position: absolute;
+	top: 1rem;
+	left: 1rem;
+	z-index: 3;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.38rem 0.85rem;
+	border-radius: 999px;
+	border: 1px solid rgb(255 255 255 / 0.32);
+	background: rgb(20 18 30 / 0.55);
+	backdrop-filter: blur(8px);
+	color: #ffffff;
+	font-size: 0.8rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition:
+		background-color 180ms ease,
+		transform 150ms ease;
+}
+
+.album-hero__back:hover {
+	background: var(--gal-sakura);
+	border-color: transparent;
+	transform: translateX(-2px);
+}
+
+.album-hero__back--plain {
+	position: static;
+	border-color: var(--gal-border-strong);
+	background: var(--gal-sakura-soft);
+	color: var(--gal-sakura);
+}
+
+.album-hero__back--plain:hover {
+	color: #ffffff;
+}
+
+.album-hero__content {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	padding: 1.35rem 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.album-hero__kicker {
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.66rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	color: #ffb8d2;
+}
+
+.album-hero__title {
+	margin: 0;
+	font-size: clamp(1.45rem, 3vw, 2.05rem);
+	font-weight: 900;
+	line-height: 1.2;
+	color: #ffffff;
+	text-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+}
+
+.album-hero__desc {
+	margin: 0;
+	max-width: 40rem;
+	color: rgb(255 255 255 / 0.84);
+	font-size: 0.86rem;
+	line-height: 1.55;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.album-hero__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.album-hero__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.28rem;
+	padding: 0.18rem 0.58rem;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.16);
+	backdrop-filter: blur(6px);
+	color: #ffffff;
+	font-family: "JetBrains Mono", ui-monospace, monospace;
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+
+.album-hero__chip--accent {
+	background: rgb(255 99 155 / 0.78);
+}
+
+.album-hero__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.album-hero__tag {
+	padding: 0.12rem 0.5rem;
+	border-radius: 999px;
+	border: 1px solid rgb(255 255 255 / 0.28);
+	background: rgb(255 255 255 / 0.14);
+	color: #ffffff;
+	font-size: 0.7rem;
+	font-weight: 700;
+}
+
+.album-hero__plain {
+	padding: 1.25rem 1.45rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.6rem;
+}
+
+.album-hero__plain-title {
+	margin: 0;
+	font-size: 1.65rem;
+	font-weight: 900;
+	color: var(--deep-text);
+}
+
+.album-hero__plain-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	color: var(--content-meta);
+	font-size: 0.82rem;
+}
+
+/* 瀑布流单张拍立得照片卡 */
 @media (min-width: 640px) {
 	.gallery-masonry {
 		column-width: var(--col-width, 240px) !important;
@@ -398,200 +1284,238 @@
 	}
 }
 
-/* --- 拍立得堆叠卡片 (AlbumCard.astro) --- */
-.album-card {
-	position: relative;
-	display: block;
-	overflow: visible;
-	width: 100%;
-	aspect-ratio: 3 / 4;
-	max-height: 380px;
-	text-decoration: none;
-	border-radius: 4px;
+.photo-card-item {
+	margin-bottom: 0.85rem;
 }
 
-/* 堆叠照片容器 */
-.polaroid-stack {
-	position: relative;
-	width: 100%;
-	height: 100%;
+.photo-card {
 	display: flex;
-	align-items: center;
-	justify-content: center;
+	flex-direction: column;
+	padding: 0.38rem;
+	border-radius: 0.9rem;
+	border: 1.5px solid var(--gal-border);
+	background: var(--gal-surface-solid);
+	box-shadow: 2px 2px 0 var(--gal-cel-shadow);
+	cursor: pointer;
+	transition:
+		transform 200ms ease,
+		border-color 200ms ease,
+		box-shadow 200ms ease;
 }
 
-/* 每张拍立得照片 */
-.polaroid-photo {
-	position: absolute;
-	width: 80%;
+.photo-card:hover {
+	transform: translateY(-3px);
+	border-color: var(--gal-border-strong);
+	box-shadow:
+		0 10px 22px -12px rgb(255 99 155 / 0.32),
+		3px 3px 0 var(--gal-cel-shadow);
+}
+
+.photo-card__stage {
+	position: relative;
+	border-radius: 0.6rem;
+	overflow: hidden;
+	background: var(--gal-surface-soft);
+}
+
+.photo-card__skeleton {
+	width: 100%;
 	aspect-ratio: 4 / 3;
-	background: #fff;
-	padding: 8px 8px 32px 8px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-	border-radius: 2px;
-	transform: translateY(var(--polaroid-offset, 0px)) rotate(var(--polaroid-rotate, 0deg));
-	transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+	background: var(--gal-sakura-soft);
+	animation: photo-pulse 1.5s ease-in-out infinite;
 }
 
-:root.dark .polaroid-photo {
-	background: #2a2a2a;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+.photo-card__skeleton.is-hidden {
+	display: none;
 }
 
-.polaroid-img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
+@keyframes photo-pulse {
+	0%,
+	100% {
+		opacity: 0.55;
+	}
+	50% {
+		opacity: 0.9;
+	}
+}
+
+.photo-card__img {
 	display: block;
-	pointer-events: none;
-}
-
-/* 悬停展开动画 */
-.album-card:hover .polaroid-photo:nth-child(1) {
-	transform: translateY(-12px) translateX(-6px) rotate(-5deg);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-}
-
-.album-card:hover .polaroid-photo:nth-child(2) {
-	transform: translateY(-8px) translateX(0) rotate(2deg);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-}
-
-.album-card:hover .polaroid-photo:nth-child(3) {
-	transform: translateY(-4px) translateX(6px) rotate(8deg);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-}
-
-:root.dark .album-card:hover .polaroid-photo {
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
-}
-
-/* 照片数角标 */
-.album-card-badge {
-	position: absolute;
-	top: 8px;
-	right: 8px;
-	padding: 4px 10px;
-	border-radius: 9999px;
-	font-size: 0.75rem;
-	font-weight: 500;
-	color: #fff;
-	background: rgba(0, 0, 0, 0.5);
-	backdrop-filter: blur(4px);
-	z-index: 10;
-	transition: opacity 0.3s;
-}
-
-.album-card:hover .album-card-badge {
+	width: 100%;
+	height: auto;
+	object-fit: cover;
 	opacity: 0;
-}
-
-/* 信息区域（悬停展开） */
-.polaroid-details {
 	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	padding: 0.75rem;
-	text-align: center;
-	opacity: 0;
-	transform: translateY(8px);
-	transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-	pointer-events: none;
+	inset: 0;
+	transition:
+		opacity 380ms ease,
+		transform 380ms ease;
 }
 
-.album-card:hover .polaroid-details {
+.photo-card__img.is-loaded {
+	position: static;
 	opacity: 1;
-	transform: translateY(0);
 }
 
-.polaroid-title {
-	font-weight: 600;
-	font-size: 1rem;
-	color: var(--text-primary, #1f2937);
-	line-height: 1.3;
-	margin: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.photo-card:hover .photo-card__img.is-loaded {
+	transform: scale(1.04);
 }
 
-:root.dark .polaroid-title {
-	color: var(--text-primary, #f3f4f6);
-}
-
-.polaroid-meta {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	font-size: 0.75rem;
-	color: var(--text-secondary, #6b7280);
-	margin-top: 2px;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-:root.dark .polaroid-meta {
-	color: var(--text-secondary, #9ca3af);
-}
-
-.polaroid-location {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.125rem;
-}
-
-.polaroid-tags {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 4px;
-	margin-top: 4px;
-}
-
-.polaroid-tag {
-	font-size: 0.6rem;
-	padding: 1px 6px;
-	border-radius: 4px;
-	background: var(--primary, #3b82f6);
-	color: #fff;
-	white-space: nowrap;
-	opacity: 0.9;
-}
-
-/* --- 照片说明 (PhotoCard hover) --- */
-.gallery-photo-wrapper {
-	position: relative;
-	overflow: hidden;
-}
-
-.gallery-photo-caption {
+.photo-card__hover {
 	position: absolute;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	padding: 2rem 0.75rem 0.75rem;
-	background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
-	transform: translateY(100%);
-	transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: rgb(16 14 26 / 0.34);
+	opacity: 0;
+	transition: opacity 200ms ease;
 	pointer-events: none;
 }
 
-.group:hover .gallery-photo-caption {
-	transform: translateY(0);
+.photo-card:hover .photo-card__hover {
+	opacity: 1;
 }
 
-.gallery-photo-caption-text {
-	color: #fff;
+.photo-card__zoom-pill {
+	padding: 0.3rem 0.72rem;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.92);
+	color: #d9467b;
+	font-size: 0.72rem;
+	font-weight: 800;
+}
+
+.photo-card__caption {
+	padding: 0.45rem 0.35rem 0.2rem;
+	color: var(--content-meta);
+	font-size: 0.76rem;
+	line-height: 1.45;
+}
+
+.photo-card__broken {
+	aspect-ratio: 4 / 3;
+	display: grid;
+	place-items: center;
+	color: var(--gal-sakura);
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+/* ==========================================================================
+   可爱颜文字空状态
+   ========================================================================== */
+
+.gallery-empty-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: 3rem 1.25rem;
+	border-radius: 1rem;
+	border: 1.5px dashed var(--gal-border-strong);
+	background: var(--gal-surface-soft);
+}
+
+.gallery-empty-kaomoji {
+	margin: 0 0 0.45rem;
+	font-size: 1.5rem;
+	font-weight: 800;
+	color: var(--gal-sakura);
+}
+
+.gallery-empty-title {
+	margin: 0;
+	font-size: 0.96rem;
+	font-weight: 800;
+	color: var(--deep-text);
+}
+
+.gallery-empty-sub {
+	margin: 0.35rem 0 0;
 	font-size: 0.8rem;
-	line-height: 1.4;
-	text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+	color: var(--content-meta);
 }
 
-/* --- 入场动画（已兼容 GSAP） --- */
-/* --- Pre-paint hide: index.astro marks <html> before first paint; cards appear once with the entrance --- */
+/* ==========================================================================
+   手机端适配（<= 768px & <= 640px）
+   ========================================================================== */
+
+@media (max-width: 768px) {
+	.gallery-hero {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 1.15rem 1.05rem;
+		gap: 0.95rem;
+	}
+
+	.gallery-board {
+		padding: 1rem 0.95rem 1.25rem;
+	}
+
+	/* 手机端网络壁纸分类条横向滑动，不占满半屏 */
+	.net-cat-strip {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+		margin: 0 -0.2rem;
+		padding: 0 0.2rem 0.15rem;
+	}
+
+	.net-cat-strip::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+@media (max-width: 640px) {
+	.gallery-hero__title {
+		font-size: 1.55rem;
+	}
+
+	.gallery-search-input {
+		font-size: 1rem;
+	}
+
+	.net-gacha-head {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.net-gacha-actions {
+		width: 100%;
+	}
+
+	.net-fetch-btn {
+		flex: 1;
+	}
+
+	.net-image-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.6rem;
+	}
+
+	.album-hero__cover-stage {
+		aspect-ratio: 16 / 10;
+		min-height: 210px;
+	}
+
+	.album-hero__content {
+		padding: 1rem 1rem;
+	}
+}
+
+/* --- Pre-paint hide: index.astro marks <html> before first paint --- */
 html.gallery-entrance-pending .album-card {
 	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.album-card,
+	.polaroid-photo,
+	.photo-card,
+	.net-card,
+	.gallery-tab-indicator,
+	.tools-tab-indicator {
+		transition: none;
+	}
 }

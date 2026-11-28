@@ -288,7 +288,8 @@
 	overflow-x: auto;
 	scrollbar-width: none;
 	max-width: 100%;
-	padding-bottom: 1px;
+	padding: 0.45rem 0.35rem;
+	margin: -0.45rem -0.35rem;
 }
 
 .dynamic-year-pills::-webkit-scrollbar {
@@ -325,6 +326,7 @@
 .dynamic-year-pill.is-active {
 	border-color: transparent;
 	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
+	background-origin: border-box;
 	color: #fff;
 	box-shadow: 0 4px 12px rgba(255, 92, 147, 0.28);
 }
@@ -746,6 +748,7 @@
 .dynamic-btn--primary {
 	border-color: transparent;
 	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
+	background-origin: border-box;
 	color: #fff;
 	box-shadow: 0 6px 16px rgba(255, 92, 147, 0.25);
 }

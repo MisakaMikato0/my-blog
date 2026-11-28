@@ -12,23 +12,26 @@
 .profile-card {
 	display: flex;
 	gap: 1.25rem;
-	padding: 1rem 1.25rem;
-	border: 1.5px solid var(--deep-text);
-	border-radius: 0.75rem;
-	background: var(--float-panel-bg);
-	color: var(--deep-text);
+	padding: 1.05rem 1.25rem;
+	border: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	border-radius: 1.15rem;
+	background: var(--nav-panel-bg, var(--float-panel-bg));
+	backdrop-filter: blur(16px) saturate(160%);
+	-webkit-backdrop-filter: blur(16px) saturate(160%);
+	box-shadow: 4px 4px 0 var(--nav-shadow, rgba(255, 92, 147, 0.14));
+	color: var(--nav-ink, var(--deep-text));
 }
 
 /* 指向 logo 的箭头（移动端卡片隐藏） */
 .profile-card::before {
 	position: absolute;
-	top: -0.45rem;
-	left: 1rem;
-	width: 0.75rem;
-	height: 0.75rem;
-	border-top: 1.5px solid var(--deep-text);
-	border-left: 1.5px solid var(--deep-text);
-	background: var(--float-panel-bg);
+	top: -0.42rem;
+	left: 1.15rem;
+	width: 0.72rem;
+	height: 0.72rem;
+	border-top: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	border-left: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	background: var(--nav-panel-bg, var(--float-panel-bg));
 	content: "";
 	transform: rotate(45deg);
 }
@@ -58,7 +61,7 @@
 	flex-shrink: 0;
 	overflow: hidden;
 	border-radius: 9999px;
-	border: 1.5px solid color-mix(in oklch, var(--deep-text) 25%, transparent);
+	border: 2px solid var(--nav-sakura, #ff5c93);
 }
 
 .profile-card__avatar-img {
@@ -352,7 +355,7 @@
 	width: 0;
 	height: 100%;
 	border-radius: inherit;
-	background: var(--primary);
+	background: linear-gradient(90deg, #ff639b 0%, #a78bfa 100%);
 	transition: width 240ms ease;
 }
 

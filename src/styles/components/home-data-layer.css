@@ -83,7 +83,8 @@
 	.home-data-layer[data-guide-opening="pending"] .home-data-layer__title-main,
 	.home-data-layer[data-guide-opening="pending"] .home-data-layer__title-matrix,
 	.home-data-layer[data-guide-opening="pending"] .home-data-layer__top-grid > .data-card,
-	.home-data-layer[data-guide-opening="pending"] .home-guide-grid > .guide-card {
+	.home-data-layer[data-guide-opening="pending"] .home-guide-grid > .guide-card,
+	.home-data-layer[data-guide-opening="pending"] .weather-widget {
 		visibility: hidden;
 	}
 }
@@ -91,12 +92,12 @@
 .home-data-layer[data-guide-opening="playing"] .home-data-layer__kicker,
 .home-data-layer[data-guide-opening="playing"] .home-data-layer__title-main,
 .home-data-layer[data-guide-opening="playing"] .home-data-layer__title-matrix {
-	will-change: opacity, filter;
+	will-change: transform, opacity, filter;
 }
 
 .home-data-layer[data-guide-opening="playing"] .data-card,
 .home-data-layer[data-guide-opening="playing"] .guide-card {
-	will-change: transform, opacity;
+	will-change: transform, opacity, clip-path, filter;
 }
 
 .home-data-layer[data-guide-opening="playing"] .guide-card {

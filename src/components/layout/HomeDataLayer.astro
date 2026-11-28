@@ -192,14 +192,10 @@ const statsShareId = umamiConfig?.shareId ?? "";
 		archiveCard: HTMLElement;
 		pinnedCard: HTMLElement;
 		latestCard: HTMLElement;
-		dealCards: HTMLElement[];
-	};
-	type GuideDealPose = {
-		element: HTMLElement;
-		x: number;
-		y: number;
-		rotation: number;
-		zIndex: number;
+		categoriesCard: HTMLElement;
+		tagsCard: HTMLElement;
+		contactCard: HTMLElement;
+		weatherCard: HTMLElement | null;
 	};
 
 	const shareCache = createCache<ShareData>({ key: "umami_share_data", ttl: 3_600_000 });
@@ -228,18 +224,19 @@ const statsShareId = umamiConfig?.shareId ?? "";
 		);
 		const pinnedCard = layer.querySelector<HTMLElement>(".guide-card--pinned");
 		const latestCard = layer.querySelector<HTMLElement>(".guide-card--latest");
-		const dealCards = [
-			layer.querySelector<HTMLElement>(".guide-card--categories"),
-			layer.querySelector<HTMLElement>(".guide-card--tags"),
-			layer.querySelector<HTMLElement>(".guide-card--contact"),
-		];
+		const categoriesCard = layer.querySelector<HTMLElement>(".guide-card--categories");
+		const tagsCard = layer.querySelector<HTMLElement>(".guide-card--tags");
+		const contactCard = layer.querySelector<HTMLElement>(".guide-card--contact");
+		const weatherCard = layer.querySelector<HTMLElement>(".weather-widget");
 
 		if (
 			!visitCard ||
 			!archiveCard ||
 			!pinnedCard ||
 			!latestCard ||
-			dealCards.some((card) => !card)
+			!categoriesCard ||
+			!tagsCard ||
+			!contactCard
 		) {
 			return null;
 		}
@@ -249,62 +246,11 @@ const statsShareId = umamiConfig?.shareId ?? "";
 			archiveCard,
 			pinnedCard,
 			latestCard,
-			dealCards: dealCards as HTMLElement[],
+			categoriesCard,
+			tagsCard,
+			contactCard,
+			weatherCard,
 		};
-	}
-
-	function getDropOffset(layerRect: DOMRect, cardRect: DOMRect) {
-		return -(cardRect.top - layerRect.top + cardRect.height * 1.15);
-	}
-
-	function getLeftEntryOffset(layerRect: DOMRect, cardRect: DOMRect) {
-		return -(cardRect.right - layerRect.left + cardRect.width * 0.15);
-	}
-
-	function getLatestPeekOffset(layerRect: DOMRect, cardRect: DOMRect) {
-		return layerRect.right - cardRect.left - cardRect.width * 0.2;
-	}
-
-	function getGuideDealPoses(
-		layerRect: DOMRect,
-		cards: HTMLElement[],
-	): GuideDealPose[] {
-		const deckCenterX = (layerRect.left + layerRect.right) / 2;
-		const handPoses = [
-			{ x: -0.16, y: 6, rotation: -13, zIndex: 1 },
-			{ x: 0, y: -12, rotation: 0, zIndex: 3 },
-			{ x: 0.16, y: 6, rotation: 13, zIndex: 2 },
-		];
-		// 斜放时两侧下角会越过普通卡片的边界，预留空间避免被整层裁切。
-		const fanBottomInset = cards.reduce((inset, element, index) => {
-			const rect = element.getBoundingClientRect();
-			const pose = handPoses[index] ?? handPoses[1];
-			const rotationOverflow =
-				Math.abs(Math.sin((pose.rotation * Math.PI) / 180)) *
-				rect.width *
-				0.5;
-			return Math.max(
-				inset,
-				rotationOverflow + rect.height * 0.14 + 18,
-			);
-		}, 24);
-
-		return cards.map((element, index) => {
-			const rect = element.getBoundingClientRect();
-			const pose = handPoses[index] ?? handPoses[1];
-			const cardCenterX = (rect.left + rect.right) / 2;
-			const cardCenterY = (rect.top + rect.bottom) / 2;
-			const deckCenterY =
-				layerRect.bottom - rect.height * 0.5 - fanBottomInset + pose.y;
-
-			return {
-				element,
-				x: deckCenterX + rect.width * pose.x - cardCenterX,
-				y: deckCenterY - cardCenterY,
-				rotation: pose.rotation,
-				zIndex: pose.zIndex,
-			};
-		});
 	}
 
 	async function initGuideOpening(layer: HTMLElement, token: number) {
@@ -326,220 +272,349 @@ const statsShareId = umamiConfig?.shareId ?? "";
 		}
 
 		const headings = [kicker, titleMain, title];
+		const categoryLinks = Array.from(
+			targets.categoriesCard.querySelectorAll<HTMLElement>(".guide-link-list a"),
+		);
+		const contactIcons = Array.from(
+			targets.contactCard.querySelectorAll<HTMLElement>(".guide-contact__static-icons svg"),
+		);
 		const cards = [
 			targets.visitCard,
 			targets.archiveCard,
 			targets.pinnedCard,
 			targets.latestCard,
-			...targets.dealCards,
+			targets.categoriesCard,
+			targets.tagsCard,
+			targets.contactCard,
+			...(targets.weatherCard ? [targets.weatherCard] : []),
 		];
 
-		const release = () => {
+		const clearCardProps =
+			"opacity,visibility,transform,filter,clipPath,pointerEvents,transformOrigin,zIndex";
+
+		const releaseAll = () => {
 			layer.dataset.guideOpening = "complete";
 			gsap.set(headings, {
 				clearProps: "opacity,visibility,transform,filter",
 			});
-			gsap.set(cards, {
-				clearProps:
-					"opacity,visibility,transform,pointerEvents,transformOrigin,zIndex",
-			});
-		};
-
-		let released = false;
-		const finish = () => {
-			if (released) return;
-			released = true;
-			release();
-		};
-		let timeline: ReturnType<typeof gsap.timeline> | null = null;
-		let started = false;
-		const start = () => {
-			if (started) return;
-			started = true;
-			layer.dataset.guideOpening = "playing";
-			const layerRect = layer.getBoundingClientRect();
-			const visitRect = targets.visitCard.getBoundingClientRect();
-			const archiveRect = targets.archiveCard.getBoundingClientRect();
-			const pinnedRect = targets.pinnedCard.getBoundingClientRect();
-			const latestRect = targets.latestCard.getBoundingClientRect();
-			const dealPoses = getGuideDealPoses(layerRect, targets.dealCards);
-			const visitLandingAt = 0.42;
-			const dealStartAt = 1;
-			const latestEntryAt = dealStartAt + 0.5;
-			if (dealPoses.length !== targets.dealCards.length) {
-				finish();
-				return;
+			gsap.set(cards, { clearProps: clearCardProps });
+			if (categoryLinks.length > 0) {
+				gsap.set(categoryLinks, { clearProps: "opacity,visibility,transform" });
 			}
+			if (contactIcons.length > 0) {
+				gsap.set(contactIcons, { clearProps: "opacity,visibility,transform" });
+			}
+		};
 
-			gsap.set(headings, { autoAlpha: 0, filter: "blur(12px)" });
-			gsap.set(cards, { autoAlpha: 1, pointerEvents: "none" });
-			gsap.set(
-				[
-					targets.visitCard,
-					targets.archiveCard,
-					targets.pinnedCard,
-					...targets.dealCards,
-				],
-				{ autoAlpha: 0 },
-			);
-			gsap.set(targets.visitCard, {
-				y: getDropOffset(layerRect, visitRect),
-				scaleX: 1,
-				scaleY: 1,
-				transformOrigin: "50% 100%",
-			});
-			gsap.set(targets.archiveCard, {
-				y: getDropOffset(layerRect, archiveRect),
-				scaleX: 1,
-				scaleY: 1,
-				transformOrigin: "50% 100%",
-			});
-			gsap.set(targets.pinnedCard, {
-				x: getLeftEntryOffset(layerRect, pinnedRect),
+		// 预设每张卡片专属的初始姿态，随后交由各行独立视口观察器在滑入视野时触发
+		layer.dataset.guideOpening = "playing";
+		gsap.set(headings, { autoAlpha: 0, y: 24, filter: "blur(8px)" });
+		gsap.set(cards, { pointerEvents: "none" });
+
+		// 01 站点访问：自下而上樱幕轻揭
+		gsap.set(targets.visitCard, {
+			autoAlpha: 0,
+			y: 34,
+			scale: 0.975,
+			clipPath: "inset(100% 0% 0% 0% round 1.25rem)",
+			transformOrigin: "50% 100%",
+		});
+
+		// 02 文章档案：自左向右画卷横展
+		gsap.set(targets.archiveCard, {
+			autoAlpha: 0,
+			x: -36,
+			clipPath: "inset(0% 100% 0% 0% round 1.25rem)",
+			transformOrigin: "0% 50%",
+		});
+
+		// 03 置顶文章：书页微倾轻落
+		gsap.set(targets.pinnedCard, {
+			autoAlpha: 0,
+			x: -24,
+			y: 36,
+			scale: 0.96,
+			rotationX: 9,
+			transformPerspective: 1000,
+			transformOrigin: "50% 100%",
+		});
+
+		// 04 最新更新：信笺斜向柔焦滑入
+		gsap.set(targets.latestCard, {
+			autoAlpha: 0,
+			x: 48,
+			y: 22,
+			filter: "blur(6px)",
+			transformOrigin: "100% 50%",
+		});
+
+		// 05 分类索引：目录卡片轻升 + 内部条目逐行浮现
+		gsap.set(targets.categoriesCard, {
+			autoAlpha: 0,
+			y: 38,
+			scale: 0.96,
+			transformOrigin: "50% 100%",
+		});
+		if (categoryLinks.length > 0) {
+			gsap.set(categoryLinks, { autoAlpha: 0, x: -16 });
+		}
+
+		// 06 标签索引：柔光绽放上浮（不干扰内部标签散落动画）
+		gsap.set(targets.tagsCard, {
+			autoAlpha: 0,
+			y: 44,
+			scale: 0.92,
+			filter: "blur(6px)",
+			transformOrigin: "50% 80%",
+		});
+
+		// 07 订阅与联系：折翼微旋舒展 + 底部图标依次点亮
+		gsap.set(targets.contactCard, {
+			autoAlpha: 0,
+			x: 34,
+			y: 30,
+			rotationY: -10,
+			transformPerspective: 1000,
+			transformOrigin: "100% 50%",
+		});
+		if (contactIcons.length > 0) {
+			gsap.set(contactIcons, { autoAlpha: 0, scale: 0.65, y: 8 });
+		}
+
+		// 08 天气看板：全景宽幕自中央向两侧拉开
+		if (targets.weatherCard) {
+			gsap.set(targets.weatherCard, {
+				autoAlpha: 0,
+				y: 32,
+				scale: 0.97,
+				clipPath: "inset(0% 24% 0% 24% round 1.25rem)",
 				transformOrigin: "50% 50%",
 			});
-			gsap.set(targets.latestCard, {
-				x: getLatestPeekOffset(layerRect, latestRect),
-				transformOrigin: "50% 100%",
-			});
-			dealPoses.forEach(({ element, x, y, rotation, zIndex }) => {
-				gsap.set(element, {
-					x,
-					y,
-					scale: 0.92,
-					rotation,
-					zIndex,
-					transformOrigin: "50% 108%",
-				});
-			});
+		}
 
-			timeline = gsap.timeline({
-				onComplete: finish,
-			});
-			timeline
-				.to(headings, {
-					autoAlpha: 1,
-					filter: "blur(0px)",
-					duration: 0.32,
-					stagger: 0.06,
-					ease: "power2.out",
-				}, 0)
-				.to(targets.visitCard, {
-					autoAlpha: 1,
-					y: 0,
-					scaleX: 1.012,
-					scaleY: 0.976,
-					duration: 0.32,
-					ease: "power2.in",
-				}, 0.1)
-				.to(targets.visitCard, {
-					y: -20,
-					scaleX: 1,
-					scaleY: 1,
-					duration: 0.07,
-					ease: "power2.out",
-				}, visitLandingAt)
-				.to(targets.visitCard, {
-					y: 0,
-					scaleX: 1.007,
-					scaleY: 0.99,
-					duration: 0.08,
-					ease: "power1.in",
-				}, 0.49)
-				.to(targets.visitCard, {
-					y: -9,
-					scaleX: 1,
-					scaleY: 1,
-					duration: 0.06,
-					ease: "power2.out",
-				}, 0.57)
-				.to(targets.visitCard, {
-					y: 0,
-					scale: 1,
-					duration: 0.07,
-					ease: "power1.in",
-				}, 0.63)
-				.to(targets.archiveCard, {
-					autoAlpha: 1,
-					y: 0,
-					scaleX: 1.009,
-					scaleY: 0.982,
-					duration: 0.36,
-					ease: "power2.in",
-				}, visitLandingAt)
-				.to(targets.archiveCard, {
-					y: -14,
-					scaleX: 1,
-					scaleY: 1,
-					duration: 0.1,
-					ease: "power2.out",
-				}, 0.78)
-				.to(targets.archiveCard, {
-					y: 0,
-					scale: 1,
-					duration: 0.1,
-					ease: "power1.in",
-				}, 0.88)
-				.to(targets.pinnedCard, {
-					autoAlpha: 1,
-					x: 0,
-					duration: 0.64,
-					ease: "power4.out",
-				}, 0.32)
-				.to(targets.dealCards, {
-					autoAlpha: 1,
-					duration: 0.12,
-					ease: "power2.out",
-				}, dealStartAt)
-				.to(targets.dealCards, {
-					x: 0,
-					y: 0,
-					scale: 1,
-					rotation: 0,
-					duration: 0.28,
-					stagger: 0.04,
-					ease: "power3.out",
-				}, dealStartAt + 0.14)
-				.to(targets.latestCard, {
-					x: getLatestPeekOffset(layerRect, latestRect) * 0.74,
-					rotation: -3.2,
-					transformOrigin: "0% 100%",
-					duration: 0.12,
-					ease: "power1.inOut",
-				}, latestEntryAt)
-				.to(targets.latestCard, {
-					x: getLatestPeekOffset(layerRect, latestRect) * 0.48,
-					rotation: 3,
-					transformOrigin: "100% 100%",
-					duration: 0.12,
-					ease: "power1.inOut",
-				}, latestEntryAt + 0.12)
-				.to(targets.latestCard, {
-					x: getLatestPeekOffset(layerRect, latestRect) * 0.22,
-					rotation: -1.6,
-					transformOrigin: "0% 100%",
-					duration: 0.12,
-					ease: "power1.inOut",
-				}, latestEntryAt + 0.24)
-				.to(targets.latestCard, {
-					x: 0,
-					rotation: 0,
-					transformOrigin: "50% 50%",
-					duration: 0.14,
-					ease: "power2.out",
-				}, latestEntryAt + 0.36);
+		const timelines: Array<ReturnType<typeof gsap.timeline>> = [];
+		const observers: IntersectionObserver[] = [];
+		let pendingBands = targets.weatherCard ? 4 : 3;
+
+		const markBandDone = () => {
+			pendingBands -= 1;
+			if (pendingBands <= 0) {
+				layer.dataset.guideOpening = "complete";
+			}
 		};
-		const preloadObserver = new IntersectionObserver((entries) => {
-			if (!entries.some((entry) => entry.isIntersecting)) return;
-			preloadObserver.disconnect();
-			start();
-		}, { rootMargin: "0px 0px -5% 0px" });
-		preloadObserver.observe(layer);
+
+		const observeBand = (triggerEl: HTMLElement, play: () => void) => {
+			let fired = false;
+			const run = () => {
+				if (fired) return;
+				fired = true;
+				play();
+			};
+			const observer = new IntersectionObserver(
+				(entries) => {
+					if (!entries.some((entry) => entry.isIntersecting)) return;
+					observer.disconnect();
+					run();
+				},
+				{ rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
+			);
+			observer.observe(triggerEl);
+			observers.push(observer);
+		};
+
+		// Band 1：标题 + 站点访问 + 文章档案
+		const topGrid = layer.querySelector<HTMLElement>(".home-data-layer__top-grid") ?? targets.visitCard;
+		observeBand(topGrid, () => {
+			const tl = gsap.timeline({
+				onComplete: () => {
+					gsap.set(headings, { clearProps: "opacity,visibility,transform,filter" });
+					gsap.set([targets.visitCard, targets.archiveCard], { clearProps: clearCardProps });
+					markBandDone();
+				},
+			});
+			tl.to(
+				headings,
+				{
+					autoAlpha: 1,
+					y: 0,
+					filter: "blur(0px)",
+					duration: 0.56,
+					stagger: 0.07,
+					ease: "power3.out",
+				},
+				0,
+			)
+				.to(
+					targets.visitCard,
+					{
+						autoAlpha: 1,
+						y: 0,
+						scale: 1,
+						clipPath: "inset(0% 0% 0% 0% round 1.25rem)",
+						duration: 0.78,
+						ease: "expo.out",
+					},
+					0.12,
+				)
+				.to(
+					targets.archiveCard,
+					{
+						autoAlpha: 1,
+						x: 0,
+						clipPath: "inset(0% 0% 0% 0% round 1.25rem)",
+						duration: 0.84,
+						ease: "expo.out",
+					},
+					0.24,
+				);
+			timelines.push(tl);
+		});
+
+		// Band 2：置顶文章 + 最新更新
+		observeBand(targets.pinnedCard, () => {
+			const tl = gsap.timeline({
+				onComplete: () => {
+					gsap.set([targets.pinnedCard, targets.latestCard], { clearProps: clearCardProps });
+					markBandDone();
+				},
+			});
+			tl.to(
+				targets.pinnedCard,
+				{
+					autoAlpha: 1,
+					x: 0,
+					y: 0,
+					scale: 1,
+					rotationX: 0,
+					duration: 0.82,
+					ease: "power4.out",
+				},
+				0,
+			).to(
+				targets.latestCard,
+				{
+					autoAlpha: 1,
+					x: 0,
+					y: 0,
+					filter: "blur(0px)",
+					duration: 0.78,
+					ease: "expo.out",
+				},
+				0.14,
+			);
+			timelines.push(tl);
+		});
+
+		// Band 3：分类索引 + 标签索引 + 订阅与联系
+		observeBand(targets.categoriesCard, () => {
+			const tl = gsap.timeline({
+				onComplete: () => {
+					gsap.set([targets.categoriesCard, targets.tagsCard, targets.contactCard], {
+						clearProps: clearCardProps,
+					});
+					if (categoryLinks.length > 0) {
+						gsap.set(categoryLinks, { clearProps: "opacity,visibility,transform" });
+					}
+					if (contactIcons.length > 0) {
+						gsap.set(contactIcons, { clearProps: "opacity,visibility,transform" });
+					}
+					markBandDone();
+				},
+			});
+			tl.to(
+				targets.categoriesCard,
+				{
+					autoAlpha: 1,
+					y: 0,
+					scale: 1,
+					duration: 0.7,
+					ease: "power3.out",
+				},
+				0,
+			);
+			if (categoryLinks.length > 0) {
+				tl.to(
+					categoryLinks,
+					{
+						autoAlpha: 1,
+						x: 0,
+						duration: 0.45,
+						stagger: 0.06,
+						ease: "power2.out",
+					},
+					0.16,
+				);
+			}
+			tl.to(
+				targets.tagsCard,
+				{
+					autoAlpha: 1,
+					y: 0,
+					scale: 1,
+					filter: "blur(0px)",
+					duration: 0.76,
+					ease: "expo.out",
+				},
+				0.1,
+			).to(
+				targets.contactCard,
+				{
+					autoAlpha: 1,
+					x: 0,
+					y: 0,
+					rotationY: 0,
+					duration: 0.78,
+					ease: "power3.out",
+				},
+				0.2,
+			);
+			if (contactIcons.length > 0) {
+				tl.to(
+					contactIcons,
+					{
+						autoAlpha: 1,
+						scale: 1,
+						y: 0,
+						duration: 0.4,
+						stagger: 0.07,
+						ease: "back.out(1.7)",
+					},
+					0.42,
+				);
+			}
+			timelines.push(tl);
+		});
+
+		// Band 4：天气看板全景拉开
+		if (targets.weatherCard) {
+			const weatherEl = targets.weatherCard;
+			observeBand(weatherEl, () => {
+				const tl = gsap.timeline({
+					onComplete: () => {
+						gsap.set(weatherEl, { clearProps: clearCardProps });
+						markBandDone();
+					},
+				});
+				tl.to(
+					weatherEl,
+					{
+						autoAlpha: 1,
+						y: 0,
+						scale: 1,
+						clipPath: "inset(0% 0% 0% 0% round 1.25rem)",
+						duration: 0.9,
+						ease: "expo.out",
+					},
+					0,
+				);
+				timelines.push(tl);
+			});
+		}
 
 		cleanups.push(() => {
-			preloadObserver.disconnect();
-			timeline?.kill();
-			release();
+			observers.forEach((observer) => observer.disconnect());
+			timelines.forEach((tl) => tl.kill());
+			releaseAll();
 		});
 	}
 

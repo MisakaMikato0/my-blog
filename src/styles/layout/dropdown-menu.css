@@ -109,29 +109,30 @@
 .navbar-dropdown-box {
 	position: relative;
 	box-sizing: content-box;
-	border: 1.5px solid var(--deep-text);
-	border-radius: 0.75rem;
-	background: var(--float-panel-bg);
-	color: var(--deep-text);
+	border: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	border-radius: 1rem;
+	background: var(--nav-panel-bg, var(--float-panel-bg));
+	backdrop-filter: blur(16px) saturate(160%);
+	-webkit-backdrop-filter: blur(16px) saturate(160%);
+	box-shadow: 4px 4px 0 var(--nav-shadow, rgba(255, 92, 147, 0.14));
+	color: var(--nav-ink, var(--deep-text));
 	overflow: hidden;
 	transition:
 		width 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94),
 		height 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-/* 指向箭头挂在面板上（箱体 overflow:hidden 会裁掉），与面板同节奏滑动。
-   top 里补回 1.5px 箱体上边框厚度：箭头需与箱体外沿保持和旧实现
-   （相对 padding box 定位）一致的穿透深度，否则边框开口比箭头底边宽，视觉上断开 */
+/* 指向箭头挂在面板上 */
 .navbar-dropdown-arrow {
 	position: absolute;
-	top: calc(1.25rem - 0.45rem + 1.5px);
+	top: calc(1.25rem - 0.42rem + 1.5px);
 	left: 1.75rem;
 	z-index: 1;
-	width: 0.75rem;
-	height: 0.75rem;
-	border-top: 1.5px solid var(--deep-text);
-	border-left: 1.5px solid var(--deep-text);
-	background: var(--float-panel-bg);
+	width: 0.72rem;
+	height: 0.72rem;
+	border-top: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	border-left: 1.5px solid var(--nav-border-strong, rgba(255, 92, 147, 0.45));
+	background: var(--nav-panel-bg, var(--float-panel-bg));
 	transform: rotate(45deg);
 	transition: left 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
@@ -144,11 +145,25 @@
 	box-sizing: border-box;
 	width: max-content;
 	min-width: 12rem;
-	padding: 0.5rem;
+	padding: 0.45rem;
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
 	transition: opacity 0.2s ease-out, visibility 0.2s ease-out;
+}
+
+.navbar-dropdown-page .dropdown-item {
+	border-radius: 0.7rem;
+	transition:
+		background-color 0.16s ease,
+		color 0.16s ease,
+		transform 0.16s ease;
+}
+
+.navbar-dropdown-page .dropdown-item:hover {
+	background-color: var(--nav-hover-tint, rgba(255, 92, 147, 0.1));
+	color: var(--nav-sakura-deep, #e83e7c);
+	transform: translateX(2px);
 }
 
 .navbar-dropdown-page.is-active {

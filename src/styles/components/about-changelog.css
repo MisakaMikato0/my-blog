@@ -168,6 +168,7 @@
 	transform: translateY(-2px);
 	border-color: transparent;
 	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
+	background-origin: border-box;
 	color: #fff;
 	box-shadow: 0 6px 16px rgba(255, 92, 147, 0.28);
 }

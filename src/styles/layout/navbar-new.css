@@ -317,6 +317,11 @@
 	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
 }
 
+.navbar-nav .dropdown-container > a,
+.navbar-nav .dropdown-container > button {
+	color: var(--nav-ink);
+}
+
 .navbar-nav .dropdown-container.is-highlighted > a,
 .navbar-nav .dropdown-container.is-highlighted > button {
 	color: #ffffff !important;

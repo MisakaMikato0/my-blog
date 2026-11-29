@@ -3,8 +3,10 @@
    ============================================ */
 
 .home-portfolio-shutter {
-	--shutter-ink-deep: #071516;
-	--shutter-ink-mid: #0b2526;
+	--shutter-ink-deep: #181421;
+	--shutter-ink-mid: #231b2f;
+	--shutter-sakura: #ff7aa8;
+	--shutter-lavender: #b794f4;
 	position: relative;
 	z-index: 3;
 	width: 100vw;
@@ -13,11 +15,12 @@
 	margin-right: calc(50% - 50vw);
 	background:
 		radial-gradient(
-			60% 70% at 50% 38%,
-			rgb(13 74 70 / 0.38) 0%,
-			transparent 72%
+			58% 62% at 50% 42%,
+			rgba(255, 122, 168, 0.14) 0%,
+			rgba(183, 148, 244, 0.08) 42%,
+			transparent 74%
 		),
-		linear-gradient(135deg, var(--shutter-ink-deep) 0%, var(--shutter-ink-mid) 48%, #060c0e 100%);
+		linear-gradient(180deg, #27202c 0%, var(--shutter-ink-deep) 24%, var(--shutter-ink-mid) 68%, #120e1a 100%);
 	color: #fff;
 	isolation: isolate;
 }
@@ -34,11 +37,185 @@
 	overflow: hidden;
 	background:
 		radial-gradient(
-			60% 70% at 50% 38%,
-			rgb(13 74 70 / 0.38) 0%,
-			transparent 72%
+			58% 62% at 50% 42%,
+			rgba(255, 122, 168, 0.14) 0%,
+			rgba(183, 148, 244, 0.08) 42%,
+			transparent 74%
 		),
-		linear-gradient(135deg, var(--shutter-ink-deep) 0%, var(--shutter-ink-mid) 48%, #060c0e 100%);
+		radial-gradient(rgba(255, 122, 168, 0.1) 1.2px, transparent 1.2px) 0 0 / 20px 20px,
+		linear-gradient(180deg, #27202c 0%, var(--shutter-ink-deep) 24%, var(--shutter-ink-mid) 68%, #120e1a 100%);
+}
+
+/* ── 跨区块暮色柔雾：向上延伸 6.5rem 柔和融合 HomeBlinds 街景与白玉楼檐下暮色 ── */
+.home-portfolio-shutter::before {
+	content: "";
+	position: absolute;
+	top: -6.5rem;
+	left: 0;
+	right: 0;
+	height: 6.75rem;
+	z-index: 4;
+	pointer-events: none;
+	background: linear-gradient(
+		180deg,
+		transparent 0%,
+		rgba(56, 42, 36, 0.56) 55%,
+		rgba(52, 38, 34, 0.96) 100%
+	);
+}
+
+/* ── 顶部柔光过渡雾带 ── */
+.home-portfolio-shutter__seam {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: clamp(5rem, 11vh, 8.5rem);
+	z-index: 2;
+	pointer-events: none;
+	background: linear-gradient(
+		180deg,
+		rgba(52, 38, 34, 0.92) 0%,
+		rgba(52, 38, 34, 0.42) 48%,
+		transparent 100%
+	);
+}
+
+.home-portfolio-shutter__seam::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: min(88vw, 68rem);
+	height: 1.5px;
+	transform: translateX(-50%);
+	background: linear-gradient(
+		90deg,
+		transparent 0%,
+		rgba(255, 196, 138, 0.42) 28%,
+		rgba(255, 168, 200, 0.62) 50%,
+		rgba(255, 196, 138, 0.42) 72%,
+		transparent 100%
+	);
+	box-shadow: 0 0 16px rgba(255, 168, 200, 0.35);
+}
+
+/* ── 幕间双 Q 版小人转场层（幽幽子 + 妖梦透明底贴纸左右进场、拉开五幕百叶窗） ── */
+.home-portfolio-shutter__bridge {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.home-portfolio-shutter__bridge-ribbon {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(76vw, 56rem);
+	height: 2px;
+	transform: translate(-50%, -50%);
+	background: linear-gradient(
+		90deg,
+		transparent 0%,
+		rgba(255, 122, 168, 0.55) 22%,
+		rgba(253, 230, 138, 0.8) 50%,
+		rgba(167, 139, 250, 0.55) 78%,
+		transparent 100%
+	);
+	box-shadow: 0 0 22px rgba(255, 122, 168, 0.45);
+}
+
+.home-portfolio-shutter__chibi-stage {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: clamp(3rem, 11vw, 12rem);
+	width: min(92vw, 68rem);
+}
+
+.home-portfolio-shutter__chibi {
+	position: relative;
+	width: clamp(9.5rem, 18vw, 15.5rem);
+	flex-shrink: 0;
+}
+
+.home-portfolio-shutter__chibi img {
+	display: block;
+	width: 100%;
+	height: auto;
+	filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.42))
+		drop-shadow(0 0 22px rgba(255, 122, 168, 0.24));
+}
+
+.home-portfolio-shutter__chibi--left img {
+	animation: shutter-chibi-bob 3.2s ease-in-out infinite;
+}
+
+.home-portfolio-shutter__chibi--right img {
+	animation: shutter-chibi-bob 3.2s ease-in-out infinite -1.6s;
+}
+
+@keyframes shutter-chibi-bob {
+	0%,
+	100% {
+		transform: translateY(0) rotate(0deg);
+	}
+	50% {
+		transform: translateY(-10px) rotate(1.5deg);
+	}
+}
+
+/* 动态飘落樱花瓣与微光粒子 */
+.home-portfolio-shutter__petals {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.home-portfolio-shutter__petals span {
+	position: absolute;
+	top: -8%;
+	width: 0.72rem;
+	height: 0.48rem;
+	border-radius: 80% 10% 80% 10%;
+	background: linear-gradient(135deg, #ffd4e5 0%, #ff8cb8 100%);
+	box-shadow: 0 0 10px rgba(255, 160, 200, 0.65);
+	opacity: 0;
+	animation: shutter-petal-fall var(--petal-dur, 9s) linear infinite;
+	animation-delay: var(--petal-delay, 0s);
+}
+
+.home-portfolio-shutter__petals span:nth-child(1) { left: 10%; --petal-dur: 8.5s; --petal-delay: -1s; }
+.home-portfolio-shutter__petals span:nth-child(2) { left: 22%; --petal-dur: 10.5s; --petal-delay: -4s; width: 0.58rem; height: 0.4rem; }
+.home-portfolio-shutter__petals span:nth-child(3) { left: 36%; --petal-dur: 9.2s; --petal-delay: -2.4s; }
+.home-portfolio-shutter__petals span:nth-child(4) { left: 49%; --petal-dur: 11.4s; --petal-delay: -6s; width: 0.8rem; height: 0.52rem; }
+.home-portfolio-shutter__petals span:nth-child(5) { left: 62%; --petal-dur: 8.8s; --petal-delay: -3.2s; }
+.home-portfolio-shutter__petals span:nth-child(6) { left: 74%; --petal-dur: 10.2s; --petal-delay: -5.1s; width: 0.6rem; height: 0.42rem; }
+.home-portfolio-shutter__petals span:nth-child(7) { left: 85%; --petal-dur: 9.6s; --petal-delay: -1.8s; }
+.home-portfolio-shutter__petals span:nth-child(8) { left: 93%; --petal-dur: 11s; --petal-delay: -7.2s; width: 0.55rem; height: 0.38rem; }
+
+@keyframes shutter-petal-fall {
+	0% {
+		opacity: 0;
+		transform: translate3d(0, 0, 0) rotate(0deg);
+	}
+	12% {
+		opacity: 0.85;
+	}
+	82% {
+		opacity: 0.72;
+	}
+	100% {
+		opacity: 0;
+		transform: translate3d(-110px, 108vh, 0) rotate(320deg);
+	}
 }
 
 .home-portfolio-shutter__rail,

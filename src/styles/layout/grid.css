@@ -2,8 +2,14 @@
    主网格布局 — 来自 MainGridLayout.astro
    ============================================ */
 
+#top-row {
+	margin-inline: auto;
+	padding-top: 0.625rem;
+}
+
 #main-grid {
 	--page-width: 64rem;
+	margin-inline: auto;
 }
 
 /* Swup 容器最小高度保护，防止页面过渡时高度塌陷导致 Footer 跳动 */

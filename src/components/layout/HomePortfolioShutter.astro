@@ -19,6 +19,42 @@ const transparentPixel =
 	data-pagefind-ignore
 >
 	<div class="home-portfolio-shutter__viewport" data-shutter-viewport>
+		<div class="home-portfolio-shutter__seam" data-shutter-seam aria-hidden="true"></div>
+		<div class="home-portfolio-shutter__bridge" data-shutter-bridge aria-hidden="true">
+			<div class="home-portfolio-shutter__bridge-ribbon" data-shutter-bridge-ribbon></div>
+			<div class="home-portfolio-shutter__chibi-stage" data-shutter-bridge-inner>
+				<div class="home-portfolio-shutter__chibi home-portfolio-shutter__chibi--left" data-shutter-chibi-left>
+					<img
+						src="/assets/images/chibi-yuyuko.webp"
+						alt=""
+						width="358"
+						height="520"
+						loading="lazy"
+						decoding="async"
+					/>
+				</div>
+				<div class="home-portfolio-shutter__chibi home-portfolio-shutter__chibi--right" data-shutter-chibi-right>
+					<img
+						src="/assets/images/chibi-youmu.webp"
+						alt=""
+						width="311"
+						height="520"
+						loading="lazy"
+						decoding="async"
+					/>
+				</div>
+			</div>
+			<div class="home-portfolio-shutter__petals">
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+			</div>
+		</div>
 		<video
 			class="home-portfolio-shutter__final-video"
 			data-shutter-final-video
@@ -377,6 +413,20 @@ async function hydrateLazyImages(root: HTMLElement) {
 		gsap.registerPlugin(ScrollTrigger);
 
 		const viewport = root.querySelector<HTMLElement>("[data-shutter-viewport]");
+		const seam = root.querySelector<HTMLElement>("[data-shutter-seam]");
+		const bridge = root.querySelector<HTMLElement>("[data-shutter-bridge]");
+		const bridgeRibbon = root.querySelector<HTMLElement>(
+			"[data-shutter-bridge-ribbon]",
+		);
+		const bridgeInner = root.querySelector<HTMLElement>(
+			"[data-shutter-bridge-inner]",
+		);
+		const chibiLeft = root.querySelector<HTMLElement>(
+			"[data-shutter-chibi-left]",
+		);
+		const chibiRight = root.querySelector<HTMLElement>(
+			"[data-shutter-chibi-right]",
+		);
 		const finalVideo = root.querySelector<HTMLVideoElement>(
 			"[data-shutter-final-video]",
 		);
@@ -440,6 +490,15 @@ async function hydrateLazyImages(root: HTMLElement) {
 
 		// ===== 初始状态 =====
 		gsap.set(rail, { autoAlpha: 1 });
+		if (seam) gsap.set(seam, { autoAlpha: 1, scaleY: 1, transformOrigin: "50% 0%" });
+		if (bridge) gsap.set(bridge, { autoAlpha: 1 });
+		if (bridgeRibbon) gsap.set(bridgeRibbon, { scaleX: 0.15, autoAlpha: 0 });
+		if (chibiLeft) {
+			gsap.set(chibiLeft, { autoAlpha: 0, xPercent: -95, y: 26, rotation: -12, scale: 0.86 });
+		}
+		if (chibiRight) {
+			gsap.set(chibiRight, { autoAlpha: 0, xPercent: 95, y: 26, rotation: 12, scale: 0.86 });
+		}
 		gsap.set(mask, { scaleY: 0, transformOrigin: "50% 100%" });
 		gsap.set(finalMidground, { autoAlpha: 0, yPercent: -35, scale: 1.06 });
 		gsap.set(finalVideo, { autoAlpha: 0 });
@@ -462,6 +521,48 @@ async function hydrateLazyImages(root: HTMLElement) {
 		gsap.set(stripLeft, { xPercent: -100 });
 		gsap.set(stripRight, { xPercent: 100 });
 
+		// Pre-pin 过渡：当作品区从底部滑入视口时，柔化上下接缝并渐显幕间导语
+		const approachTimeline = gsap.timeline({
+			defaults: { ease: "none" },
+			scrollTrigger: {
+				id: "home-portfolio-shutter-approach",
+				trigger: root,
+				start: "top bottom",
+				end: "top top",
+				scrub: SCROLL_SCRUB_SMOOTHING,
+				invalidateOnRefresh: true,
+			},
+		});
+
+		if (chibiLeft) {
+			approachTimeline.to(
+				chibiLeft,
+				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: -2, scale: 1, duration: 1, ease: "power3.out" },
+				0,
+			);
+		}
+		if (chibiRight) {
+			approachTimeline.to(
+				chibiRight,
+				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: 2, scale: 1, duration: 1, ease: "power3.out" },
+				0.04,
+			);
+		}
+		if (bridgeRibbon) {
+			approachTimeline.to(
+				bridgeRibbon,
+				{ scaleX: 1, autoAlpha: 0.85, duration: 0.9, ease: "power2.out" },
+				0.1,
+			);
+		}
+		if (seam) {
+			approachTimeline.to(
+				seam,
+				{ autoAlpha: 0.25, scaleY: 0.45, duration: 1, ease: "power1.out" },
+				0,
+			);
+		}
+
 		const timeline = gsap.timeline({
 			defaults: { ease: "none" },
 			scrollTrigger: {
@@ -477,9 +578,55 @@ async function hydrateLazyImages(root: HTMLElement) {
 			},
 		});
 
-		// Phase A: Panels
-		// Phase A: Panels — 5 张长条图依次滑入
+		// Phase A: Panels — 两个 Q 版小人向两侧拉开帷幕，同时 5 张长条图依次滑入
 		timeline.addLabel("shutter-panels", 0);
+		if (chibiLeft) {
+			timeline.to(
+				chibiLeft,
+				{
+					autoAlpha: 0,
+					xPercent: -135,
+					y: -18,
+					rotation: -14,
+					scale: 0.92,
+					duration: 0.45,
+					ease: "power2.inOut",
+				},
+				0,
+			);
+		}
+		if (chibiRight) {
+			timeline.to(
+				chibiRight,
+				{
+					autoAlpha: 0,
+					xPercent: 135,
+					y: -18,
+					rotation: 14,
+					scale: 0.92,
+					duration: 0.45,
+					ease: "power2.inOut",
+				},
+				0,
+			);
+		}
+		if (bridgeRibbon) {
+			timeline.to(
+				bridgeRibbon,
+				{ scaleX: 1.4, autoAlpha: 0, duration: 0.35, ease: "power2.out" },
+				0,
+			);
+		}
+		if (bridge) {
+			timeline.to(
+				bridge,
+				{ autoAlpha: 0, duration: 0.5, ease: "power2.out" },
+				0.12,
+			);
+		}
+		if (seam) {
+			timeline.to(seam, { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, 0);
+		}
 		panels.forEach((panel, index) => {
 			const image = panel.querySelector<HTMLElement>("[data-shutter-image]");
 			const copy = panel.querySelector<HTMLElement>("[data-shutter-panel-copy]");
@@ -629,12 +776,20 @@ async function hydrateLazyImages(root: HTMLElement) {
 		syncTitleBarClipPaths(root);
 
 		activeCleanup = () => {
+			approachTimeline.scrollTrigger?.kill();
+			approachTimeline.kill();
 			timeline.scrollTrigger?.kill();
 			timeline.kill();
 			finalVideo.pause?.();
 			const cleanupTargets = [
 				root,
 				viewport,
+				seam,
+				bridge,
+				bridgeRibbon,
+				bridgeInner,
+				chibiLeft,
+				chibiRight,
 				rail,
 				mask,
 				finalVideo,

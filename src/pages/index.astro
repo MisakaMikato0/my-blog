@@ -23,7 +23,14 @@ import "@/styles/components/home-ticker.css";
 	description={siteConfig.description}
 	hasOwnH1={true}
 >
-	<SiteStructuredData slot="head" />
+	<Fragment slot="head">
+		<SiteStructuredData />
+		<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-kuaile@5/index.css"
+		/>
+	</Fragment>
 	<div class="home-page home-page--motion-pending">
 		<HomeHero />
 		<HomeTicker />

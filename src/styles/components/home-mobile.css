@@ -68,9 +68,10 @@
 
 .home-mobile-hero__name {
 	margin-top: 0.5rem;
-	font-size: 2rem;
-	font-weight: 900;
-	letter-spacing: 0.1em;
+	font-family: "ZCOOL KuaiLe", "YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", var(--font-sans);
+	font-size: 2.15rem;
+	font-weight: 400;
+	letter-spacing: 0.08em;
 	color: #ffb3c6;
 	text-shadow: 0 0 22px rgba(255, 179, 198, 0.45);
 	line-height: 1.2;
@@ -79,7 +80,8 @@
 .home-mobile-hero__occupation {
 	margin-top: 0.75rem;
 	max-width: 20rem;
-	font-size: 0.875rem;
+	font-family: "ZCOOL KuaiLe", "YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", var(--font-sans);
+	font-size: 0.92rem;
 	line-height: 1.6;
 	color: var(--content-meta);
 }

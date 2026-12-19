@@ -6,64 +6,61 @@ const readSource = (relativePath: string) =>
 	fs.readFileSync(path.resolve(relativePath), "utf8");
 
 describe("home guide card structure and layout contracts", () => {
-	it("keeps the complete upstream guide card structure", () => {
+	it("renders the 2x2 expandable guide cards without hash reference lines", () => {
 		const source = readSource("src/components/layout/HomeDataLayer.astro");
+		const css = readSource("src/styles/components/home-data-layer.css");
 
 		for (const marker of [
-			'data-guide-opening="pending"',
-			"home-guide-grid",
-			"guide-card--pinned",
-			"guide-card--latest",
-			"guide-card--categories",
-			"guide-card--tags",
-			"guide-card--contact",
-			"data-guide-rotator",
-			"data-tag-fan",
-			"data-guide-contact-template",
-			"guide-rotator__dots",
-			"guide-link-list",
-			"guide-tag-list",
+			"home-guide-stage",
+			"home-guide",
+			'card.id === "stats"',
+			'card.id === "posts"',
+			'card.id === "index"',
+			'card.id === "contact"',
+			"data-post-deck",
+			"data-index-scene",
+			"data-guide-pusher",
+			"pusher-sanae.webp",
+			"pusher-flandre.webp",
+			"pusher-sakuya.webp",
+			"pusher-kaguya.webp",
+			"<WeatherWidget />",
 		]) {
 			expect(source, marker).toContain(marker);
 		}
+		expect(source).not.toContain("HomeGuideFrame");
+		expect(css).not.toContain(".home-guide__guides");
+		expect(css).not.toContain(".g-guide");
 	});
 
-	it("allows guide rows and tag motion to grow without clipping", () => {
-		const source = readSource("src/styles/components/home-data-layer.css");
+	it("uses sakura accents and styles the 4-character pusher entrance", () => {
+		const css = readSource("src/styles/components/home-data-layer.css");
 
-		expect(source).toContain(
-			"grid-template-rows: repeat(2, minmax(var(--guide-row-height), auto));",
-		);
-		expect(source).toMatch(
-			/\.guide-card--tags\s*\{[^}]*padding-bottom:\s*3rem;/,
-		);
+		expect(css).toContain("--guide-accent: #ff5c93;");
+		expect(css).toContain("--guide-accent: #ff7aa8;");
+		expect(css).not.toContain("#b8ff1f");
+		expect(css).toContain(".guide-pusher--left");
+		expect(css).toContain(".guide-pusher--right");
+		expect(css).toContain('.guide-pusher[data-active="true"]');
 	});
 
-	it("uses an existing localized key for the latest-post action", () => {
-		const source = readSource("src/components/layout/HomeDataLayer.astro");
-
-		expect(source).not.toContain("I18nKey.openPostPrefix");
-		expect(source).toContain("I18nKey.viewLatestPostPrefix");
-	});
-
-	it("mounts the subscribe-contact overlay without requiring exactly 5 links", () => {
+	it("avoids missing standalone tag/category index routes and handles contact links dynamically", () => {
 		const source = readSource("src/components/layout/HomeDataLayer.astro");
 		const config = readSource("src/config/homeConfig.ts");
 
 		expect(config).toMatch(/links:\s*\[[\s\S]*\{[\s\S]*url:/);
-		expect(source).not.toMatch(/regions\.length\s*!==\s*5/);
-		expect(source).toMatch(/regions\.length\s*(?:===?\s*0|<\s*1)/);
-		expect(source).toMatch(/if\s*\(\s*!mounted\b/);
+		expect(source).toContain('url("/archive/")');
+		expect(source).not.toContain('url("/categories/")');
+		expect(source).not.toContain("getTagIndexUrl");
 	});
 
-	it("uses the site page background on guide cards without photo fills", () => {
-		const source = readSource("src/components/layout/HomeDataLayer.astro");
+	it("wires GSAP Flip expansion, pusher entrance, and reduced-motion fallbacks", () => {
+		const controller = readSource("src/utils/home-guide-controller.ts");
 		const css = readSource("src/styles/components/home-data-layer.css");
 
-		expect(source).not.toContain("guide-card__visual");
-		expect(css).toMatch(/\.guide-card\s*\{[^}]*background:\s*var\(--page-bg\)/);
-		expect(css).toMatch(
-			/\.guide-contact__region\s*\{[^}]*background:\s*var\(--page-bg\)/,
-		);
+		expect(controller).toContain("Flip.from");
+		expect(controller).toContain("playPushEntrance");
+		expect(controller).toContain("data-guide-pusher");
+		expect(css).toContain("prefers-reduced-motion: reduce");
 	});
 });

@@ -612,6 +612,12 @@ enum I18nKey {
 	tagUnit = "tagUnit",
 	browseAllTags = "browseAllTags",
 	subscribeContact = "subscribeContact",
+	siteDataSubtitle = "siteDataSubtitle",
+	blogPosts = "blogPosts",
+	blogPostsSubtitle = "blogPostsSubtitle",
+	contentIndexSubtitle = "contentIndexSubtitle",
+	categoryCountPrompt = "categoryCountPrompt",
+	subscribeContactSubtitle = "subscribeContactSubtitle",
 	viewsLabel = "viewsLabel",
 	paginationNav = "paginationNav",
 

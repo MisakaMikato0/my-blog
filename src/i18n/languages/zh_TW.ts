@@ -537,6 +537,12 @@ export const zh_TW: Translation = {
 	[Key.tagUnit]: "個標籤",
 	[Key.browseAllTags]: "全部標籤",
 	[Key.subscribeContact]: "訂閱與聯絡",
+	[Key.siteDataSubtitle]: "訪客、文章與內容規模",
+	[Key.blogPosts]: "部落格文章",
+	[Key.blogPostsSubtitle]: "置頂與最新更新輪流翻牌",
+	[Key.contentIndexSubtitle]: "按文章數排序的分類與標籤",
+	[Key.categoryCountPrompt]: "這個部落格有 {count} 個分類",
+	[Key.subscribeContactSubtitle]: "展開檢視全部聯絡入口",
 	[Key.viewsLabel]: "訪問量",
 
 	// ===== 页脚 =====

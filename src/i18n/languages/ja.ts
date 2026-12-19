@@ -546,6 +546,12 @@ export const ja: Translation = {
 	[Key.tagUnit]: "個のタグ",
 	[Key.browseAllTags]: "すべてのタグ",
 	[Key.subscribeContact]: "購読と連絡",
+	[Key.siteDataSubtitle]: "訪問者・記事・コンテンツ規模",
+	[Key.blogPosts]: "ブログ記事",
+	[Key.blogPostsSubtitle]: "固定記事と最新記事を入れ替え表示",
+	[Key.contentIndexSubtitle]: "記事数順のカテゴリとタグ",
+	[Key.categoryCountPrompt]: "このブログには {count} 個のカテゴリがあります",
+	[Key.subscribeContactSubtitle]: "展開してすべての連絡先を表示",
 	[Key.viewsLabel]: "閲覧数",
 
 	// ===== 页脚 =====

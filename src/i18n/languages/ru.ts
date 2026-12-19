@@ -549,6 +549,12 @@ export const ru: Translation = {
 	[Key.tagUnit]: " тегов",
 	[Key.browseAllTags]: "Все теги",
 	[Key.subscribeContact]: "Подписка и контакты",
+	[Key.siteDataSubtitle]: "Посетители, статьи и объём контента",
+	[Key.blogPosts]: "Записи блога",
+	[Key.blogPostsSubtitle]: "Закреплённые и последние статьи по очереди",
+	[Key.contentIndexSubtitle]: "Категории и теги по числу статей",
+	[Key.categoryCountPrompt]: "В этом блоге {count} категорий",
+	[Key.subscribeContactSubtitle]: "Разверните, чтобы увидеть все контакты",
 	[Key.viewsLabel]: "Просмотры",
 
 	// ===== 页脚 =====

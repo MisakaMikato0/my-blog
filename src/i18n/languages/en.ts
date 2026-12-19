@@ -549,6 +549,12 @@ export const en: Translation = {
 	[Key.tagUnit]: " tags",
 	[Key.browseAllTags]: "All Tags",
 	[Key.subscribeContact]: "Subscribe & Contact",
+	[Key.siteDataSubtitle]: "Visitors, posts and content scale",
+	[Key.blogPosts]: "Blog Posts",
+	[Key.blogPostsSubtitle]: "Pinned and latest, one at a time",
+	[Key.contentIndexSubtitle]: "Categories and tags ranked by post count",
+	[Key.categoryCountPrompt]: "This blog has {count} categories",
+	[Key.subscribeContactSubtitle]: "Expand to reveal every contact channel",
 	[Key.viewsLabel]: "Views",
 
 	// ===== 页脚 =====

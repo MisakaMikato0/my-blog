@@ -27,11 +27,16 @@ describe("upstream 657a3d0f 选择性迁移契约", () => {
 
 	it("页脚暗色仍用本站渐变，不改成上游扁平 #171717", () => {
 		const footer = read("src/styles/components/footer.css");
-		expect(footer).toContain("#101827");
-		expect(footer).toContain("#111827");
-		expect(footer).toContain("#0d1421");
-		expect(footer).not.toMatch(
-			/:root\.dark \.site-footer \{[\s\S]*background:\s*#171717;/,
+		const darkFooterBlock = footer.match(/:root\.dark \.site-footer \{[^}]*\}/);
+		expect(darkFooterBlock?.[0]).toBeDefined();
+		expect(darkFooterBlock?.[0]).toMatch(
+			/--ft-stage-bg:\s*linear-gradient\([\s\S]*var\(--page-bg\)[\s\S]*#171828[\s\S]*#131926/,
+		);
+		expect(footer).toMatch(
+			/\.site-footer__stage-bg \{[^}]*background:\s*var\(--ft-stage-bg\);/,
+		);
+		expect(darkFooterBlock?.[0]).not.toMatch(
+			/(?:background|--ft-stage-bg):\s*#171717;/,
 		);
 	});
 

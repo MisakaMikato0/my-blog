@@ -935,7 +935,7 @@ announcementTrigger?.addEventListener("click", (event) => {
 announcementModal?.addEventListener("click", (event) => {
 	const target = event.target;
 	if (
-		target instanceof HTMLElement &&
+		target instanceof Element &&
 		target.closest("[data-nav-announcement-close]")
 	) {
 		closeAnnouncementModal(false);

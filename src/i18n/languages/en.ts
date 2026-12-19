@@ -62,6 +62,7 @@ export const en: Translation = {
 	[Key.divinationSubtitle]:
 		"Liuyao · Meihua · Xiaoliuren · Fortune Sticks · Tarot",
 	[Key.musicNoPlaying]: "No playing",
+	[Key.musicNowPlaying]: "Now playing {name}",
 	[Key.musicLyrics]: "Lyrics",
 	[Key.musicVolume]: "Volume",
 	[Key.musicPlayMode]: "Switch Play Mode",
@@ -440,6 +441,13 @@ export const en: Translation = {
 	[Key.profilePersonalSites]: "Personal sites",
 	[Key.otherSites]: "Other sites",
 	[Key.profileHeatmap]: "Posting heatmap",
+	[Key.profileHeatBack]: "Back to heatmap",
+	[Key.islandSettings]: "Settings",
+	[Key.islandProfile]: "Nameplate",
+	[Key.islandResetEdge]: "Reset position",
+	[Key.islandMusicBox]: "Music widget",
+	[Key.islandOn]: "On",
+	[Key.islandOff]: "Off",
 	[Key.dayShort]: "d",
 	// Dynamic page
 	[Key.dynamic]: "Dynamic",

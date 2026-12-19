@@ -1,68 +1,26 @@
 ---
 import HeroContact from "@components/layout/HeroContact.astro";
-import HeroMosaic from "@components/layout/HeroMosaic.astro";
+import HeroCourtyard from "@components/layout/HeroCourtyard.astro";
 import { homeConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { COURTYARD_GREETING_TEXT } from "@/utils/home-courtyard-motion";
 
 const { hero } = homeConfig;
-const mobileBackground = hero.backgroundImageMobile || hero.backgroundImage;
-const signatureText =
-	hero.signature?.text ||
-	(typeof homeConfig.bio === "string"
-		? homeConfig.bio
-		: homeConfig.bio?.[0] || "");
-const runtimeConfig = {
-	mosaic: hero.mosaic,
-	images: hero.backgroundImages ?? [hero.backgroundImage],
-	rain: {
-		enabled: hero.rain?.enabled ?? true,
-		intensity: hero.rain?.intensity ?? 0.6,
-		color: hero.rain?.color ?? "",
-	},
-};
 ---
 
 <section
-	class="home-hero"
+	class="home-hero home-hero--courtyard"
 	id="home-hero"
 	data-home-hero
-	data-hero-config={JSON.stringify(runtimeConfig)}
+	data-greeting-text={COURTYARD_GREETING_TEXT}
 >
-	<HeroMosaic
-		desktopImage={hero.backgroundImage}
-		mobileImage={mobileBackground}
-		config={hero.mosaic}
-	/>
-
-	<div class="home-hero__shade" aria-hidden="true"></div>
+	<HeroCourtyard greetingText={COURTYARD_GREETING_TEXT} />
 
 	<header class="home-hero__identity" data-hero-title>
-		<svg class="home-hero__filter" aria-hidden="true" focusable="false">
-			<defs>
-				<filter
-					id="home-hero-gooey"
-					x="-20%"
-					y="-30%"
-					width="140%"
-					height="160%"
-					color-interpolation-filters="sRGB"
-				>
-					<feMorphology operator="dilate" radius="0.8" in="SourceGraphic" result="dilate" />
-					<feGaussianBlur in="dilate" stdDeviation="2.2" result="blur" />
-					<feColorMatrix
-						in="blur"
-						type="matrix"
-						values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
-						result="goo"
-					/>
-					<feComposite in="SourceGraphic" in2="goo" operator="atop" />
-				</filter>
-			</defs>
-		</svg>
 		<h1 class="home-hero__title">
 			<span>{homeConfig.displayName || homeConfig.name}</span>
-				<span class="sr-only">{i18n(I18nKey.techBlogSuffix)}</span>
+			<span class="sr-only">{i18n(I18nKey.techBlogSuffix)}</span>
 		</h1>
 		{homeConfig.occupation && (
 			<p class="home-hero__occupation">{homeConfig.occupation}</p>
@@ -71,21 +29,13 @@ const runtimeConfig = {
 
 	{hero.contact && <HeroContact contact={hero.contact} />}
 
-	{signatureText && (
-		<p class="home-hero__signature" data-hero-signature>
-			{signatureText}
-		</p>
-	)}
-
-	<div class="home-hero__scroll-hint" aria-hidden="true">
-		<span>SCROLL</span>
+	<div class="home-hero__scroll-hint" data-courtyard-hint aria-hidden="true">
+		<span>向下滚动 · 幽幽子正在走来</span>
 	</div>
-
-	<canvas class="home-hero__rain" data-hero-rain aria-hidden="true"></canvas>
 </section>
 
 <script>
-	import { mountHomeHero } from "@/utils/home-hero-controller";
+	import { mountHomeCourtyard } from "@/utils/home-courtyard-controller";
 	import { bindHomeLayer } from "@/utils/home-lifecycle";
 
 	let cleanupHomeHero: (() => void) | null = null;
@@ -94,7 +44,7 @@ const runtimeConfig = {
 		id: "hero",
 		boot: () => {
 			cleanupHomeHero?.();
-			cleanupHomeHero = mountHomeHero();
+			cleanupHomeHero = mountHomeCourtyard();
 		},
 		teardown: () => {
 			cleanupHomeHero?.();

@@ -1,0 +1,120 @@
+---
+import {
+	COURTYARD_GREETING_TEXT,
+	COURTYARD_STROLLERS,
+} from "@/utils/home-courtyard-motion";
+
+interface Props {
+	greetingText?: string;
+}
+
+const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
+---
+
+<div class="courtyard-stage">
+	<div class="courtyard-bg-wrap" aria-hidden="true">
+		<img
+			class="courtyard-bg"
+			data-courtyard-bg
+			src="/assets/images/home-courtyard/courtyard-bg.webp"
+			alt=""
+			width="1344"
+			height="756"
+			loading="eager"
+			fetchpriority="high"
+			decoding="async"
+		/>
+	</div>
+
+	<div class="courtyard-shade" aria-hidden="true"></div>
+
+	<div class="courtyard-crowd">
+		<div class="courtyard-gap" data-yukari-gap aria-hidden="true">
+			<span class="courtyard-gap__eye"></span>
+			<span class="courtyard-gap__eye"></span>
+			<span class="courtyard-gap__eye"></span>
+		</div>
+		{COURTYARD_STROLLERS.map((chibi) => (
+			<button
+				type="button"
+				class="courtyard-stroller"
+				data-stroller={chibi.id}
+				data-gait={chibi.gait}
+				aria-label={chibi.name}
+				style={`left: ${chibi.initialX}%; bottom: ${chibi.baseBottomPercent}%; z-index: ${chibi.zIndex};`}
+			>
+				<span class="courtyard-stroller__bubble">{chibi.line}</span>
+				<span class="courtyard-stroller__shadow" data-stroller-shadow aria-hidden="true"></span>
+				<span class="courtyard-stroller__sprite" data-stroller-sprite>
+					<img
+						src={chibi.image}
+						alt={chibi.name}
+						width="320"
+						height="480"
+						loading="eager"
+						decoding="async"
+						draggable="false"
+					/>
+				</span>
+			</button>
+		))}
+	</div>
+
+	<div class="courtyard-yuyuko" data-yuyuko>
+		<span class="courtyard-yuyuko__shadow" data-yuyuko-shadow aria-hidden="true"></span>
+		<div class="courtyard-yuyuko__rig" data-yuyuko-rig>
+			<img
+				class="courtyard-yuyuko__frame is-active"
+				data-yuyuko-frame="greet"
+				src="/assets/images/home-courtyard/yuyuko-greet.webp"
+				alt="西行寺幽幽子"
+				width="560"
+				height="660"
+				loading="eager"
+				fetchpriority="high"
+				decoding="async"
+				draggable="false"
+			/>
+			<img
+				class="courtyard-yuyuko__frame"
+				data-yuyuko-frame="left"
+				src="/assets/images/home-courtyard/yuyuko-walk-left.webp"
+				alt=""
+				width="560"
+				height="660"
+				loading="eager"
+				decoding="async"
+				draggable="false"
+			/>
+			<img
+				class="courtyard-yuyuko__frame"
+				data-yuyuko-frame="right"
+				src="/assets/images/home-courtyard/yuyuko-walk-right.webp"
+				alt=""
+				width="560"
+				height="660"
+				loading="eager"
+				decoding="async"
+				draggable="false"
+			/>
+		</div>
+	</div>
+
+	<div
+		class="courtyard-speech"
+		data-yuyuko-speech
+		role="status"
+		aria-live="polite"
+	>
+		<span class="courtyard-speech__speaker">
+			<span class="courtyard-speech__dot" aria-hidden="true"></span>
+			西行寺幽幽子
+		</span>
+		<p class="courtyard-speech__text">
+			<span data-yuyuko-speech-text>{greetingText}</span>
+			<span class="courtyard-speech__cursor" data-yuyuko-cursor aria-hidden="true"></span>
+		</p>
+	</div>
+
+	<canvas class="courtyard-petals" data-courtyard-petals aria-hidden="true"></canvas>
+</div>

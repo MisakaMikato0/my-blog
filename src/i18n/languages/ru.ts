@@ -62,6 +62,7 @@ export const ru: Translation = {
 	[Key.divinationSubtitle]:
 		"Люяо · Мэйхуа · Сяолюжэнь · Гадательные палочки · Таро",
 	[Key.musicNoPlaying]: "Ничего не воспроизводится",
+	[Key.musicNowPlaying]: "Сейчас играет {name}",
 	[Key.musicLyrics]: "Текст песни",
 	[Key.musicVolume]: "Громкость",
 	[Key.musicPlayMode]: "Переключить режим воспроизведения",
@@ -440,6 +441,13 @@ export const ru: Translation = {
 	[Key.profilePersonalSites]: "Личные сайты",
 	[Key.otherSites]: "Другие сайты",
 	[Key.profileHeatmap]: "Тепловая карта публикаций",
+	[Key.profileHeatBack]: "Назад к тепловой карте",
+	[Key.islandSettings]: "Настройки",
+	[Key.islandProfile]: "Визитка",
+	[Key.islandResetEdge]: "Сбросить позицию",
+	[Key.islandMusicBox]: "Музыкальный виджет",
+	[Key.islandOn]: "Вкл",
+	[Key.islandOff]: "Выкл",
 	[Key.dayShort]: " дн",
 	// Страница динамики
 	[Key.dynamic]: "Динамика",

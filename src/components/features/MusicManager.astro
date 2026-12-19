@@ -220,6 +220,7 @@ const managerConfigStr = JSON.stringify({
         emit('fm:track', { index: index, track: track, autoPlay: !!autoPlay });
 
         if (autoPlay) {
+            ensureAnalyser();
             audio.play().then(function () {
                 state.isPlaying = true;
                 emit('fm:play-state', { isPlaying: true });
@@ -232,9 +233,50 @@ const managerConfigStr = JSON.stringify({
         }
     }
 
+    // ── Audio analyser (lazy, same-origin only) ───────────────
+    var audioCtx = null;
+    var analyser = null;
+    var freqData = null;
+    function ensureAnalyser() {
+        if (analyser || audioCtx) return;
+        var src = audio.currentSrc || audio.src || '';
+        if (src && /^https?:/.test(src)) {
+            try {
+                if (new URL(src, location.href).origin !== location.origin) return;
+            } catch (e) { return; }
+        }
+        var legacyWindow = /** @type {Window & { webkitAudioContext?: typeof AudioContext }} */ (window);
+        var AudioCtor = window.AudioContext || legacyWindow.webkitAudioContext;
+        if (!AudioCtor) return;
+        try {
+            audioCtx = new AudioCtor();
+            var source = audioCtx.createMediaElementSource(audio);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.8;
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+            freqData = new Uint8Array(analyser.frequencyBinCount);
+        } catch (e) {
+            analyser = null;
+            audioCtx = null;
+            freqData = null;
+        }
+    }
+    function getPeak() {
+        if (!analyser || !freqData || state.isPlaying === false) return 0;
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+        analyser.getByteFrequencyData(freqData);
+        var sum = 0;
+        var n = Math.min(freqData.length, 48);
+        for (var i = 0; i < n; i++) sum += freqData[i];
+        return n ? Math.min(1, (sum / n) / 150) : 0;
+    }
+
     // ── Playback controls ────────────────────────────────────
     function togglePlay() {
         if (audio.paused) {
+            ensureAnalyser();
             audio.play().then(function () {
                 state.isPlaying = true;
                 emit('fm:play-state', { isPlaying: true });
@@ -411,6 +453,7 @@ const managerConfigStr = JSON.stringify({
     // ── Public API ───────────────────────────────────────────
     window.__fireflyMusic = {
         init: init,
+        getPeak: getPeak,
         getState: function () {
             var track = state.playlist[state.currentIndex] || null;
             return {

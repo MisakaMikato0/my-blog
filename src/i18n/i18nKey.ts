@@ -60,6 +60,7 @@ enum I18nKey {
 
 	// Music Widget
 	musicNoPlaying = "musicNoPlaying",
+	musicNowPlaying = "musicNowPlaying",
 	musicLyrics = "musicLyrics",
 	musicVolume = "musicVolume",
 	musicPlayMode = "musicPlayMode",
@@ -474,6 +475,15 @@ enum I18nKey {
 	profilePersonalSites = "profilePersonalSites",
 	otherSites = "otherSites",
 	profileHeatmap = "profileHeatmap",
+	profileHeatBack = "profileHeatBack",
+
+	// 灵动岛
+	islandSettings = "islandSettings",
+	islandProfile = "islandProfile",
+	islandResetEdge = "islandResetEdge",
+	islandMusicBox = "islandMusicBox",
+	islandOn = "islandOn",
+	islandOff = "islandOff",
 	dayShort = "dayShort",
 	tools = "tools",
 	navLinks = "navLinks",

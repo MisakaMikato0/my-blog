@@ -328,8 +328,8 @@ export type HeroSignatureConfig = {
 };
 
 export type HomeBlindsSceneItem = {
-	/** 左侧竖排题名的英文标识 */
-	eyebrow: string;
+	/** 左侧竖排题名的英文标识（新版明信片样式可选） */
+	eyebrow?: string;
 	title: string;
 	/** 明信片底部的介绍文案 */
 	description: string;
@@ -339,28 +339,73 @@ export type HomeBlindsSceneItem = {
 	date?: string;
 };
 
-export type HomeBlindsHeadlineConfig = {
-	title: string;
-	messages: string[];
-	enterDuration?: number;
-	messageHold?: number;
-	messageFlipDuration?: number;
+/** 第一幕两侧时间轴的一条记录：标签 + 年份，按顺序在左右边缘轮询显示 */
+export type HomeBlindsTimelineItem = {
+	label: string;
+	year: string;
+};
+
+/** 左右两侧各显示一段文字，例如「以 / 及」 */
+export type HomeBlindsSideText = {
+	left: string;
+	right: string;
+};
+
+/** 单个技术栈的图标与胶囊主色 */
+export type HomeBlindsSkill = {
+	icon: string;
+	color: string;
+};
+
+/** 图片附近的批注气泡位置与文案 */
+export type HomeBlindsAsideItem = {
+	text: string;
+	side: "top-left" | "bottom-left" | "right";
+};
+
+/** 第一幕技术陈述配置 */
+export type HomeBlindsIntroConfig = {
+	text: string;
+	skills: Record<string, HomeBlindsSkill>;
+	also: HomeBlindsSideText;
+	aside: HomeBlindsAsideItem[];
+};
+
+/** 留言墙纯文字气泡（weight 越大越优先出场） */
+export type HomeBlindsBubbleMessage = {
+	text: string;
+	weight?: number;
+};
+
+/** 背景斜向跑马灯胶带 */
+export type HomeBlindsMarqueeTape = {
+	text: string;
+	angle: number;
+	top: number;
+	centerX: number;
+	thickness: number;
+	speed: number;
+};
+
+export type HomeBlindsMarqueeConfig = {
+	tapes: HomeBlindsMarqueeTape[];
 };
 
 export type HomeBlindsConfig = {
 	enabled: boolean;
 	reveal: {
 		backgroundImage: string;
-		foregroundImage: string;
-		foregroundAlt: string;
-		foregroundOpacity: number;
-		pointerTravel: number;
-		headline: HomeBlindsHeadlineConfig;
+		intro: HomeBlindsIntroConfig;
+		timeline: HomeBlindsTimelineItem[];
 	};
 	scenes: {
 		scrollDistance: number;
-		cycleImages: string[];
-		cycleDuration: number;
+		marquee: HomeBlindsMarqueeConfig;
+		bubbleMessages: HomeBlindsBubbleMessage[];
+		commentBubble: {
+			enabled: boolean;
+			weight: number;
+		};
 		composite: Omit<HomeBlindsSceneItem, "image" | "alt"> & { alt: string };
 		items: HomeBlindsSceneItem[];
 		standImages: string[];

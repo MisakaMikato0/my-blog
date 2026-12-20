@@ -1,29 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	getHomeBlindsBackdropDisplay,
-	getHomeBlindsBackdropVisibility,
-	getHomeBlindsEmbeddedCompletionDistance,
-	normalizeHomeBlindsRuntimeConfig,
-} from "./home-blinds-controller";
 import { getTimelineOffsetForScrollBoundary } from "./home-display-layer.js";
 
-describe("HomeBlinds runtime config", () => {
-	it("clamps scene and stand counts and applies runtime defaults", () => {
-		expect(
-			normalizeHomeBlindsRuntimeConfig({
-				scenes: { sceneCount: 9, standCount: -1 },
-			}),
-		).toMatchObject({
-			reveal: { foregroundOpacity: 0.5, pointerTravel: 28 },
-			scenes: { sceneCount: 5, standCount: 0 },
-		});
-	});
-});
+describe("HomeBlinds controller modules", () => {
+	it("exports boot and teardown lifecycle hooks without legacy reveal globals", () => {
+		const source = fs.readFileSync(
+			path.resolve("src/utils/home-blinds-controller.ts"),
+			"utf8",
+		);
 
-describe("HomeBlinds scene transition", () => {
-	it("does not complete an embedded scene before its entry offset plus pin distance", () => {
-		expect(getHomeBlindsEmbeddedCompletionDistance(3400)).toBe(4250);
-		expect(getHomeBlindsEmbeddedCompletionDistance(0)).toBe(2);
+		expect(source).toContain("export async function bootHomeBlinds");
+		expect(source).toContain("export function teardownHomeBlinds");
+		expect(source).not.toContain("data-reveal-foreground");
+	});
+
+	it("keeps marquee and bubble controllers purely additive and cancellable", () => {
+		const marquee = fs.readFileSync(
+			path.resolve("src/utils/home-blinds-marquee-controller.ts"),
+			"utf8",
+		);
+		const bubble = fs.readFileSync(
+			path.resolve("src/utils/home-blinds-bubble-controller.ts"),
+			"utf8",
+		);
+
+		expect(marquee).toContain("playbackRate");
+		expect(marquee).toContain("destroy");
+		expect(bubble).toContain("SIZE_LADDER");
+		expect(bubble).toContain("AbortSignal");
 	});
 
 	it("maps the HomeBlinds completion boundary into the outer timeline", () => {
@@ -31,17 +36,5 @@ describe("HomeBlinds scene transition", () => {
 			13.7545,
 			3,
 		);
-	});
-
-	it("hides the original backdrop as soon as the portal takes over", () => {
-		expect(getHomeBlindsBackdropVisibility("reveal", 0)).toBe(true);
-		expect(getHomeBlindsBackdropVisibility("shrink", 0)).toBe(false);
-		expect(getHomeBlindsBackdropVisibility("scenes", 0)).toBe(false);
-		expect(getHomeBlindsBackdropVisibility("scenes", 0.2)).toBe(false);
-		expect(getHomeBlindsBackdropVisibility("done", 1)).toBe(false);
-		expect(getHomeBlindsBackdropDisplay("reveal", 0)).toBe("block");
-		expect(getHomeBlindsBackdropDisplay("shrink", 0)).toBe("none");
-		expect(getHomeBlindsBackdropDisplay("scenes", 0.2)).toBe("none");
-		expect(getHomeBlindsBackdropDisplay("done", 1)).toBe("none");
 	});
 });

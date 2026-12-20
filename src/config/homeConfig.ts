@@ -81,28 +81,91 @@ export const homeConfig: HomeConfig = {
 		enabled: true,
 		reveal: {
 			backgroundImage: "/assets/images/home-blinds/act2/1.webp",
-			foregroundImage: "/assets/images/home-blinds/act1/1.webp",
-			foregroundAlt: "奔跑人物剪影",
-			foregroundOpacity: 0.5,
-			pointerTravel: 28,
-			headline: {
-				title: "祝愿各位",
-				messages: ["夜路有星光", "岁岁皆欢愉", "所念皆星河", "版本无回滚"],
-				enterDuration: 0.5,
-				messageHold: 2.6,
-				messageFlipDuration: 0.75,
+			intro: {
+				text: "最早写的是 {JAVA}，后来顺手折腾 {DOCKER}，搭后端总离不开 {SPRING} 和 {MYSQL}。2026 年 AI 发展飞快，为了不被甩在后面，现在也在深入 {PYTHON} 和 {AI AGENT} 的折腾之路。工具越攒越多，白玉楼的樱花也越开越热闹。",
+				skills: {
+					JAVA: { icon: "fa7-brands:java", color: "#e76f51" },
+					DOCKER: { icon: "fa7-brands:docker", color: "#2496ed" },
+					SPRING: { icon: "simple-icons:spring", color: "#5cb85c" },
+					MYSQL: { icon: "material-symbols:database", color: "#00758f" },
+					PYTHON: { icon: "fa7-brands:python", color: "#3776ab" },
+					"AI AGENT": { icon: "andrsrxn:agent", color: "#ff5c93" },
+				},
+				also: { left: "以", right: "及" },
+				aside: [
+					{ text: "还在捣鼓东方主题动效", side: "top-left" },
+					{ text: "半灵说今天也要多写两行", side: "bottom-left" },
+					{ text: "欢迎来到白玉楼的幻想乡", side: "right" },
+				],
 			},
+			timeline: [
+				{
+					label: "JAVA 全家桶",
+					year: "2024 · Redis / Spring / MySQL / MongoDB",
+				},
+				{
+					label: "全栈与博客",
+					year: "2025 · Astro / Svelte / React / Docker",
+				},
+				{
+					label: "AI 折腾记",
+					year: "2026 · Python / AI Agent / RAG",
+				},
+			],
 		},
 		scenes: {
-			scrollDistance: 2400,
-			cycleImages: ["/assets/images/home-blinds/act-cycle/1.webp"],
-			cycleDuration: 26,
+			scrollDistance: 3400,
+			marquee: {
+				tapes: [
+					{
+						text: "春风吹落白玉楼，樱瓣纷飞满庭院。剑影半灵随步履，幽梦轻扇迎故人。",
+						angle: -66,
+						top: 50,
+						centerX: 37.5,
+						thickness: 92,
+						speed: 120,
+					},
+					{
+						text: "且视他人之疑目如盏盏鬼火，大胆地去走你的夜路。",
+						angle: 37,
+						top: 50,
+						centerX: 62.5,
+						thickness: 74,
+						speed: 88,
+					},
+					{
+						text: "岁岁常欢愉，万事皆胜意 · 白玉楼",
+						angle: -8,
+						top: 87.5,
+						centerX: 50,
+						thickness: 88,
+						speed: 104,
+					},
+				],
+			},
+			bubbleMessages: [
+				{ text: "欢迎来到白玉楼", weight: 5 },
+				{ text: "半灵今天也在努力飘", weight: 4 },
+				{ text: "幽幽子大人好耶", weight: 4 },
+				{ text: "主打一个随缘折腾", weight: 4 },
+				{ text: "夜路有星光", weight: 3 },
+				{ text: "代码能跑就行", weight: 3 },
+				{ text: "今天也要多看两眼樱花", weight: 3 },
+				{ text: "版本无回滚", weight: 3 },
+				{ text: "且视他人之疑目如盏盏鬼火", weight: 2 },
+				{ text: "妖梦在庭院巡逻呢", weight: 2 },
+				{ text: "欢迎交换友链", weight: 2 },
+				{ text: "来都来了坐会儿吧", weight: 2 },
+			],
+			commentBubble: {
+				enabled: false,
+				weight: 2,
+			},
 			composite: {
 				eyebrow: "PROLOGUE / RUN",
 				title: "筑一间小屋",
 				description: "以代码为梁、热爱为瓦，荒原上筑起一间自己的小屋。",
 				alt: "第一幕插画",
-				// 明信片右下角的落款日期，按每张图的实际日期改；删掉即不显示
 				date: "2026 / 05 / 07",
 			},
 			items: [

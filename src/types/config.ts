@@ -228,6 +228,14 @@ export type HomePortfolioShutterPanel = {
 	description: string;
 	image: string;
 	alt?: string;
+	/** 跑道对应赛马娘角色名（留空则回退显示标题） */
+	characterName?: string;
+	/** 跑道主色调（用于拖尾彩带、闸门号码牌与冲线彩纸） */
+	color?: string;
+	/** 奔跑帧 A（迈步/腾空帧，透明底 WebP） */
+	frameA?: string;
+	/** 奔跑帧 B（蹬地/落地帧，透明底 WebP） */
+	frameB?: string;
 };
 
 export type HomePortfolioShutterInterlude = {

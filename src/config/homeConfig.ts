@@ -292,7 +292,7 @@ export const homeConfig: HomeConfig = {
 				image: "https://image.hakugyokurou.fun/file/home/home-truncated5.webp",
 				alt: "相册收录",
 				characterName: "待兼诗歌剧",
-				color: "#be123c",
+				color: "#1e40af",
 				frameA: "/assets/images/home-racecourse/tannhauser-a.webp",
 				frameB: "/assets/images/home-racecourse/tannhauser-b.webp",
 			},

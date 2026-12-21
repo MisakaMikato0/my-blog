@@ -33,7 +33,7 @@ export const LANE_FX_PALETTES: readonly LaneFxPalette[] = [
 	{ aura: "#60a5fa", bolt: "#e0f2fe", wind: "#dbeafe", spark: "#c4b5fd" },
 	{ aura: "#ef4444", bolt: "#ffd166", wind: "#fee2e2", spark: "#38bdf8" },
 	{ aura: "#0ea5e9", bolt: "#ff8fc4", wind: "#e0f2fe", spark: "#fde047" },
-	{ aura: "#be123c", bolt: "#fbbf24", wind: "#ffe4e6", spark: "#fda4af" },
+	{ aura: "#1e40af", bolt: "#6ee7b7", wind: "#e0f2fe", spark: "#fde047" },
 ];
 
 export type RunnerPose = {

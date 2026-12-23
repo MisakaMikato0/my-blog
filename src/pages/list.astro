@@ -1,5 +1,4 @@
 ---
-import { render } from "astro:content";
 import path from "node:path";
 import PageTitle from "@/components/common/PageTitle.astro";
 import ArticleList from "@/components/pages/article-list/ArticleList.astro";
@@ -11,6 +10,7 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
+import { renderPostCached } from "@/utils/post-render";
 import { getFileDirFromPath, getPostUrlBySlug, url } from "@/utils/url-utils";
 
 const title = i18n(I18nKey.postList);
@@ -69,7 +69,7 @@ async function resolvePostImage(
 const articleListPosts = await Promise.all(
 	posts.map(async (entry) => {
 		const [{ remarkPluginFrontmatter }, imageUrl] = await Promise.all([
-			render(entry),
+			renderPostCached(entry),
 			resolvePostImage(entry),
 		]);
 		const rawCategory = entry.data.category?.trim();

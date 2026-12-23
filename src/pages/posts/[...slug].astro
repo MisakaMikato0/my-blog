@@ -1,5 +1,4 @@
 ---
-import { render } from "astro:content";
 import * as path from "node:path";
 import Comment from "@components/comment/index.astro";
 import Icon from "@components/common/Icon.astro";
@@ -31,6 +30,7 @@ import { homeConfig } from "@/config/homeConfig";
 import { siteConfig } from "@/config/siteConfig";
 import { formatDateI18n, formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
+import { renderPostCached } from "@/utils/post-render";
 import {
 	buildOrganizationEntity,
 	buildPersonEntity,
@@ -52,7 +52,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content, remarkPluginFrontmatter } = await render(entry);
+const { Content, remarkPluginFrontmatter } = await renderPostCached(entry);
 
 const bannerPostMeta = {
 	title: entry.data.title,

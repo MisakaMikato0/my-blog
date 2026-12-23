@@ -6,7 +6,7 @@
 		"dev": "astro dev",
 		"start": "astro dev",
 		"check": "astro check",
-		"build": "node scripts/generate-icons.js && node scripts/generate-gallery-thumbs.js && node scripts/copy-katex-assets.js && astro build && node scripts/build-worker.mjs && pagefind --site dist",
+		"build": "node scripts/generate-icons.js && node scripts/generate-gallery-thumbs.js && node scripts/copy-katex-assets.js && astro build && node scripts/build-worker.mjs && pagefind --site dist && node scripts/prune-unused-assets.js",
 		"preview": "astro preview",
 		"astro": "astro",
 		"type-check": "tsc --noEmit",

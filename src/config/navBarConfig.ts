@@ -69,7 +69,6 @@ const buildNavBarConfig = (): NavBarConfig => {
 	// 保留当前项目已有的兴趣导航，避免迁移资料卡时移除既有入口
 	const hobbyChildren: (NavBarLink | LinkPreset)[] = [];
 	if (siteConfig.pages.bangumi) hobbyChildren.push(LinkPreset.Bangumi);
-	hobbyChildren.push(LinkPreset.Music);
 	if (siteConfig.pages.books) hobbyChildren.push(LinkPreset.Books);
 	if (siteConfig.pages.divination) hobbyChildren.push(LinkPreset.Divination);
 	const hobbyNav: NavBarLink = {

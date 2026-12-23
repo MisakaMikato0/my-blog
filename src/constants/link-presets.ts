@@ -89,11 +89,6 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		url: "/my/",
 		icon: "material-symbols:person",
 	},
-	[LinkPreset.Music]: {
-		name: i18n(I18nKey.music),
-		url: "/music/",
-		icon: "material-symbols:graphic-eq-rounded",
-	},
 	[LinkPreset.WritePost]: {
 		name: i18n(I18nKey.writePost),
 		url: "/admin/",

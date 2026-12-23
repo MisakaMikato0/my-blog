@@ -11,6 +11,7 @@ import MusicManager from "@components/features/MusicManager.astro";
 import MusicPlayer from "@components/features/MusicPlayer.astro";
 import PageLoader from "@components/features/PageLoader.astro";
 import PrivacyModal from "@components/features/PrivacyModal.astro";
+import ToastStack from "@components/features/ToastStack.astro";
 import UserAgreementModal from "@components/features/UserAgreementModal.astro";
 import WikiLinkCardManager from "@components/features/WikiLinkCardManager.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
@@ -68,10 +69,15 @@ if (title === siteConfig.title) {
 		: siteConfig.title;
 }
 
-let ogImageUrl: string | undefined;
-if (siteConfig.generateOgImages && postSlug) {
-	ogImageUrl = new URL(`/og/${postSlug}.png`, Astro.site).toString();
-}
+// 非文章页也走构建期生成的 /og/default.png（1200x630），避免方形默认图被平台按 1.91:1 裁切。
+const fallbackOgImageUrl = siteConfig.generateOgImages
+	? new URL("/og/default.png", Astro.site).toString()
+	: new URL(siteConfig.defaultOgImage, Astro.site).toString();
+const usesGeneratedOgImage = Boolean(siteConfig.generateOgImages);
+const ogImageUrl =
+	(siteConfig.generateOgImages && postSlug
+		? new URL(`/og/${postSlug}.png`, Astro.site).toString()
+		: "") || fallbackOgImageUrl;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
@@ -144,6 +150,13 @@ const siteLang = lang.replace("_", "-");
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description || siteConfig.description || pageTitle} />
     {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    {ogImageUrl && <meta property="og:image:alt" content={pageTitle} />}
+    {usesGeneratedOgImage && (
+      <>
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+      </>
+    )}
     {setOGTypeArticle ? (
       <meta property="og:type" content="article" />
     ) : (
@@ -263,6 +276,7 @@ const siteLang = lang.replace("_", "-");
     <UserAgreementModal />
     <FancyboxManager />
     <CodeGroupManager />
+    <ToastStack />
     <CopyNoticeManager />
     <WikiLinkCardManager />
   </body>

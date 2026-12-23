@@ -89,11 +89,13 @@ describe("upstream 657a3d0f 选择性迁移契约", () => {
 		expect(heroBlock?.[0]).not.toMatch(/width:\s*100%/);
 	});
 
-	it("代码块折叠改成省略号和查看更多", () => {
+	it("代码块折叠已升级为上游 bee08326 无边框渐隐与轻量按钮", () => {
 		const css = read("src/styles/expressive-code.css");
-		expect(css).toContain('content: "•••"');
-		expect(css).toContain('content: "查看更多"');
-		expect(css).toContain("--code-block-accent");
+		expect(css).toContain(".expressive-code .ec-collapse__toggle");
+		expect(css).toContain(
+			"mask-image: linear-gradient(to bottom, #000 66%, transparent 96%)",
+		);
+		expect(css).toContain("background: transparent !important;");
 	});
 
 	it("FloatingDock 有 TOC 按钮，隐藏条件用本地面板断点", () => {

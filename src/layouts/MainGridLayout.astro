@@ -13,6 +13,7 @@ import {
 	spineModelConfig,
 } from "@/config";
 import { LinkPresets } from "@/constants/link-presets";
+import type { RelatedPostCard } from "@/utils/related-posts";
 import Layout from "./Layout.astro";
 
 import "@/styles/markdown.css";
@@ -36,6 +37,10 @@ interface Props {
 		words?: number;
 		minutes?: number;
 	};
+	/** 相关文章卡片数据（[...slug] 一次性算好透传给目录面板） */
+	relatedCards?: RelatedPostCard[];
+	/** 文章纯文本（llm-wiki）版地址；缺省则目录面板不渲染该入口 */
+	wikiMarkdownUrl?: string;
 	articleMeta?: {
 		published?: Date;
 		updated?: Date;
@@ -56,6 +61,8 @@ const {
 	robots,
 	postCategory,
 	bannerPostMeta: _bannerPostMeta,
+	relatedCards,
+	wikiMarkdownUrl,
 	articleMeta,
 } = Astro.props;
 
@@ -92,7 +99,12 @@ const navLinks = navBarConfig.links.map((item) => {
 			<div id="right-sidebar-dynamic" class="hidden"></div>
 
 			<main id="swup-container" class="transition-swup-main" data-current-post-category={postCategory || ""}>
-				{isPostPage && <ArticleTocPanel />}
+				{isPostPage && (
+					<ArticleTocPanel
+						relatedCards={relatedCards}
+						wikiMarkdownUrl={wikiMarkdownUrl}
+					/>
+				)}
 				{/* 页面组件有自己的 H1 时不再输出布局兜底标题，确保每页只有一个 H1。 */}
 				{!isPostPage && !hasOwnH1 && <h1 class="sr-only">{title}</h1>}
 

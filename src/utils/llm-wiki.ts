@@ -56,7 +56,7 @@ function encodeSlug(slug: string): string {
 		.join("/");
 }
 
-function toWikiPath(slug: string, extension: ".json" | ".md"): string {
+export function toWikiPath(slug: string, extension: ".json" | ".md"): string {
 	return `/wiki/articles/${encodeSlug(slug)}${extension}`;
 }
 

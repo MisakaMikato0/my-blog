@@ -826,7 +826,23 @@ if (toolsButton && toolsPanel) {
 	toolsButton.addEventListener("mouseleave", scheduleToolsClose);
 	// 面板与按钮之间有过渡区，进入面板时取消收起计时
 	toolsPanel.addEventListener("mouseenter", cancelToolsClose);
-	toolsPanel.addEventListener("mouseleave", scheduleToolsClose);
+	toolsPanel.addEventListener("mouseleave", (event) => {
+		const rect = toolsPanel.getBoundingClientRect();
+		const stillInside =
+			event.clientX >= rect.left &&
+			event.clientX <= rect.right &&
+			event.clientY >= rect.top &&
+			event.clientY <= rect.bottom;
+		// 主题切换的 View Transition 会把指针命中转交给快照层，
+		// 指针没离开箱体也会补发 mouseleave；按坐标确认后再收起
+		if (
+			stillInside &&
+			document.documentElement.classList.contains("is-theme-transitioning")
+		) {
+			return;
+		}
+		scheduleToolsClose();
+	});
 	// 键盘路径：聚焦展开，焦点离开按钮与面板后延迟收起
 	toolsButton.addEventListener("focusin", openToolsPanel);
 	toolsButton.addEventListener("focusout", (event) => {

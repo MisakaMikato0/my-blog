@@ -45,6 +45,24 @@
     }
 }
 
+@keyframes fade-out-only {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes fade-in-only {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 /* Swup 离开阶段：is-leaving 在 animatePageOut 时添加，content:replace 时移除 */
 html.is-leaving .transition-swup-main {
     animation: blur-fade-out 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
@@ -55,10 +73,22 @@ html.is-rendering .transition-swup-main {
     animation: blur-fade-in 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+/* 文章页右侧大纲面板与纸飞机指示器使用 fixed 定位；过渡容器出现非 none 的
+   transform 会将其变为 containing block，因此进出文章页时退化为纯 opacity 过渡 */
+html.is-leaving:has(.article-toc-panel) .transition-swup-main {
+    animation-name: fade-out-only;
+}
+
+html.is-rendering:has(.article-toc-panel) .transition-swup-main {
+    animation-name: fade-in-only;
+}
+
 /* 无障碍：减少动画 */
 @media (prefers-reduced-motion: reduce) {
     html.is-leaving .transition-swup-main,
-    html.is-rendering .transition-swup-main {
+    html.is-rendering .transition-swup-main,
+    html.is-leaving:has(.article-toc-panel) .transition-swup-main,
+    html.is-rendering:has(.article-toc-panel) .transition-swup-main {
         animation: none;
     }
 }

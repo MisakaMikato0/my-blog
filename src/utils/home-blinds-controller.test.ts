@@ -12,23 +12,36 @@ describe("HomeBlinds controller modules", () => {
 
 		expect(source).toContain("export async function bootHomeBlinds");
 		expect(source).toContain("export function teardownHomeBlinds");
+		expect(source).toContain("collectFlock");
+		expect(source).toContain("renderPostcard");
 		expect(source).not.toContain("data-reveal-foreground");
 	});
 
-	it("keeps marquee and bubble controllers purely additive and cancellable", () => {
-		const marquee = fs.readFileSync(
-			path.resolve("src/utils/home-blinds-marquee-controller.ts"),
+	it("synchronizes reveal screen count between controller and stylesheet", () => {
+		const controller = fs.readFileSync(
+			path.resolve("src/utils/home-blinds-controller.ts"),
 			"utf8",
 		);
-		const bubble = fs.readFileSync(
-			path.resolve("src/utils/home-blinds-bubble-controller.ts"),
+		const css = fs.readFileSync(
+			path.resolve("src/styles/components/home-blinds.css"),
 			"utf8",
 		);
 
-		expect(marquee).toContain("playbackRate");
-		expect(marquee).toContain("destroy");
-		expect(bubble).toContain("SIZE_LADDER");
-		expect(bubble).toContain("AbortSignal");
+		expect(controller).toContain("const REVEAL_SCREENS = 6;");
+		expect(css).toContain("(6 + var(--home-blinds-outro-screens))");
+		expect(
+			fs.existsSync(
+				path.resolve("src/utils/home-blinds-marquee-controller.ts"),
+			),
+		).toBe(false);
+		expect(
+			fs.existsSync(path.resolve("src/utils/home-blinds-bubble-controller.ts")),
+		).toBe(false);
+		expect(
+			fs.existsSync(
+				path.resolve("src/utils/home-blinds-image-rail-controller.ts"),
+			),
+		).toBe(false);
 	});
 
 	it("maps the HomeBlinds completion boundary into the outer timeline", () => {

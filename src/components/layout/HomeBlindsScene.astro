@@ -5,136 +5,181 @@ import type { HomeBlindsSceneItem } from "@/types/config";
 interface Props {
 	index: number;
 	item: HomeBlindsSceneItem;
-	/** 首幕由上一层背景合成，图片与固定舞台共用同一张 */
-	composite?: boolean;
 }
 
-const { index, item, composite = false } = Astro.props;
-
-const sceneDate = item.date
-	? dayjs(item.date.replace(/\s+/gu, "")).format("YYYY/MM/DD")
-	: null;
+const { index, item } = Astro.props;
+const number = String(index + 1).padStart(2, "0");
+const lines = item.title.split("\n");
+const date = item.date && dayjs(item.date.replace(/\s+/gu, ""));
+const marks = ["globe", "key", "flower", "hourglass", "bulb", "moon", "plane"];
+const mark = marks[index % marks.length];
+const { burnCover: cover, sticker } = item;
+const maskId = `journey-ash-${index}`;
+const isSelected = mark === "key" || mark === "hourglass" || mark === "moon";
+// 轴线末端接上当幕的线稿。第五幕的日期竖排，没有尾线。
+const vignette = [
+	"M1 13H13M21 8l-5 5 5 5M28 5l-5 16M30 8l5 5-5 5M38 13h6L56 3l12 10h7M48 10v11h6v-7h5v7h6V6h-4v1",
+	"M1 19h30V5h16v14h27M31 5l11-3v20l-11-3M38 12h1M52 9q4 3 0 6M56 6q7 6 0 12",
+	"M1 21h74M19 21V3h23v18M30 3v18M19 12h23M23 9l3-3M34 18l3-3M52 15h10l-2 6h-6zM57 15q-1-7-8-7 1 6 8 7 0-9 8-10-1 8-8 10",
+	"M1 12h26a10 10 0 1 0 3-7l-3 3m0-5v5h5M37 6v6l5 3M50 12h25",
+	null,
+	"M1 18h22q2-5 8-4M42 3a10 10 0 1 0 12 13A11 11 0 0 1 42 3ZM49 5h6m-3-3v6M55 19h20",
+	"M1 18C29 22 35 3 24 6 14 9 31 28 50 10M43 6q7-1 9 5 2-7 12-9M59 15q5 0 7 4 2-5 9-6",
+][index];
+// 两层印记共用同一套方体数字，零的斜切留白贯穿各幕。
+const digits = [
+	"M0 0H49V64H0ZM17 15V28L32 20V15ZM17 44V49H32V36Z",
+	"M2 12 23 0H40V49H48V64H3V49H19V23L2 31Z",
+	"M0 0H48V32L19 45V49H48V64H0V34L29 21V15H18V22H0Z",
+	"M1 0H48V25L40 31 48 37V64H0V48H29V39H10V25H29V16H1Z",
+	"M12 0 30 4 19 36 29 35V0H47V34L54 33V49L47 50V64H29V51L-2 53V41Z",
+	"M1 0H48V15H19V23H48V58L42 64H0V48H29V39H1Z",
+	"M0 7 7 0H48V15H18V24L48 21V64H0ZM18 39V50H30V38Z",
+	"M0 0H49V14L27 64H6L29 16H0Z",
+	"M0 0H48V26L42 32 48 38V64H0V38L6 32 0 26ZM18 14V25H30V14ZM18 39V50H30V39Z",
+	"M0 0H48V57L41 64H0V49H30V40L0 43ZM18 14V26L30 25V14Z",
+];
+const numberId = `journey-number-${index}`;
+let letterIndex = 0;
 ---
 
 <article
-	class:list={[
-		"home-blinds-scene",
-		{ "home-blinds-scene--composite": composite },
-	]}
+	class="home-blinds-scene"
 	data-home-blinds-scene
 	data-scene-index={index}
-	aria-label={item.title}
 >
-	<div class="home-blinds-scene__swing" data-scene-swing>
-		<!-- 木夹分前后两层：后木臂被纸面遮住，前夹口压在照片上，双线随卡身一起摆动 -->
-		{
-			["left", "right"].map((side) => (
-				<div
-					class={`home-blinds-scene__hanger home-blinds-scene__hanger--${side}`}
-					aria-hidden="true"
-				>
-					<span class="home-blinds-scene__string" />
-					<svg
-						class="home-blinds-scene__clip home-blinds-scene__clip--back"
-						viewBox="0 0 84 182"
-						fill="none"
-					>
-						<g transform="translate(0 182) rotate(-90)">
-							<path
-								class="home-blinds-scene__clip-back"
-								d="M21 69L173 30Q179 28 177 34L75 70L25 78Q19 79 21 69Z"
-							/>
-							<path
-								class="home-blinds-scene__clip-bevel"
-								d="M25 74L75 66L175 31L177 34L75 70L25 78Z"
-							/>
-							<path
-								class="home-blinds-scene__clip-grain"
-								d="M84 62L158 36M42 70L68 66"
-							/>
-						</g>
-					</svg>
-					<svg
-						class="home-blinds-scene__clip home-blinds-scene__clip--front"
-						viewBox="0 0 84 182"
-						fill="none"
-					>
-						<g transform="translate(0 182) rotate(-90)">
-							<!-- 与木臂同形的短偏移阴影贴住纸面，夹口留出真实凹槽 -->
-							<path
-								class="home-blinds-scene__clip-shadow"
-								d="M10 43L163 7Q168 6 166 11L120 40L111 39Q105 38 105 43L59 58C62 51 60 43 53 41C45 39 39 45 40 53C41 61 47 63 53 61L23 72L7 50Q4 46 10 43Z"
-								transform="translate(-2 3)"
-							/>
-							<path
-								class="home-blinds-scene__clip-wood"
-								d="M10 43L163 7Q168 6 166 11L120 40L111 39Q105 38 105 43L59 58C62 51 60 43 53 41C45 39 39 45 40 53C41 61 47 63 53 61L23 72L7 50Q4 46 10 43Z"
-							/>
-							<path
-								class="home-blinds-scene__clip-bevel"
-								d="M7 50L23 72L53 61L48 61L24 67L9 47ZM60 54L105 40V43L59 58Z"
-							/>
-							<path
-								class="home-blinds-scene__clip-highlight"
-								d="M13 45L157 11M25 65L35 61"
-							/>
-							<path
-								class="home-blinds-scene__clip-grain"
-								d="M68 36L141 16M83 39L128 24M18 49L34 45M24 55L34 52M64 45L88 38"
-							/>
-							<path
-								class="home-blinds-scene__clip-wire-shadow"
-								d="M115 43L80 63L57 61M113 31L102 26"
-							/>
-							<path
-								class="home-blinds-scene__clip-wire"
-								d="M115 43L80 63L57 61M113 31L102 26"
-							/>
-							<circle class="home-blinds-scene__clip-coil-base" cx="119" cy="36" r="8" />
-							<circle class="home-blinds-scene__clip-coil" cx="119" cy="36" r="6" />
-						</g>
+	<div class="home-blinds-scene__print" data-scene-print>
+		<div class="home-blinds-scene__frame" data-scene-frame>
+			<img
+				class="home-blinds-scene__image"
+				data-home-blinds-src={item.image}
+				alt={item.alt}
+				decoding="async"
+				draggable="false"
+			/>
+			{cover && (
+				<div class="home-blinds-scene__burn" data-scene-burn style={`--burn-mask: url(#${maskId})`}>
+					<div class="home-blinds-scene__cover">
+						<img class="home-blinds-scene__image" data-home-blinds-src={cover} alt="" decoding="async" draggable="false" />
+					</div>
+					<svg width="0" height="0" aria-hidden="true">
+						<defs>
+							<filter id={`${maskId}-grain`} filterUnits="userSpaceOnUse" x="0" y="0" width="500" height="500" color-interpolation-filters="sRGB">
+								<feTurbulence type="fractalNoise" baseFrequency=".016 .021" numOctaves="4" seed={index * 7} result="grain" />
+								<feDisplacementMap in="SourceGraphic" in2="grain" scale="172" xChannelSelector="R" yChannelSelector="G" />
+							</filter>
+							<mask id={maskId} maskContentUnits="objectBoundingBox">
+								<rect width="1" height="1" fill="white" />
+								<g transform="scale(.002)">
+									<g filter={`url(#${maskId}-grain)`} fill="black">
+										<g transform={index === 1 ? undefined : "rotate(180 250 250)"}>
+											<circle cx="84" cy="345" />
+											<circle cx="362" cy="78" />
+											<circle cx="419" cy="406" />
+										</g>
+									</g>
+								</g>
+							</mask>
+						</defs>
 					</svg>
 				</div>
-			))
-		}
-
-		<div class="home-blinds-scene__card">
-			<!-- 首幕纸边从收缩中的照片背后展开。 -->
-			<span class="home-blinds-scene__paper" aria-hidden="true"></span>
-			<div class="home-blinds-scene__frame" data-scene-frame>
-				<img
-					class="home-blinds-scene__image"
-					src={index === 0 ? undefined : item.image}
-					data-home-blinds-src={index === 0 ? item.image : undefined}
-					alt={item.alt}
-					loading={index === 0 ? undefined : "lazy"}
-					decoding="async"
-				/>
-			</div>
-
-			<!-- 标题与完整日期各占一层，保留独立节点供入场动效错峰显示 -->
-			<div class="home-blinds-scene__band">
-				<div class="home-blinds-scene__band-id">
-					<p class="home-blinds-scene__band-title" data-scene-title>
-						{item.title}
-					</p>
-					{
-						sceneDate && (
-							<p class="home-blinds-scene__band-date" data-scene-date>
-								{sceneDate}
-							</p>
-						)
-					}
-				</div>
-				<span
-					class="home-blinds-scene__band-divider"
-					data-scene-band-divider
-					aria-hidden="true"
-				></span>
-				<p class="home-blinds-scene__band-note" data-scene-note>
-					{item.description}
-				</p>
-			</div>
+			)}
 		</div>
+		<span class="home-blinds-scene__corners" aria-hidden="true"></span>
 	</div>
+
+	<div class="home-blinds-scene__axis">
+		<svg class="home-blinds-scene__index" viewBox={`0 0 ${number.length * 51} 64`} aria-hidden="true">
+			<defs>
+				<g id={numberId} fill-rule="evenodd">
+					{Array.from(number).map((digit, i) => (
+						<path d={digits[Number(digit)]} transform={`translate(${i * 51} 0)`} />
+					))}
+				</g>
+			</defs>
+			<use href={`#${numberId}`} class="home-blinds-scene__outline" fill="none" stroke="currentColor" stroke-width="1.35" />
+			<use href={`#${numberId}`} fill="currentColor" />
+		</svg>
+		{date && <time datetime={date.format("YYYY-MM-DD")}>{date.format("YYYY.MM.DD")}</time>}
+		{vignette && (
+			<svg class="home-blinds-scene__vignette" viewBox="0 0 76 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+				<path d={vignette} />
+			</svg>
+		)}
+	</div>
+	<div class="home-blinds-scene__copy" data-scene-copy style={`--length: ${lines.join("").length}`}>
+		<h2 class="home-blinds-scene__title" aria-label={lines.join(" ")}>
+			{lines.map((line) => (
+				<span class="home-blinds-scene__line" aria-hidden="true">
+					{Array.from(line).map((letter) => <span style={`--letter: ${letterIndex++}`}>{letter}</span>)}
+				</span>
+			))}
+		</h2>
+		<p class="home-blinds-scene__note">{item.description}</p>
+	</div>
+
+	{sticker && (
+		<img
+			class="home-blinds-scene__sticker"
+			data-scene-sticker
+			data-home-blinds-src={sticker}
+			alt=""
+			decoding="async"
+			draggable="false"
+		/>
+	)}
+	<svg
+		class="home-blinds-scene__mark"
+		data-scene-mark={mark}
+		aria-hidden="true"
+		viewBox={mark === "plane" ? "0 0 160 100" : "0 0 100 100"}
+		fill="currentColor"
+	>
+		<g class:list={["home-blinds-scene__symbol", isSelected && "home-blinds-scene__symbol--selected"]}>
+			{mark === "globe" && (
+				<g transform="rotate(-18 50 50)" fill="none" stroke="currentColor" stroke-width="6">
+					<circle cx="50" cy="50" r="44" />
+					<ellipse cx="50" cy="50" rx="19" ry="44" />
+					<path d="M6 50h88M15 23Q50 40 85 23M15 77Q50 60 85 77" />
+				</g>
+			)}
+			{mark === "key" && (
+				<g transform="rotate(-42 50 50)">
+					<path fill-rule="evenodd" d="M42 40H99V66H86V58H78V71H66V58H42A24 24 0 1 1 42 40ZM11 49a9 9 0 1 0 18 0 9 9 0 1 0-18 0Z" />
+				</g>
+			)}
+			{mark === "flower" && (
+				<path fill-rule="evenodd" d="M50 23C62-12 93 6 75 36C109 29 109 71 75 64C93 94 62 112 50 77C38 112 7 94 25 64C-9 71-9 29 25 36C7 6 38-12 50 23ZM40 50a10 10 0 1 0 20 0 10 10 0 1 0-20 0Z" />
+			)}
+			{mark === "hourglass" && (
+				<g transform="rotate(9 55 50)">
+					<path d="M24 7h64v8H24zM24 85h64v8H24zM39 30h34L56 50zM37 77l19-16 19 16z" />
+					<path d="M32 13v10Q32 37 56 50 32 63 32 77v10M80 13v10Q80 37 56 50 80 63 80 77v10M56 48v9M4 39h18M10 52h20M2 65h14" fill="none" stroke="currentColor" stroke-width="5" />
+				</g>
+			)}
+			{mark === "bulb" && (
+				<g transform="rotate(12 50 50)">
+					<path d="M36 72C36 62 22 58 22 41a28 28 0 1 1 56 0c0 17-14 21-14 31ZM36 77h28v7H36Zm4 12h20a10 8 0 0 1-20 0Z" />
+					<path d="M45 72V55L36 40l14 7 14-7-9 15v17" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linejoin="round" />
+					<path d="M50 2v6M18 10l7 8M3 39h11M9 67l9-6M82 10l-7 8M97 39H86M91 67l-9-6" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+				</g>
+			)}
+			{mark === "moon" && (
+				<path d="M48 6A45 45 0 1 0 94 56 36 36 0 0 1 48 6ZM73 3Q74 25 95 26 74 28 73 49 71 28 50 26 71 25 73 3Z" />
+			)}
+			{mark === "plane" && (
+				<g>
+					<path class="home-blinds-scene__trail" pathLength="1" d="M2 80C43 98 72 50 45 48S34 102 90 67" fill="none" stroke="currentColor" stroke-width="3" />
+					<path class="home-blinds-scene__plane" d="M65 39 156 4 126 88 103 62 89 79 92 53 139 17 87 48Z" />
+				</g>
+			)}
+		</g>
+		{isSelected && (
+			<g class="home-blinds-scene__selection" stroke="currentColor" fill="var(--paper)">
+				<rect width="100" height="100" fill="var(--grid)" vector-effect="non-scaling-stroke" />
+				<rect x="-4" y="-4" width="8" height="8" stroke-width="2" />
+				<path d="M0 0 3 29 10 22 17 34 23 30 16 19 26 18Z" stroke="var(--paper)" stroke-width="3" stroke-linejoin="round" fill="currentColor" />
+			</g>
+		)}
+	</svg>
 </article>

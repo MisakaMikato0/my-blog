@@ -336,14 +336,18 @@ export type HeroSignatureConfig = {
 };
 
 export type HomeBlindsSceneItem = {
-	/** 左侧竖排题名的英文标识（新版明信片样式可选） */
-	eyebrow?: string;
+	/** 按换行符切分的分行标题 */
 	title: string;
-	/** 明信片底部的介绍文案 */
+	/** 镜头旁的行记正文 */
 	description: string;
+	/** 主图，设置 burnCover 后在烧蚀过程中显现 */
 	image: string;
+	/** 烧蚀前覆盖主图的图片 */
+	burnCover?: string;
+	/** 随镜头移动的装饰贴图 */
+	sticker?: string;
 	alt: string;
-	/** 明信片右下角的落款日期，如 "2026 / 03 / 14"；留空则不渲染 */
+	/** 断续时间轴上的日期，无日期的镜头仅标序号 */
 	date?: string;
 };
 
@@ -365,7 +369,7 @@ export type HomeBlindsSkill = {
 	color: string;
 };
 
-/** 图片附近的批注气泡位置与文案 */
+/** 图片上的编号与两侧引线批注 */
 export type HomeBlindsAsideItem = {
 	text: string;
 	side: "top-left" | "bottom-left" | "right";
@@ -379,44 +383,23 @@ export type HomeBlindsIntroConfig = {
 	aside: HomeBlindsAsideItem[];
 };
 
-/** 留言墙纯文字气泡（weight 越大越优先出场） */
-export type HomeBlindsBubbleMessage = {
-	text: string;
-	weight?: number;
-};
-
-/** 背景斜向跑马灯胶带 */
-export type HomeBlindsMarqueeTape = {
-	text: string;
-	angle: number;
-	top: number;
-	centerX: number;
-	thickness: number;
-	speed: number;
-};
-
-export type HomeBlindsMarqueeConfig = {
-	tapes: HomeBlindsMarqueeTape[];
-};
-
 export type HomeBlindsConfig = {
+	/** 是否启用桌面端首页双层影像交互 */
 	enabled: boolean;
 	reveal: {
+		/** 背景图：第一幕从列表缝隙里展开的图片，也是横向画卷的第一张图 */
 		backgroundImage: string;
+		/** 第一幕技术陈述 */
 		intro: HomeBlindsIntroConfig;
 		timeline: HomeBlindsTimelineItem[];
 	};
 	scenes: {
+		/** 横向影像层固定滚动距离，越小则横移越快 */
 		scrollDistance: number;
-		marquee: HomeBlindsMarqueeConfig;
-		bubbleMessages: HomeBlindsBubbleMessage[];
-		commentBubble: {
-			enabled: boolean;
-			weight: number;
-		};
-		composite: Omit<HomeBlindsSceneItem, "image" | "alt"> & { alt: string };
+		/** 序幕与第一幕共用图片 */
+		composite: Omit<HomeBlindsSceneItem, "image">;
+		/** 后续镜头，按横向阅读顺序排列 */
 		items: HomeBlindsSceneItem[];
-		standImages: string[];
 	};
 };
 

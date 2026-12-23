@@ -80,7 +80,7 @@ export const homeConfig: HomeConfig = {
 	homeBlinds: {
 		enabled: true,
 		reveal: {
-			backgroundImage: "/assets/images/home-blinds/act2/1.webp",
+			backgroundImage: "/assets/images/home-blinds/act2/1-v2.webp",
 			intro: {
 				text: "最早写的是 {JAVA}，后来顺手折腾 {DOCKER}，搭后端总离不开 {SPRING} 和 {MYSQL}。2026 年 AI 发展飞快，为了不被甩在后面，现在也在深入 {PYTHON} 和 {AI AGENT} 的折腾之路。工具越攒越多，白玉楼的樱花也越开越热闹。",
 				skills: {

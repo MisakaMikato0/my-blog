@@ -272,66 +272,10 @@ export type HomePortfolioShutterConfig = {
 	interlude: HomePortfolioShutterInterlude;
 };
 
-export type HomeDisplayLayerConfig = {
-	/** 是否启用展示层（移动端与 prefers-reduced-motion 下始终隐藏） */
-	enabled: boolean;
-	/** 左侧垂直大字 */
-	kicker: string;
-	/** 中间垂直主标题（建议英文，纵向显示） */
-	title: string;
-	/** 右侧英文长句，作为副释义 */
-	description: string;
-	/** pin 滚动距离（px），最终值取该值与「最小视口倍数」中的较大者 */
-	scrollDistance: number;
-	/** 柱子最终宽度（初始垂直线水平扩展到该宽度后停留） */
-	pillarFinalWidth: string;
-	/** 底部发射图（水平居中、垂直底部），线条从其上方往上延展，柱子扩展后覆盖它 */
-	emitterImage?: string;
-};
-
-export type HeroMosaicInitialTile = {
-	/** 碎片中心点在马赛克画布中的横向比例（0–1）。 */
-	x: number;
-	/** 碎片中心点在马赛克画布中的纵向比例（0–1）。 */
-	y: number;
-	/** 碎片宽度占马赛克画布的比例（0–1）。 */
-	width: number;
-	/** 碎片高度占马赛克画布的比例（0–1）。 */
-	height: number;
-	/** 初始旋转角度。 */
-	rotation?: number;
-	/** 初始模糊半径。 */
-	blur?: number;
-};
-
-export type HeroMosaicConfig = {
-	rows: number;
-	columns: number;
-	/** 桌面拼图容器比例，默认与桌面 Hero 原图保持一致。 */
-	aspectRatio?: number;
-	idleVisible: number;
-	idleInterval: number;
-	seed: number;
-	/** 仅用于首屏静止状态的碎片布局，后续轮换仍使用随机参数。 */
-	initialLayout?: HeroMosaicInitialTile[];
-	scrub: number;
-	desktopScrollDistance: number;
-	mobileScrollDistance: number;
-	desktopMinViewports: number;
-	mobileMinViewports: number;
-	/** 第二层全部出现后继续固定 Hero 的时间线长度，用于交互驻留。 */
-	interactionHold: number;
-};
-
 export type HeroContactConfig = {
 	platform: string;
 	handle: string;
 	href?: string;
-};
-
-export type HeroSignatureConfig = {
-	/** 第二层居中落款文案 */
-	text: string;
 };
 
 export type HomeBlindsSceneItem = {
@@ -409,31 +353,9 @@ export type HomeConfig = {
 	occupation?: string; // 职业/身份标签（如 后端开发 / 技术博主）
 	bio?: string | string[];
 	hero: {
-		backgroundImage: string;
-		/** 每次刷新随机挑选的备选背景图列表（不含则固定使用 backgroundImage）。 */
-		backgroundImages?: string[];
-		backgroundImageMobile?: string;
-		mosaic: HeroMosaicConfig;
 		contact?: HeroContactConfig;
-		/** 第二层居中落款：逐字从右上角如雨下落 */
-		signature?: HeroSignatureConfig;
-		/** 玻璃雨珠 + 撞击水花动效，移动端自动降低密度。 */
-		rain?: {
-			enabled?: boolean;
-			/** 雨量强度，0-1，默认 0.6（克制） */
-			intensity?: number;
-			/** 雨珠颜色（十六进制如 "#ffffff" 或 "r,g,b"）。留空则随主题自动取色（暗→白/亮→深灰） */
-			color?: string;
-		};
-	};
-	dataLayer: {
-		visitImage: string;
-		archiveImage: string;
-		contactImage: string;
 	};
 	homeBlinds: HomeBlindsConfig;
-	/** 展示层：垂直线 → 长柱 → 字体显隐 → 柱子扩全屏，衔接百叶窗 */
-	displayLayer: HomeDisplayLayerConfig;
 	portfolioShutter: HomePortfolioShutterConfig;
 	skills?: {
 		name: string;

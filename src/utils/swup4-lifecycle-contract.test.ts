@@ -13,8 +13,6 @@ describe("Swup 4 lifecycle contracts", () => {
 			"src/components/layout/HomeMobile.astro",
 			"src/components/widget/WeatherWidget.astro",
 			"src/components/widget/TerrariumModel.astro",
-			"src/components/widget/TagWordcloud.astro",
-			"src/components/widget/TagBubble.astro",
 		];
 
 		for (const file of files) {
@@ -33,8 +31,6 @@ describe("Swup 4 lifecycle contracts", () => {
 			"src/components/layout/HomeDataLayer.astro",
 			"src/components/layout/HomeMobile.astro",
 			"src/components/widget/WeatherWidget.astro",
-			"src/components/widget/TagWordcloud.astro",
-			"src/components/widget/TagBubble.astro",
 		]) {
 			const source = readSource(file);
 			if (file.startsWith("src/components/layout/Home")) {

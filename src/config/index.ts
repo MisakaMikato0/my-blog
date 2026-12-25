@@ -33,7 +33,6 @@ export type {
 	HomeBlindsSkill,
 	HomeBlindsTimelineItem,
 	HomeConfig,
-	HomeDisplayLayerConfig,
 	HomePortfolioShutterConfig,
 	HomePortfolioShutterInterlude,
 	HomePortfolioShutterPanel,

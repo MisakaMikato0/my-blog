@@ -56,6 +56,7 @@ export const homeConfig: HomeConfig = {
 		},
 		contact: {
 			platform: "B站",
+			href: "https://space.bilibili.com/38595557",
 			handle: "御坂17017",
 		},
 		// 第二层居中落款：随滚动从右上角逐字如雨下落

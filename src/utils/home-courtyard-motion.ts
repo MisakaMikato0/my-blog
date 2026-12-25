@@ -23,13 +23,13 @@ export type StrollerGait =
 	| "bat-glide"; // Remilia: aristocratic bat-wing dive-and-soar hover
 
 export type ParticleKind =
-	| "star" // Marisa golden starlight
-	| "snow" // Cirno icy crystal snowflake
-	| "wind" // Youmu mint dash puff
-	| "petal-glow" // Reimu shrine crimson-white spark
-	| "magic" // Alice cyan-gold dust mote
-	| "mist" // Remilia crimson twilight wisp
-	| "gap-spark"; // Yukari violet gap sparkle
+	| "stardust" // Marisa 彩色星屑拖尾
+	| "ice-crystal" // Cirno ⑨ 六角冰晶 + 地面结霜
+	| "half-phantom" // Youmu 半灵随行
+	| "ofuda" // Reimu 御札 + 阴阳玉
+	| "doll-thread" // Alice 上海人偶与丝线
+	| "bat" // Remilia 小蝙蝠 + 红雾
+	| "gap-ribbon"; // Yukari 隙间碎屑
 
 export type YuyukoWalkState = {
 	progress: number;
@@ -189,7 +189,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "youmu",
 		name: "魂魄妖梦",
 		gait: "patrol",
-		particle: "wind",
+		particle: "half-phantom",
 		image: "/assets/images/home-courtyard/youmu.webp",
 		minX: 25,
 		maxX: 43,
@@ -210,7 +210,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "yukari",
 		name: "八云紫",
 		gait: "gap-teleport",
-		particle: "gap-spark",
+		particle: "gap-ribbon",
 		image: "/assets/images/home-courtyard/yukari.webp",
 		minX: 11,
 		maxX: 27,
@@ -231,7 +231,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "cirno",
 		name: "琪露诺",
 		gait: "fairy-hop",
-		particle: "snow",
+		particle: "ice-crystal",
 		image: "/assets/images/home-courtyard/cirno.webp",
 		minX: 18,
 		maxX: 36,
@@ -252,7 +252,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "marisa",
 		name: "雾雨魔理沙",
 		gait: "broom-fly",
-		particle: "star",
+		particle: "stardust",
 		image: "/assets/images/home-courtyard/marisa.webp",
 		minX: 5,
 		maxX: 24,
@@ -273,7 +273,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "reimu",
 		name: "博丽灵梦",
 		gait: "shrine-float",
-		particle: "petal-glow",
+		particle: "ofuda",
 		image: "/assets/images/home-courtyard/reimu.webp",
 		minX: 59,
 		maxX: 78,
@@ -294,7 +294,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "alice",
 		name: "爱丽丝",
 		gait: "waltz-read",
-		particle: "magic",
+		particle: "doll-thread",
 		image: "/assets/images/home-courtyard/alice.webp",
 		minX: 66,
 		maxX: 84,
@@ -315,7 +315,7 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 		id: "remilia",
 		name: "蕾米莉亚",
 		gait: "bat-glide",
-		particle: "mist",
+		particle: "bat",
 		image: "/assets/images/home-courtyard/remilia.webp",
 		minX: 74,
 		maxX: 93,
@@ -582,7 +582,7 @@ export function advanceStrollerGait(
 				state.direction = stepped.direction;
 				// Energetic asymmetric double-hop wave
 				const hop = Math.abs(Math.sin(state.phase));
-				const boost = Math.pow(hop, 0.72);
+				const boost = hop ** 0.72;
 				state.yOffsetPx = -(boost * lane.hopHeight);
 				state.tiltDeg = Math.sin(state.phase) * 7.5;
 				state.scaleYMul = 1 + (boost - 0.5) * 0.14;
@@ -705,7 +705,7 @@ export function advanceStrollerGait(
 			);
 			state.x = stepped.x;
 			state.direction = stepped.direction;
-			const altitude = 16 + Math.pow((wave + 1) * 0.5, 1.4) * 26;
+			const altitude = 16 + ((wave + 1) * 0.5) ** 1.4 * 26;
 			state.yOffsetPx = -altitude;
 			state.tiltDeg = 7.5 * state.direction + Math.cos(state.phase) * 7.2;
 			state.scaleXMul = 1 + Math.max(0, wave) * 0.04;

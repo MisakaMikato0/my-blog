@@ -13,20 +13,30 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 
 <div class="courtyard-stage">
 	<div class="courtyard-bg-wrap" aria-hidden="true">
-		<img
-			class="courtyard-bg"
-			data-courtyard-bg
-			src="/assets/images/home-courtyard/courtyard-bg.webp"
-			alt=""
-			width="1344"
-			height="756"
-			loading="eager"
-			fetchpriority="high"
-			decoding="async"
-		/>
+		<picture>
+			<source
+				media="(max-width: 768px)"
+				srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+			/>
+			<img
+				class="courtyard-bg"
+				data-courtyard-bg
+				src="/assets/images/home-courtyard/courtyard-bg.webp"
+				alt=""
+				width="1344"
+				height="756"
+				loading="eager"
+				fetchpriority="high"
+				decoding="async"
+			/>
+		</picture>
+		<span class="courtyard-lantern" style="left: 9.4%; top: 66%;"></span>
+		<span class="courtyard-lantern courtyard-lantern--small" style="left: 31.2%; top: 61.5%;"></span>
+		<span class="courtyard-lantern" style="left: 91.4%; top: 64%;"></span>
 	</div>
 
 	<div class="courtyard-shade" aria-hidden="true"></div>
+	<div class="courtyard-night" aria-hidden="true"></div>
 
 	<div class="courtyard-crowd">
 		<div class="courtyard-gap" data-yukari-gap aria-hidden="true">
@@ -41,6 +51,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				data-stroller={chibi.id}
 				data-gait={chibi.gait}
 				aria-label={chibi.name}
+				tabindex="-1"
 				style={`left: ${chibi.initialX}%; bottom: ${chibi.baseBottomPercent}%; z-index: ${chibi.zIndex};`}
 			>
 				<span class="courtyard-stroller__bubble">{chibi.line}</span>
@@ -48,10 +59,10 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				<span class="courtyard-stroller__sprite" data-stroller-sprite>
 					<img
 						src={chibi.image}
-						alt={chibi.name}
+						alt=""
 						width="320"
 						height="480"
-						loading="eager"
+						loading="lazy"
 						decoding="async"
 						draggable="false"
 					/>
@@ -62,6 +73,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 
 	<div class="courtyard-yuyuko" data-yuyuko>
 		<span class="courtyard-yuyuko__shadow" data-yuyuko-shadow aria-hidden="true"></span>
+		<span class="courtyard-yuyuko__fan" data-yuyuko-fan aria-hidden="true"></span>
 		<div class="courtyard-yuyuko__rig" data-yuyuko-rig>
 			<img
 				class="courtyard-yuyuko__frame is-active"
@@ -70,8 +82,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				alt="西行寺幽幽子"
 				width="560"
 				height="660"
-				loading="eager"
-				fetchpriority="high"
+				loading="lazy"
 				decoding="async"
 				draggable="false"
 			/>
@@ -82,7 +93,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				alt=""
 				width="560"
 				height="660"
-				loading="eager"
+				loading="lazy"
 				decoding="async"
 				draggable="false"
 			/>
@@ -93,7 +104,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				alt=""
 				width="560"
 				height="660"
-				loading="eager"
+				loading="lazy"
 				decoding="async"
 				draggable="false"
 			/>
@@ -105,6 +116,7 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 		data-yuyuko-speech
 		role="status"
 		aria-live="polite"
+		aria-busy="true"
 	>
 		<span class="courtyard-speech__speaker">
 			<span class="courtyard-speech__dot" aria-hidden="true"></span>

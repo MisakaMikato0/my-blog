@@ -7,10 +7,13 @@ import {
 	type CourtyardStrollerLane,
 	computeYuyukoWalkState,
 	createInitialStrollerGaitState,
-	type ParticleKind,
 	type StrollerGaitState,
 	type YuyukoFrame,
 } from "@/utils/home-courtyard-motion";
+import {
+	type CourtyardActorFrame,
+	createCourtyardVfx,
+} from "@/utils/home-courtyard-vfx";
 import {
 	cancelScrollTriggerRefresh,
 	requestScrollTriggerRefresh,
@@ -27,179 +30,25 @@ interface StrollerRuntime {
 	hopBoost: number;
 	pauseTimer: number;
 	bubbleTimer: number;
+	lastX: number;
+	lastY: number;
+	lastDir: 1 | -1;
 }
 
-interface SakuraPetal {
-	x: number;
-	y: number;
-	size: number;
-	vx: number;
-	vy: number;
-	rotation: number;
-	spin: number;
-	swayPhase: number;
-	depth: number;
-	alpha: number;
-}
+const ROOT_FONT_PX = 16;
 
-interface SignatureParticle {
-	kind: ParticleKind;
-	x: number;
-	y: number;
-	vx: number;
-	vy: number;
-	size: number;
-	life: number;
-	maxLife: number;
-	rotation: number;
-	spin: number;
+function strollerSpriteHeight(depthScale: number) {
+	const w = Math.min(
+		8.4 * ROOT_FONT_PX,
+		Math.max(6.2 * ROOT_FONT_PX, window.innerWidth * 0.088),
+	);
+	return w * 1.5 * depthScale;
 }
 
 function clearMotionPending() {
 	document
 		.querySelector(".home-page--motion-pending")
 		?.classList.remove("home-page--motion-pending");
-}
-
-function createPetals(
-	width: number,
-	height: number,
-	count: number,
-): SakuraPetal[] {
-	return Array.from({ length: count }, (_, index) => {
-		const depth =
-			index < count * 0.25
-				? 0.8 + Math.random() * 0.25
-				: 0.15 + Math.random() * 0.55;
-		return {
-			x: Math.random() * width,
-			y: Math.random() * height,
-			size: 5 + depth * 12,
-			vx: -(16 + depth * 28 + Math.random() * 14),
-			vy: 22 + depth * 36 + Math.random() * 16,
-			rotation: Math.random() * Math.PI * 2,
-			spin: (Math.random() - 0.5) * 2.2,
-			swayPhase: Math.random() * Math.PI * 2,
-			depth,
-			alpha:
-				depth > 0.78 ? 0.48 + Math.random() * 0.22 : 0.62 + Math.random() * 0.3,
-		};
-	});
-}
-
-function spawnSignatureParticle(
-	kind: ParticleKind,
-	x: number,
-	y: number,
-	direction: 1 | -1,
-): SignatureParticle {
-	switch (kind) {
-		case "star":
-			return {
-				kind,
-				x: x - direction * 26 + (Math.random() - 0.5) * 14,
-				y: y - 16 + (Math.random() - 0.5) * 18,
-				vx: -direction * (24 + Math.random() * 28),
-				vy: -14 + (Math.random() - 0.5) * 26,
-				size: 5 + Math.random() * 5,
-				life: 0,
-				maxLife: 0.75 + Math.random() * 0.35,
-				rotation: Math.random() * Math.PI,
-				spin: (Math.random() - 0.5) * 6,
-			};
-		case "snow":
-			return {
-				kind,
-				x: x + (Math.random() - 0.5) * 44,
-				y: y - 28 + (Math.random() - 0.5) * 24,
-				vx: -direction * (8 + Math.random() * 16),
-				vy: 14 + Math.random() * 22,
-				size: 4 + Math.random() * 4,
-				life: 0,
-				maxLife: 0.9 + Math.random() * 0.45,
-				rotation: Math.random() * Math.PI,
-				spin: (Math.random() - 0.5) * 3,
-			};
-		case "wind":
-			return {
-				kind,
-				x: x - direction * 24,
-				y: y - 12 + (Math.random() - 0.5) * 16,
-				vx: -direction * (38 + Math.random() * 24),
-				vy: -6 + (Math.random() - 0.5) * 12,
-				size: 14 + Math.random() * 10,
-				life: 0,
-				maxLife: 0.42 + Math.random() * 0.16,
-				rotation: 0,
-				spin: 0,
-			};
-		case "petal-glow":
-			return {
-				kind,
-				x: x + (Math.random() - 0.5) * 38,
-				y: y - 26 + (Math.random() - 0.5) * 22,
-				vx: (Math.random() - 0.5) * 20,
-				vy: -12 - Math.random() * 18,
-				size: 5 + Math.random() * 4,
-				life: 0,
-				maxLife: 0.95 + Math.random() * 0.35,
-				rotation: Math.random() * Math.PI,
-				spin: (Math.random() - 0.5) * 3.5,
-			};
-		case "magic":
-			return {
-				kind,
-				x: x + (Math.random() - 0.5) * 46,
-				y: y - 34 + (Math.random() - 0.5) * 30,
-				vx: (Math.random() - 0.5) * 22,
-				vy: -18 - Math.random() * 14,
-				size: 3.5 + Math.random() * 3.5,
-				life: 0,
-				maxLife: 1.0 + Math.random() * 0.4,
-				rotation: 0,
-				spin: 0,
-			};
-		case "mist":
-			return {
-				kind,
-				x: x - direction * 18 + (Math.random() - 0.5) * 24,
-				y: y - 22 + (Math.random() - 0.5) * 20,
-				vx: -direction * (14 + Math.random() * 18),
-				vy: -8 + (Math.random() - 0.5) * 14,
-				size: 10 + Math.random() * 10,
-				life: 0,
-				maxLife: 0.72 + Math.random() * 0.35,
-				rotation: 0,
-				spin: 0,
-			};
-		case "gap-spark":
-			return {
-				kind,
-				x: x + (Math.random() - 0.5) * 38,
-				y: y - 42 + (Math.random() - 0.5) * 52,
-				vx: (Math.random() - 0.5) * 34,
-				vy: (Math.random() - 0.5) * 34,
-				size: 4 + Math.random() * 4,
-				life: 0,
-				maxLife: 0.65 + Math.random() * 0.3,
-				rotation: Math.random() * Math.PI,
-				spin: (Math.random() - 0.5) * 5,
-			};
-	}
-}
-
-function drawFourPointStar(ctx: CanvasRenderingContext2D, size: number) {
-	ctx.beginPath();
-	for (let i = 0; i < 8; i++) {
-		const angle = (i * Math.PI) / 4;
-		const r = i % 2 === 0 ? size : size * 0.34;
-		const px = Math.cos(angle) * r;
-		const py = Math.sin(angle) * r;
-		if (i === 0) ctx.moveTo(px, py);
-		else ctx.lineTo(px, py);
-	}
-	ctx.closePath();
-	ctx.fill();
 }
 
 export function mountHomeCourtyard() {
@@ -269,6 +118,9 @@ export function mountHomeCourtyard() {
 				hopBoost: 0,
 				pauseTimer: 0,
 				bubbleTimer: 0,
+				lastX: 0,
+				lastY: 0,
+				lastDir: 1 as 1 | -1,
 			};
 		})
 		.filter((item): item is StrollerRuntime => item !== null);
@@ -283,8 +135,14 @@ export function mountHomeCourtyard() {
 	let scrollDriver: ReturnType<typeof gsap.to> | null = null;
 
 	let ctx: CanvasRenderingContext2D | null = null;
-	let petals: SakuraPetal[] = [];
-	const vfxParticles: SignatureParticle[] = [];
+	const vfx = createCourtyardVfx();
+	const actorFrames: CourtyardActorFrame[] = [];
+	let loopRunning = false;
+	let heroVisible = true;
+	let resizeRaf = 0;
+	const bgWrap = hero.querySelector<HTMLElement>(".courtyard-bg-wrap");
+	const fan = hero.querySelector<HTMLElement>("[data-yuyuko-fan]");
+	let lastBlurStep = -1;
 	let canvasW = 0;
 	let canvasH = 0;
 
@@ -299,9 +157,7 @@ export function mountHomeCourtyard() {
 		canvas.style.height = `${canvasH}px`;
 		ctx = canvas.getContext("2d");
 		ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-		if (petals.length === 0) {
-			petals = createPetals(canvasW, canvasH, 32);
-		}
+		vfx.resize(canvasW, canvasH);
 	};
 
 	const setActiveFrame = (frame: YuyukoFrame) => {
@@ -320,10 +176,30 @@ export function mountHomeCourtyard() {
 		hero.dataset.scrolled = String(currentProgress > 0.025);
 		hero.dataset.arrived = String(state.progress >= 0.72);
 
-		if (bgImage) {
-			bgImage.style.transform = `translate3d(0, ${state.bgOffsetYPercent.toFixed(3)}%, 0) scale(${state.bgScale.toFixed(4)})`;
-			bgImage.style.filter =
-				state.bgBlurPx > 0.05 ? `blur(${state.bgBlurPx.toFixed(2)}px)` : "none";
+		const bgTarget = bgWrap ?? bgImage;
+		if (bgTarget) {
+			bgTarget.style.transform = `translate3d(0, ${state.bgOffsetYPercent.toFixed(3)}%, 0) scale(${state.bgScale.toFixed(4)})`;
+		}
+		// 模糊按 0.5px 量化，避免每帧重新栅格化整张背景
+		const blurStep = Math.round(state.bgBlurPx * 2);
+		if (bgImage && blurStep !== lastBlurStep) {
+			lastBlurStep = blurStep;
+			bgImage.style.filter = blurStep > 0 ? `blur(${blurStep / 2}px)` : "none";
+		}
+
+		// 黄昏 → 入夜：天色、灯笼亮度
+		const nightT = Math.min(1, Math.max(0, currentProgress / 0.85));
+		const night = nightT * nightT * (3 - 2 * nightT);
+		hero.style.setProperty("--courtyard-night", night.toFixed(3));
+
+		// 展扇：0.60–0.72 展开，0.86–0.96 收起
+		if (fan) {
+			const open = Math.min(1, Math.max(0, (currentProgress - 0.6) / 0.12));
+			const close = Math.min(1, Math.max(0, (currentProgress - 0.86) / 0.1));
+			const k =
+				open * open * (3 - 2 * open) * (1 - close * close * (3 - 2 * close));
+			fan.style.setProperty("--fan-angle", `${(k * 150).toFixed(1)}deg`);
+			fan.style.opacity = k > 0.01 ? Math.min(1, k * 1.6).toFixed(3) : "0";
 		}
 
 		if (identity) {
@@ -380,6 +256,7 @@ export function mountHomeCourtyard() {
 		if (speechText && lastGreetingSlice !== state.greetingSlice) {
 			lastGreetingSlice = state.greetingSlice;
 			speechText.textContent = state.greetingSlice;
+			speechBubble?.setAttribute("aria-busy", String(!state.greetingComplete));
 		}
 
 		if (speechCursor) {
@@ -390,137 +267,10 @@ export function mountHomeCourtyard() {
 		}
 	};
 
-	const renderCanvas = (dt: number, rushFactor: number, partFactor: number) => {
-		if (!ctx || canvasW <= 0 || canvasH <= 0) return;
-		ctx.clearRect(0, 0, canvasW, canvasH);
-		const speedBoost = 1 + rushFactor * 1.65;
-
-		// 1. Character signature VFX particles (behind foreground sakura petals)
-		const vfxOpacityScale = Math.max(0.15, 1 - partFactor * 0.78);
-		for (let i = vfxParticles.length - 1; i >= 0; i--) {
-			const p = vfxParticles[i];
-			p.life += dt;
-			if (p.life >= p.maxLife) {
-				vfxParticles.splice(i, 1);
-				continue;
-			}
-			p.x += p.vx * dt;
-			p.y += p.vy * dt;
-			p.rotation += p.spin * dt;
-			const fade = 1 - p.life / p.maxLife;
-			ctx.save();
-			ctx.translate(p.x, p.y);
-			ctx.rotate(p.rotation);
-			ctx.globalAlpha = fade * 0.85 * vfxOpacityScale;
-
-			switch (p.kind) {
-				case "star":
-					ctx.fillStyle = "#fde047";
-					drawFourPointStar(ctx, p.size * (0.65 + fade * 0.35));
-					break;
-				case "snow":
-					ctx.strokeStyle = "#e0f2fe";
-					ctx.lineWidth = 1.6;
-					ctx.beginPath();
-					for (let k = 0; k < 3; k++) {
-						const a = (k * Math.PI) / 3;
-						ctx.moveTo(Math.cos(a) * -p.size, Math.sin(a) * -p.size);
-						ctx.lineTo(Math.cos(a) * p.size, Math.sin(a) * p.size);
-					}
-					ctx.stroke();
-					break;
-				case "wind":
-					ctx.strokeStyle = "rgba(220, 252, 231, 0.9)";
-					ctx.lineWidth = 2;
-					ctx.lineCap = "round";
-					ctx.beginPath();
-					ctx.moveTo(-p.size * 0.6, 0);
-					ctx.quadraticCurveTo(0, -4, p.size * 0.6, 0);
-					ctx.stroke();
-					break;
-				case "petal-glow":
-					ctx.fillStyle = p.size > 7 ? "#fff1f2" : "#fb7185";
-					ctx.fillRect(
-						-p.size * 0.35,
-						-p.size * 0.55,
-						p.size * 0.7,
-						p.size * 1.1,
-					);
-					break;
-				case "magic":
-					ctx.fillStyle = Math.sin(p.life * 20) > 0 ? "#93c5fd" : "#fde68a";
-					ctx.beginPath();
-					ctx.arc(0, 0, p.size * (0.6 + fade * 0.4), 0, Math.PI * 2);
-					ctx.fill();
-					break;
-				case "mist":
-					ctx.fillStyle = "rgba(225, 29, 72, 0.45)";
-					ctx.beginPath();
-					ctx.arc(0, 0, p.size * (1.2 - fade * 0.4), 0, Math.PI * 2);
-					ctx.fill();
-					break;
-				case "gap-spark":
-					ctx.fillStyle = "#c084fc";
-					drawFourPointStar(ctx, p.size * (0.5 + fade * 0.5));
-					break;
-			}
-			ctx.restore();
-		}
-
-		// 2. Ambient falling sakura petals
-		for (const petal of petals) {
-			petal.swayPhase += dt * (1.2 + petal.depth * 1.1);
-			petal.x += (petal.vx + Math.sin(petal.swayPhase) * 20) * dt * speedBoost;
-			petal.y += petal.vy * dt * (1 + rushFactor * 0.9);
-			petal.rotation += petal.spin * dt;
-
-			if (petal.y > canvasH + 24) {
-				petal.y = -24;
-				petal.x = Math.random() * (canvasW + 120);
-			}
-			if (petal.x < -30) {
-				petal.x = canvasW + 24;
-			}
-
-			ctx.save();
-			ctx.translate(petal.x, petal.y);
-			ctx.rotate(petal.rotation);
-			ctx.globalAlpha = petal.alpha;
-			const grad = ctx.createLinearGradient(
-				-petal.size,
-				-petal.size,
-				petal.size,
-				petal.size,
-			);
-			grad.addColorStop(0, "rgba(255, 226, 236, 0.95)");
-			grad.addColorStop(1, "rgba(255, 168, 198, 0.85)");
-			ctx.fillStyle = grad;
-			ctx.beginPath();
-			ctx.moveTo(0, -petal.size * 0.55);
-			ctx.bezierCurveTo(
-				petal.size * 0.65,
-				-petal.size * 0.45,
-				petal.size * 0.55,
-				petal.size * 0.55,
-				0,
-				petal.size * 0.72,
-			);
-			ctx.bezierCurveTo(
-				-petal.size * 0.55,
-				petal.size * 0.55,
-				-petal.size * 0.65,
-				-petal.size * 0.45,
-				0,
-				-petal.size * 0.55,
-			);
-			ctx.fill();
-			ctx.restore();
-		}
-	};
-
 	const renderStrollers = (dt: number) => {
 		const walkState = computeYuyukoWalkState(currentProgress, greetingText);
 		const partFactor = walkState.crowdPartFactor;
+		actorFrames.length = 0;
 
 		for (const stroller of strollers) {
 			if (stroller.bubbleTimer > 0) {
@@ -581,23 +331,28 @@ export function mountHomeCourtyard() {
 				yukariGap.style.transform = `translate(-50%, 6%) scaleX(${Math.min(1, portalActive * 1.1).toFixed(3)}) scaleY(${Math.max(0.15, portalActive).toFixed(3)})`;
 			}
 
-			if (
-				gaitState.emitParticle &&
-				partFactor < 0.7 &&
-				vfxParticles.length < 90 &&
-				canvasW > 0 &&
-				canvasH > 0
-			) {
-				const px = (displayX / 100) * canvasW;
-				const py =
-					canvasH * (1 - stroller.lane.baseBottomPercent / 100) + bobY - 30;
-				vfxParticles.push(
-					spawnSignatureParticle(
-						stroller.lane.particle,
-						px,
-						py,
-						gaitState.direction,
-					),
+			const footX = (displayX / 100) * canvasW;
+			const footY =
+				canvasH * (1 - stroller.lane.baseBottomPercent / 100) + bobY;
+			stroller.lastX = footX;
+			stroller.lastY = footY - 30;
+			stroller.lastDir = gaitState.direction;
+			actorFrames.push({
+				id: stroller.lane.id,
+				kind: stroller.lane.particle,
+				x: footX,
+				y: footY,
+				height: strollerSpriteHeight(stroller.lane.depthScale),
+				direction: gaitState.direction,
+				alpha: opacity,
+			});
+
+			if (gaitState.emitParticle && partFactor < 0.7 && canvasW > 0) {
+				vfx.emit(
+					stroller.lane.particle,
+					footX,
+					footY - 30,
+					gaitState.direction,
 				);
 			}
 		}
@@ -610,6 +365,12 @@ export function mountHomeCourtyard() {
 			stroller.pauseTimer = 1.6;
 			stroller.bubbleTimer = 2.6;
 			stroller.element.classList.add("is-chatting");
+			vfx.burst(
+				stroller.lane.particle,
+				stroller.lastX,
+				stroller.lastY,
+				stroller.lastDir,
+			);
 		};
 		stroller.element.addEventListener("click", onStrollerClick);
 		clickCleanups.push(() =>
@@ -617,28 +378,66 @@ export function mountHomeCourtyard() {
 		);
 	}
 
-	const startLoop = () => {
-		lastTime = performance.now();
-		const tick = (now: number) => {
-			if (disposed) return;
-			const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-			lastTime = now;
-			const elapsed = now / 1000;
-			const walkState = computeYuyukoWalkState(currentProgress, greetingText);
-			renderStrollers(dt);
-			renderCanvas(
+	const tick = (now: number) => {
+		if (disposed || !loopRunning) return;
+		const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+		lastTime = now;
+		const elapsed = now / 1000;
+		const walkState = computeYuyukoWalkState(currentProgress, greetingText);
+		renderStrollers(dt);
+		if (ctx) {
+			const rigH = Math.min(window.innerHeight * 0.64, 540);
+			vfx.render(ctx, {
 				dt,
-				walkState.depthRatio * (currentProgress < 0.72 ? 1 : 0.35),
-				walkState.crowdPartFactor,
-			);
-			applyWalkProgress(currentProgress, elapsed);
-			rafId = window.requestAnimationFrame(tick);
-		};
+				time: elapsed,
+				progress: currentProgress,
+				depthRatio: walkState.depthRatio,
+				crowdPartFactor: walkState.crowdPartFactor,
+				yuyuko: {
+					x: canvasW / 2,
+					footY: canvasH * (1 - walkState.bottomPercent / 100),
+					height: rigH * walkState.scale,
+				},
+				actors: actorFrames,
+			});
+		}
+		applyWalkProgress(currentProgress, elapsed);
 		rafId = window.requestAnimationFrame(tick);
 	};
 
+	const startLoop = () => {
+		if (loopRunning || disposed) return;
+		loopRunning = true;
+		lastTime = performance.now();
+		rafId = window.requestAnimationFrame(tick);
+	};
+
+	const stopLoop = () => {
+		loopRunning = false;
+		window.cancelAnimationFrame(rafId);
+	};
+
+	// 离开首屏或标签页隐藏时暂停逐帧渲染
+	const syncLoop = () => {
+		if (reducedMotionQuery.matches) return;
+		if (heroVisible && document.visibilityState === "visible") startLoop();
+		else stopLoop();
+	};
+	const visibilityObserver = new IntersectionObserver((entries) => {
+		heroVisible = entries.some((entry) => entry.isIntersecting);
+		syncLoop();
+	});
+	visibilityObserver.observe(hero);
+	document.addEventListener("visibilitychange", syncLoop);
+
 	const handleResize = () => {
-		resizeCanvas();
+		if (resizeRaf) return;
+		resizeRaf = window.requestAnimationFrame(() => {
+			resizeRaf = 0;
+			if (hero.clientWidth !== canvasW || hero.clientHeight !== canvasH) {
+				resizeCanvas();
+			}
+		});
 	};
 	window.addEventListener("resize", handleResize, { passive: true });
 
@@ -666,8 +465,11 @@ export function mountHomeCourtyard() {
 			ease: "none",
 			paused: true,
 			onUpdate: () => {
+				// 只更新进度；样式统一在 rAF 里写
 				currentProgress = scrollState.progress;
-				applyWalkProgress(currentProgress, performance.now() / 1000);
+				if (!loopRunning) {
+					applyWalkProgress(currentProgress, performance.now() / 1000);
+				}
 			},
 		});
 
@@ -690,13 +492,16 @@ export function mountHomeCourtyard() {
 		});
 
 		requestScrollTriggerRefresh(ScrollTrigger);
-		startLoop();
+		syncLoop();
 	}
 
 	return () => {
 		disposed = true;
 		cancelScrollTriggerRefresh();
-		window.cancelAnimationFrame(rafId);
+		stopLoop();
+		window.cancelAnimationFrame(resizeRaf);
+		visibilityObserver.disconnect();
+		document.removeEventListener("visibilitychange", syncLoop);
 		window.removeEventListener("resize", handleResize);
 		mobileQuery.removeEventListener("change", handleMobileChange);
 		for (const off of clickCleanups) off();

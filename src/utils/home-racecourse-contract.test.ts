@@ -10,6 +10,7 @@ import {
 	RACE_GOAL_RATIO,
 	RACE_LANE_COUNT,
 	RACE_START_RATIO,
+	RUNNER_VFX_PROFILES,
 } from "./home-racecourse-controller";
 
 describe("Home racecourse motion math", () => {
@@ -126,5 +127,22 @@ describe("Home racecourse component and config contract", () => {
 		expect(css).toContain("z-index: 2;");
 		expect(css).toContain("z-index: 3;");
 		expect(css).toContain("z-index: 4;");
+	});
+
+	it("assigns 5 non-repeating signature VFX archetypes aligned with each Uma Musume runner", () => {
+		expect(RUNNER_VFX_PROFILES).toHaveLength(RACE_LANE_COUNT);
+		const ids = RUNNER_VFX_PROFILES.map((p) => p.id);
+		expect(new Set(ids).size).toBe(RACE_LANE_COUNT);
+		expect(ids).toEqual(["helios", "almond", "teio", "akebono", "tannhauser"]);
+		expect(RUNNER_VFX_PROFILES.map((p) => p.characterName)).toEqual(
+			homeConfig.portfolioShutter.panels.map((p) => p.characterName),
+		);
+
+		const controllerSrc = fs.readFileSync(
+			path.resolve("src/utils/home-racecourse-controller.ts"),
+			"utf8",
+		);
+		expect(controllerSrc).not.toContain("spawnLightningBolt");
+		expect(controllerSrc).not.toContain("drawLightningBolt");
 	});
 });

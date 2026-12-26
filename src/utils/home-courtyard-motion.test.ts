@@ -111,4 +111,65 @@ describe("home courtyard motion", () => {
 		const hitLeft = stepStrollerPosition(20.1, -1, 10, 0.1, 20, 40);
 		expect(hitLeft).toEqual({ x: 20, direction: 1 });
 	});
+
+	it("keeps central path, stone lanterns, and bottom-right contact card clear while separating ground lanes", () => {
+		const byId = new Map(COURTYARD_STROLLERS.map((s) => [s.id, s]));
+		const marisa = byId.get("marisa");
+		const remilia = byId.get("remilia");
+		const yukari = byId.get("yukari");
+		const youmu = byId.get("youmu");
+		const reimu = byId.get("reimu");
+		const alice = byId.get("alice");
+		expect(
+			marisa && remilia && yukari && youmu && reimu && alice,
+		).toBeDefined();
+		if (!marisa || !remilia || !yukari || !youmu || !reimu || !alice) return;
+
+		// Aerial flyers cruise high above foreground lanterns & bottom-right contact card
+		expect(marisa.baseBottomPercent).toBeGreaterThanOrEqual(30);
+		expect(remilia.baseBottomPercent).toBeGreaterThanOrEqual(26);
+		expect(remilia.maxX).toBeLessThanOrEqual(90.5);
+
+		// Central flagstone approach (42%..58%) stays reserved for Yuyuko
+		for (const lane of COURTYARD_STROLLERS) {
+			const onLeft = lane.maxX <= 42;
+			const onRight = lane.minX >= 58;
+			expect(onLeft || onRight).toBe(true);
+		}
+
+		// Adjacent same-side foreground walkers have non-overlapping X territories
+		expect(yukari.maxX).toBeLessThan(youmu.minX);
+		expect(reimu.maxX).toBeLessThan(alice.minX);
+	});
+
+	it("drives 2.5D perspective depth, Yuyuko weight-shift sway, and signature accents", () => {
+		// Yuyuko sways gently laterally mid-walk and centers back to 0 when greeting
+		const walking = computeYuyukoWalkState(0.35);
+		const arrived = computeYuyukoWalkState(0.82);
+		expect(Math.abs(walking.lateralOffsetPx)).toBeGreaterThan(0.1);
+		expect(arrived.lateralOffsetPx).toBe(0);
+
+		// Cirno fires landing frost accents during her 3-beat hops
+		const cirno = COURTYARD_STROLLERS.find((s) => s.id === "cirno");
+		expect(cirno).toBeDefined();
+		if (!cirno) return;
+		const cState = createInitialStrollerGaitState(cirno);
+		let frostLandings = 0;
+		for (let i = 0; i < 80; i++) {
+			advanceStrollerGait(cState, cirno, 0.04, false);
+			if (cState.emitAccent) frostLandings++;
+		}
+		expect(frostLandings).toBeGreaterThanOrEqual(2);
+
+		// Reimu drifts smoothly in a Lissajous figure-8 without exceeding her lane bounds
+		const reimu = COURTYARD_STROLLERS.find((s) => s.id === "reimu");
+		expect(reimu).toBeDefined();
+		if (!reimu) return;
+		const rState = createInitialStrollerGaitState(reimu);
+		for (let i = 0; i < 160; i++) {
+			advanceStrollerGait(rState, reimu, 0.05, false);
+			expect(rState.x).toBeGreaterThanOrEqual(reimu.minX - 0.01);
+			expect(rState.x).toBeLessThanOrEqual(reimu.maxX + 0.01);
+		}
+	});
 });

@@ -7,6 +7,8 @@
 	--shutter-ink-mid: #231b2f;
 	--shutter-sakura: #ff7aa8;
 	--shutter-lavender: #b794f4;
+	--shutter-entry-mist: color-mix(in srgb, var(--page-bg, #ffffff) 74%, #e6f3ff 26%);
+	--shutter-entry-blush: color-mix(in srgb, var(--page-bg, #ffffff) 88%, #ffe8f1 12%);
 	position: relative;
 	z-index: 3;
 	width: 100vw;
@@ -46,58 +48,89 @@
 		linear-gradient(180deg, #27202c 0%, var(--shutter-ink-deep) 24%, var(--shutter-ink-mid) 68%, #120e1a 100%);
 }
 
-/* ── 跨区块晨曦柔雾：无缝衔接 HomeBlinds 浅色/深色背景与赛马场晴空 ── */
+/* ── 跨区块晨曦云雾：在 y=0 处与内部 __seam 同色精确咬合（C1 连续零硬边） ── */
 .home-portfolio-shutter::before {
 	content: "";
 	position: absolute;
-	top: -6rem;
+	top: -12rem;
 	left: 0;
 	right: 0;
-	height: 6.15rem;
-	z-index: 4;
+	height: 12.1rem;
+	z-index: 6;
 	pointer-events: none;
 	background: linear-gradient(
 		180deg,
 		transparent 0%,
-		color-mix(in srgb, var(--page-bg, #ffffff) 48%, #e5f3ff) 48%,
-		#c7e6ff 100%
+		color-mix(in srgb, var(--page-bg, #ffffff) 32%, transparent) 26%,
+		var(--shutter-entry-blush) 64%,
+		var(--shutter-entry-mist) 100%
 	);
 }
 
-:root.dark .home-portfolio-shutter::before {
-	background: linear-gradient(
-		180deg,
-		transparent 0%,
-		color-mix(in srgb, var(--page-bg, #18181b) 55%, #1e3a5f) 56%,
-		#3c7ab8 100%
-	);
+:root.dark .home-portfolio-shutter {
+	--shutter-entry-mist: color-mix(in srgb, var(--page-bg, #18181b) 72%, #1d3b63 28%);
+	--shutter-entry-blush: color-mix(in srgb, var(--page-bg, #18181b) 86%, #2a2139 14%);
 }
 
-/* ── 顶部柔光过渡雾带（轻透衔接，不再压出深褐断层） ── */
+/* ── 视口顶层柔雾面纱（z-index: 6 盖住赛马场顶边，滑入期间将看台与天空柔和融进上方纸面，触顶 pin 时云开雾散） ── */
 .home-portfolio-shutter__seam {
 	position: absolute;
-	top: 0;
+	top: -1px;
 	left: 0;
 	right: 0;
-	height: clamp(2.5rem, 6vh, 4.5rem);
-	z-index: 2;
+	height: clamp(9.5rem, 26vh, 15rem);
+	z-index: 6;
 	pointer-events: none;
 	background: linear-gradient(
 		180deg,
-		rgb(255 255 255 / 0.22) 0%,
+		var(--shutter-entry-mist) 0%,
+		color-mix(in srgb, var(--shutter-entry-mist) 82%, transparent) 28%,
+		color-mix(in srgb, var(--shutter-entry-mist) 42%, transparent) 62%,
 		transparent 100%
 	);
+	will-change: transform, opacity;
 }
 
-/* ── 幕间双 Q 版小人转场层（幽幽子 + 妖梦透明底贴纸左右进场、拉开五幕百叶窗） ── */
+/* ── 幕间双 Q 版小人 + 左右晨曦樱云帷幕转场层 ── */
 .home-portfolio-shutter__bridge {
 	position: absolute;
 	inset: 0;
-	z-index: 3;
+	z-index: 7;
 	display: grid;
 	place-items: center;
 	pointer-events: none;
 	overflow: hidden;
+}
+
+.home-portfolio-shutter__cloud-wing {
+	position: absolute;
+	top: -6%;
+	width: 58vw;
+	height: 52vh;
+	border-radius: 50%;
+	filter: blur(26px);
+	pointer-events: none;
+	will-change: transform, opacity;
+}
+
+.home-portfolio-shutter__cloud-wing--left {
+	left: -12vw;
+	background: radial-gradient(
+		ellipse at 42% 38%,
+		color-mix(in srgb, var(--shutter-entry-mist) 92%, #ffffff 8%) 0%,
+		color-mix(in srgb, var(--shutter-entry-blush) 65%, transparent) 54%,
+		transparent 78%
+	);
+}
+
+.home-portfolio-shutter__cloud-wing--right {
+	right: -12vw;
+	background: radial-gradient(
+		ellipse at 58% 38%,
+		color-mix(in srgb, var(--shutter-entry-mist) 92%, #ffffff 8%) 0%,
+		color-mix(in srgb, var(--shutter-entry-blush) 65%, transparent) 54%,
+		transparent 78%
+	);
 }
 
 .home-portfolio-shutter__bridge-ribbon {
@@ -220,7 +253,7 @@
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-	background: #55b550;
+	background: #277335;
 	will-change: opacity;
 }
 
@@ -320,120 +353,55 @@
 	will-change: transform, opacity;
 }
 
-/* ===== 5 跑道赛马场 ===== */
+/* ===== 5 跑道赛马场（白玉楼賞 GI · 樱花芝直道） ===== */
 .home-racecourse {
-	--race-gate-width: clamp(3.3rem, 4.4vw, 4.6rem);
+	--race-gate-width: clamp(3.6rem, 4.7vw, 4.9rem);
 	--race-turf-shift: 0px;
 	--race-rail-shift: 0px;
+	--race-gold: #f5c451;
+	--race-gold-light: #fef08a;
+	--race-navy: #0f172a;
 	font-family: inherit;
 }
 
 .home-racecourse__sky {
 	position: relative;
-	z-index: 1;
-	flex: 0 0 clamp(7.4rem, 20vh, 11.4rem);
-	overflow: hidden;
-	background: linear-gradient(
-		180deg,
-		#c7e6ff 0%,
-		#64b8f8 34%,
-		#a6d9ff 72%,
-		#ffe7f1 100%
-	);
+	z-index: 3;
+	flex: 0 0 clamp(9.6rem, 24.5vh, 14.2rem);
+	overflow: visible;
+	background: linear-gradient(180deg, #1e6fd9 0%, #55aef6 48%, #cbe8ff 84%, #297539 100%);
 }
 
-:root.dark .home-racecourse__sky {
-	background: linear-gradient(
-		180deg,
-		#3c7ab8 0%,
-		#5cb4f7 36%,
-		#a6d9ff 74%,
-		#ffe7f1 100%
-	);
+.home-racecourse__panorama {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: calc(100% + 140px);
+	background: url("/assets/images/home-racecourse/stadium-panorama-v1.webp") left bottom / cover no-repeat;
+	translate: 0 calc(var(--sky-approach, 0) * 28px);
+	scale: calc(1 + var(--sky-approach, 0) * 0.04);
+	transform-origin: 50% 100%;
+	pointer-events: none;
+	will-change: transform, translate, scale;
 }
 
-.home-racecourse__clouds {
+.home-racecourse__sun-wash {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	will-change: transform;
+	background:
+		radial-gradient(46% 90% at 84% 6%, rgb(255 251 224 / 0.42) 0%, transparent 72%),
+		linear-gradient(180deg, rgb(15 23 42 / 0.08) 0%, transparent 36%, rgb(16 52 24 / 0.18) 100%);
 }
 
-.home-racecourse__cloud {
-	position: absolute;
-	border-radius: 999px;
-	background: rgb(255 255 255 / 0.88);
-	box-shadow: 0 8px 18px rgb(78 148 214 / 0.14);
-}
-
-.home-racecourse__cloud--1 {
-	top: 18%;
-	left: 11%;
-	width: 116px;
-	height: 28px;
-}
-
-.home-racecourse__cloud--1::before,
-.home-racecourse__cloud--2::before,
-.home-racecourse__cloud--3::before {
-	content: "";
-	position: absolute;
-	border-radius: 50%;
-	background: inherit;
-}
-
-.home-racecourse__cloud--1::before {
-	width: 48px;
-	height: 48px;
-	left: 22px;
-	top: -22px;
-}
-
-.home-racecourse__cloud--2 {
-	top: 12%;
-	left: 58%;
-	width: 138px;
-	height: 30px;
-}
-
-.home-racecourse__cloud--2::before {
-	width: 56px;
-	height: 56px;
-	left: 34px;
-	top: -24px;
-}
-
-.home-racecourse__cloud--3 {
-	top: 26%;
-	left: 84%;
-	width: 102px;
-	height: 24px;
-}
-
-.home-racecourse__cloud--3::before {
-	width: 42px;
-	height: 42px;
-	left: 28px;
-	top: -18px;
-}
-
-.home-racecourse__hills {
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	width: 100%;
-	height: 76%;
-	display: block;
-}
-
-/* 避开顶部居中灵动岛，HUD 分置左右两侧 */
+/* 避开顶部居中灵动岛，GI 赛事转播级 HUD 分置左右两侧 */
 .home-racecourse__hud {
 	position: absolute;
-	left: clamp(1rem, 2.8vw, 2.2rem);
-	right: clamp(1rem, 2.8vw, 2.2rem);
-	bottom: 2.15rem;
-	z-index: 3;
+	left: clamp(1rem, 2.6vw, 2.2rem);
+	right: clamp(1rem, 2.6vw, 2.2rem);
+	top: clamp(0.85rem, 2vh, 1.35rem);
+	z-index: 5;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -446,31 +414,79 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.55rem;
-	padding: 0.36rem 0.85rem;
+	padding: 0.34rem 0.78rem 0.34rem 0.46rem;
 	border-radius: 999px;
-	border: 1.5px solid rgb(255 255 255 / 0.88);
-	background: rgb(255 255 255 / 0.82);
-	box-shadow: 0 6px 18px rgb(24 52 84 / 0.14);
-	backdrop-filter: blur(8px);
-	color: #1f2937;
-	font-size: 0.78rem;
+	border: 1.5px solid rgb(245 196 81 / 0.68);
+	background: linear-gradient(135deg, rgb(15 23 42 / 0.86) 0%, rgb(23 37 84 / 0.82) 100%);
+	box-shadow:
+		0 8px 22px rgb(9 18 38 / 0.32),
+		0 1px 0 rgb(255 255 255 / 0.18) inset;
+	backdrop-filter: blur(10px);
+	color: #f8fafc;
+	font-size: 0.76rem;
 	font-weight: 900;
 	letter-spacing: 0.08em;
 }
 
+.home-racecourse__hud-meter {
+	padding: 0.36rem 0.86rem;
+}
+
+.home-racecourse__g1-emblem {
+	display: inline-grid;
+	place-items: center;
+	padding: 0.14rem 0.48rem;
+	border-radius: 999px;
+	background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+	box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+	color: #172554;
+	font-size: 0.7rem;
+	font-weight: 950;
+	letter-spacing: 0.06em;
+}
+
+.home-racecourse__hud-title {
+	color: #fff;
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+
+.home-racecourse__hud-cond {
+	padding: 0.12rem 0.46rem;
+	border-radius: 999px;
+	border: 1px solid rgb(134 239 172 / 0.45);
+	background: rgb(22 101 52 / 0.78);
+	color: #dcfce7;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+}
+
 .home-racecourse__hud-dot {
-	width: 0.52rem;
-	height: 0.52rem;
+	width: 0.5rem;
+	height: 0.5rem;
 	border-radius: 50%;
-	background: #ff5c93;
-	box-shadow: 0 0 0 3px rgb(255 92 147 / 0.28);
+	background: #f59e0b;
+	box-shadow: 0 0 0 3px rgb(245 158 11 / 0.28);
+	transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.home-racecourse[data-race-active="true"] .home-racecourse__hud-dot {
+	background: #34d399;
+	box-shadow: 0 0 0 3px rgb(52 211 153 / 0.3), 0 0 10px #34d399;
+}
+
+.home-racecourse__hud-status {
+	min-width: 5.4rem;
+	text-align: right;
+	color: #fef3c7;
 }
 
 .home-racecourse__hud-bar-track {
-	width: clamp(5.5rem, 11vw, 9rem);
+	width: clamp(5.8rem, 11vw, 9.2rem);
 	height: 0.44rem;
 	border-radius: 999px;
-	background: rgb(31 41 55 / 0.16);
+	border: 1px solid rgb(255 255 255 / 0.18);
+	background: rgb(2 6 23 / 0.55);
 	overflow: hidden;
 }
 
@@ -479,69 +495,101 @@
 	width: 100%;
 	height: 100%;
 	border-radius: inherit;
-	background: linear-gradient(90deg, #ff7aa8 0%, #3b82f6 52%, #f59e0b 100%);
+	background: linear-gradient(90deg, #ff7aa8 0%, #60a5fa 48%, #facc15 100%);
+	box-shadow: 0 0 10px rgb(250 204 21 / 0.65);
 	transform-origin: 0 50%;
 	transform: scaleX(0.03);
 }
 
-/* 远景白色护栏与彩旗 */
+/* JRA 距离标柱（600m / 400m / 200m 剩余哈隆桩） */
+.home-racecourse__furlongs {
+	position: absolute;
+	left: var(--race-gate-width);
+	right: 0;
+	bottom: 0.85rem;
+	height: 2.6rem;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.home-racecourse__furlong {
+	position: absolute;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	transform: translateX(-50%);
+}
+
+.home-racecourse__furlong::after {
+	content: "";
+	width: 4px;
+	height: 0.95rem;
+	background: linear-gradient(180deg, #e11d48 0 50%, #ffffff 50% 100%);
+	box-shadow: 0 2px 4px rgb(0 0 0 / 0.28);
+}
+
+.home-racecourse__furlong i {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.75rem;
+	height: 1.15rem;
+	padding: 0 0.28rem;
+	border-radius: 999px;
+	border: 1.5px solid #ffffff;
+	background: #0f172a;
+	box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+	color: #f8fafc;
+	font-style: normal;
+	font-size: 0.58rem;
+	font-weight: 900;
+	letter-spacing: 0.04em;
+}
+
+.home-racecourse__furlong--red i {
+	background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+	border-color: #fef08a;
+	color: #fff;
+}
+
+/* 远景立体鹅颈白护栏（JRA 内栏 + 草坪投影） */
 .home-racecourse__fence-back {
 	position: absolute;
 	left: 0;
 	right: 0;
 	bottom: 0;
-	height: 1.15rem;
-	z-index: 2;
-	border-top: 4px solid #fff;
-	border-bottom: 3px solid #e5eef5;
-	background: repeating-linear-gradient(
-		90deg,
-		transparent 0 46px,
-		rgb(255 255 255 / 0.92) 46px 52px
-	);
-	box-shadow: 0 3px 8px rgb(22 65 26 / 0.22);
-}
-
-.home-racecourse__fence-flags {
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: -12px;
-	display: flex;
-	justify-content: space-around;
-	pointer-events: none;
-}
-
-.home-racecourse__fence-flags span {
-	width: 0;
-	height: 0;
-	border-left: 7px solid transparent;
-	border-right: 7px solid transparent;
-	border-top: 11px solid #ff7aa8;
-	filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.12));
-}
-
-.home-racecourse__fence-flags span:nth-child(even) {
-	border-top-color: #ffffff;
+	height: 0.95rem;
+	z-index: 4;
+	background:
+		linear-gradient(180deg, #ffffff 0%, #f1f5f9 26%, #cbd5e1 38%, transparent 39%),
+		repeating-linear-gradient(
+			108deg,
+			transparent 0 54px,
+			#e2e8f0 54px 58px,
+			#94a3b8 58px 60px,
+			transparent 60px 64px
+		),
+		linear-gradient(180deg, rgb(12 42 18 / 0.34) 0%, rgb(12 42 18 / 0.14) 100%);
+	box-shadow: 0 5px 10px rgb(9 36 15 / 0.34);
 }
 
 .home-racecourse__track {
 	position: relative;
-	z-index: 2;
+	z-index: 4;
 	flex: 1 1 auto;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
 }
 
-/* 顶栏 GOAL 旗标（对齐全 5 条跑道 84% 终点线） */
+/* 顶栏 GI 马蹄铁樱花终点塔（ゴール板，严格对齐 84% 终点线） */
 .home-racecourse__markers {
 	position: absolute;
 	top: 0;
 	bottom: 0;
 	left: var(--race-gate-width);
 	right: 0;
-	z-index: 18;
+	z-index: 22;
 	pointer-events: none;
 }
 
@@ -553,33 +601,26 @@
 	height: 0;
 }
 
-.home-racecourse__goal-flag {
+.home-racecourse__goal-monument {
 	position: absolute;
-	top: -1.65rem;
-	left: 50%;
+	bottom: 0.15rem;
+	left: 0;
+	width: clamp(4.8rem, 6.4vw, 6.1rem);
+	height: auto;
 	transform: translateX(-50%);
-	padding: 0.18rem 0.62rem;
-	border-radius: 999px;
-	border: 2px solid #fff;
-	background: linear-gradient(135deg, #ff5c93 0%, #f59e0b 100%);
-	box-shadow: 0 6px 14px rgb(0 0 0 / 0.25);
-	color: #fff;
-	font-size: 0.68rem;
-	font-weight: 950;
-	letter-spacing: 0.14em;
-	white-space: nowrap;
+	filter: drop-shadow(0 6px 12px rgb(9 26 14 / 0.36));
 }
 
-/* 跑道地面 START 白线与黑白格 GOAL 终点线（位于草皮上方、彩带与跑者下方） */
+/* 跑道地面 START 起跑白灰线与 GI 光学终点线（彻底告别赛车黑白棋盘格） */
 .home-racecourse__lane-start {
 	position: absolute;
 	top: -1px;
 	bottom: -1px;
 	left: 0.8%;
-	width: 4px;
+	width: 3px;
 	z-index: 2;
-	background: rgb(255 255 255 / 0.86);
-	box-shadow: 0 0 8px rgb(255 255 255 / 0.48);
+	background: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.78));
+	box-shadow: 0 0 8px rgb(255 255 255 / 0.35);
 	pointer-events: none;
 }
 
@@ -587,14 +628,15 @@
 	position: absolute;
 	top: 6px;
 	left: 8px;
-	padding: 2px 6px;
+	padding: 2px 7px;
 	border-radius: 4px;
-	background: rgb(255 255 255 / 0.92);
-	box-shadow: 0 2px 6px rgb(15 48 20 / 0.22);
-	color: #2f7d32;
-	font-size: 0.62rem;
+	border: 1px solid rgb(245 196 81 / 0.72);
+	background: rgb(15 23 42 / 0.84);
+	box-shadow: 0 2px 6px rgb(9 28 14 / 0.32);
+	color: #fef3c7;
+	font-size: 0.58rem;
 	font-weight: 900;
-	letter-spacing: 0.14em;
+	letter-spacing: 0.16em;
 }
 
 .home-racecourse__lane-goal {
@@ -602,19 +644,37 @@
 	top: -1px;
 	bottom: -1px;
 	left: 84%;
-	width: 18px;
+	width: 14px;
 	transform: translateX(-50%);
 	z-index: 2;
-	background-image:
-		linear-gradient(45deg, #111827 25%, transparent 25%),
-		linear-gradient(-45deg, #111827 25%, transparent 25%),
-		linear-gradient(45deg, transparent 75%, #111827 75%),
-		linear-gradient(-45deg, transparent 75%, #111827 75%);
-	background-size: 18px 18px;
-	background-position: 0 0, 0 9px, 9px -9px, -9px 0;
-	background-color: #ffffff;
-	box-shadow: 0 0 0 2px rgb(255 255 255 / 0.88), 0 0 14px rgb(255 255 255 / 0.42);
+	background:
+		linear-gradient(
+			90deg,
+			transparent 0%,
+			rgb(245 196 81 / 0.22) 22%,
+			rgb(255 255 255 / 0.96) 43%,
+			#ffffff 50%,
+			rgb(255 255 255 / 0.96) 57%,
+			rgb(255 122 168 / 0.25) 78%,
+			transparent 100%
+		);
 	pointer-events: none;
+	transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.home-racecourse__lane[data-crossed-goal="true"] .home-racecourse__lane-goal {
+	background:
+		linear-gradient(
+			90deg,
+			transparent 0%,
+			rgb(250 204 21 / 0.48) 18%,
+			#ffffff 45%,
+			#fef08a 50%,
+			#ffffff 55%,
+			rgb(255 122 168 / 0.48) 82%,
+			transparent 100%
+		);
+	filter: drop-shadow(0 0 10px rgb(250 204 21 / 0.85));
 }
 
 .home-racecourse__lanes {
@@ -625,6 +685,7 @@
 	flex-direction: column;
 }
 
+/* 有机纤维微纹理 + 交替剪草反光带 + 暖阳斜照的锦标赛级天然草皮 */
 .home-racecourse__lane {
 	position: relative;
 	flex: 1 1 0;
@@ -632,27 +693,58 @@
 	display: flex;
 	align-items: stretch;
 	z-index: calc(10 + var(--lane-index, 0));
-	border-bottom: 2px solid rgb(255 255 255 / 0.46);
-	background-color: #4aa948;
+	border-bottom: 1.5px solid rgb(255 255 255 / 0.3);
+	background-color: #2f893f;
 	background-image:
+		url("/assets/images/home-racecourse/turf-grain-v1.webp"),
 		repeating-linear-gradient(
 			90deg,
-			rgb(255 255 255 / 0.06) 0 84px,
-			transparent 84px 168px
+			rgb(224 252 178 / 0.085) 0 108px,
+			rgb(7 34 15 / 0.065) 108px 216px
 		),
-		linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, transparent 45%, rgb(0 0 0 / 0.08) 100%);
-	background-position-x: var(--race-turf-shift), 0;
+		linear-gradient(
+			90deg,
+			rgb(8 36 16 / 0.14) 0%,
+			transparent 18%,
+			transparent 68%,
+			rgb(254 243 199 / 0.1) 100%
+		),
+		linear-gradient(
+			180deg,
+			rgb(255 255 255 / 0.07) 0%,
+			transparent 42%,
+			rgb(6 30 12 / 0.12) 100%
+		);
+	background-size: 180px 180px, auto, 100% 100%, 100% 100%;
+	background-position-x: var(--race-turf-shift), var(--race-turf-shift), 0, 0;
 }
 
 .home-racecourse__lane:nth-child(even) {
-	background-color: #41963f;
+	background-color: #297c38;
 	background-image:
+		url("/assets/images/home-racecourse/turf-grain-v1.webp"),
 		repeating-linear-gradient(
 			90deg,
-			transparent 0 84px,
-			rgb(255 255 255 / 0.05) 84px 168px
+			rgb(7 34 15 / 0.06) 0 108px,
+			rgb(224 252 178 / 0.08) 108px 216px
 		),
-		linear-gradient(180deg, rgb(255 255 255 / 0.06) 0%, transparent 45%, rgb(0 0 0 / 0.1) 100%);
+		linear-gradient(
+			90deg,
+			rgb(8 36 16 / 0.16) 0%,
+			transparent 18%,
+			transparent 68%,
+			rgb(254 243 199 / 0.09) 100%
+		),
+		linear-gradient(
+			180deg,
+			rgb(255 255 255 / 0.05) 0%,
+			transparent 44%,
+			rgb(6 30 12 / 0.14) 100%
+		);
+}
+
+.home-racecourse__lane:first-child {
+	box-shadow: inset 0 10px 16px -6px rgb(6 28 12 / 0.36);
 }
 
 .home-racecourse__lane::after {
@@ -662,11 +754,11 @@
 	right: 0;
 	top: 50%;
 	height: 1px;
-	border-top: 1px dashed rgb(255 255 255 / 0.24);
+	border-top: 1px dashed rgb(255 255 255 / 0.16);
 	pointer-events: none;
 }
 
-/* 左侧闸门号码牌 */
+/* 机械钢桁架出闸门（金属横梁 + 桁架斜撑 + 状态信号灯 + 金边号码鞍牌） */
 .home-racecourse__gate {
 	position: relative;
 	z-index: 6;
@@ -674,25 +766,73 @@
 	display: grid;
 	place-items: center;
 	background:
-		linear-gradient(90deg, #dce6f0 0%, #f8fafc 45%, #cbd5e1 100%);
-	border-right: 4px solid #ffffff;
-	box-shadow: 4px 0 12px rgb(15 48 20 / 0.24);
+		linear-gradient(180deg, #94a3b8 0 3px, transparent 3px calc(100% - 3px), #475569 calc(100% - 3px) 100%),
+		repeating-linear-gradient(
+			38deg,
+			rgb(255 255 255 / 0.05) 0 3px,
+			transparent 3px 16px
+		),
+		repeating-linear-gradient(
+			-38deg,
+			rgb(255 255 255 / 0.05) 0 3px,
+			transparent 3px 16px
+		),
+		linear-gradient(90deg, #0f172a 0%, #1e293b 48%, #334155 88%, #e2e8f0 100%);
+	border-right: 4px solid #f8fafc;
+	box-shadow:
+		6px 0 16px rgb(6 28 12 / 0.38),
+		inset -3px 0 6px rgb(15 23 42 / 0.45);
+}
+
+.home-racecourse__gate-lamp {
+	position: absolute;
+	top: 6px;
+	right: 7px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	border: 1px solid rgb(255 255 255 / 0.65);
+	background: #f59e0b;
+	box-shadow: 0 0 8px #f59e0b;
+	transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.home-racecourse[data-race-active="true"] .home-racecourse__gate-lamp {
+	background: #34d399;
+	box-shadow: 0 0 10px #34d399;
+}
+
+.home-racecourse__gate-bar {
+	position: absolute;
+	top: 14%;
+	bottom: 14%;
+	right: 2px;
+	width: 3px;
+	border-radius: 999px;
+	background: linear-gradient(180deg, #cbd5e1 0%, #ffffff 50%, #94a3b8 100%);
+	opacity: 0.85;
 }
 
 .home-racecourse__gate-num {
+	position: relative;
+	z-index: 1;
 	display: grid;
 	place-items: center;
-	width: clamp(2rem, 2.8vw, 2.6rem);
-	height: clamp(2rem, 2.8vw, 2.6rem);
-	border-radius: 0.65rem;
-	border: 2px solid #ffffff;
-	background: var(--lane-color);
-	box-shadow: 0 4px 10px rgb(15 23 42 / 0.28);
+	width: clamp(2.05rem, 2.7vw, 2.55rem);
+	height: clamp(2.05rem, 2.7vw, 2.55rem);
+	border-radius: 0.6rem;
+	border: 2px solid #fef08a;
+	background:
+		linear-gradient(160deg, rgb(255 255 255 / 0.28) 0%, transparent 48%),
+		var(--lane-color);
+	box-shadow:
+		0 5px 12px rgb(2 6 23 / 0.52),
+		inset 0 1px 0 rgb(255 255 255 / 0.55);
 	color: #fff;
-	font-size: clamp(1rem, 1.4vw, 1.25rem);
+	font-size: clamp(1rem, 1.38vw, 1.24rem);
 	font-weight: 950;
 	line-height: 1;
-	text-shadow: 0 1px 2px rgb(0 0 0 / 0.32);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }
 
 .home-racecourse__lane-track {
@@ -702,57 +842,72 @@
 	overflow: visible;
 }
 
-/* 方案 A：拖尾彩带铭牌（跟随跑者身后从左向右展开，不拉伸变形文字） */
+/* GI 赛事丝缎铭牌彩带（金线镶边 + 深宝石底衬高可读排版 + 冲线金辉） */
 .home-racecourse__ribbon {
 	position: absolute;
 	left: 0.8%;
 	top: 50%;
 	width: 81.4%;
-	height: clamp(3.15rem, 62%, 4.75rem);
+	height: clamp(3.2rem, 64%, 4.8rem);
 	transform: translateY(-50%);
 	z-index: 5;
 	display: flex;
 	align-items: center;
-	gap: clamp(0.6rem, 1.2vw, 1.15rem);
-	padding: 0 clamp(0.85rem, 1.6vw, 1.5rem);
-	border-radius: 0 18px 18px 0;
-	border-top: 2px solid rgb(255 255 255 / 0.78);
-	border-bottom: 2px solid rgb(255 255 255 / 0.72);
+	gap: clamp(0.65rem, 1.25vw, 1.2rem);
+	padding: 0 clamp(0.9rem, 1.65vw, 1.55rem);
+	border-radius: 0 20px 20px 0;
+	border-top: 1.5px solid rgb(254 240 138 / 0.86);
+	border-right: 2px solid rgb(255 255 255 / 0.9);
+	border-bottom: 1.5px solid rgb(254 240 138 / 0.78);
 	background:
 		repeating-linear-gradient(
-			-22deg,
-			rgb(255 255 255 / 0.1) 0 12px,
-			transparent 12px 28px
+			-28deg,
+			rgb(255 255 255 / 0.08) 0 14px,
+			transparent 14px 34px
 		),
 		linear-gradient(
 			90deg,
-			color-mix(in srgb, var(--lane-color) 76%, #0f172a 24%) 0%,
-			color-mix(in srgb, var(--lane-color) 88%, #1e293b 12%) 68%,
-			color-mix(in srgb, var(--lane-color) 96%, #ffffff 4%) 100%
+			color-mix(in srgb, var(--lane-color) 54%, #091022 46%) 0%,
+			color-mix(in srgb, var(--lane-color) 76%, #0f172a 24%) 54%,
+			color-mix(in srgb, var(--lane-color) 92%, #ffffff 8%) 100%
 		);
-	box-shadow: 0 8px 20px rgb(15 48 20 / 0.28);
+	box-shadow:
+		0 10px 24px rgb(6 28 12 / 0.36),
+		inset 0 1px 0 rgb(255 255 255 / 0.32),
+		inset 0 -1px 0 rgb(15 23 42 / 0.35);
 	color: #fff;
-	clip-path: inset(0 100% 0 0 round 0 18px 18px 0);
+	clip-path: inset(0 100% 0 0 round 0 20px 20px 0);
 	opacity: 0;
 	white-space: nowrap;
 	overflow: hidden;
 	will-change: clip-path, opacity;
+	transition: box-shadow 0.28s ease;
+}
+
+.home-racecourse__lane[data-crossed-goal="true"] .home-racecourse__ribbon {
+	border-top-color: #fef08a;
+	border-bottom-color: #f59e0b;
+	box-shadow:
+		0 10px 26px rgb(6 28 12 / 0.4),
+		0 0 18px rgb(250 204 21 / 0.34),
+		inset 0 1px 0 rgb(255 255 255 / 0.48);
 }
 
 .home-racecourse__bib {
 	flex: 0 0 auto;
 	display: inline-grid;
 	place-items: center;
-	min-width: clamp(2.1rem, 2.8vw, 2.6rem);
-	height: clamp(1.9rem, 2.5vw, 2.3rem);
-	padding: 0 0.45rem;
-	border-radius: 0.55rem;
-	background: #ffffff;
-	box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
-	color: color-mix(in srgb, var(--lane-color) 82%, #0f172a 18%);
-	font-size: clamp(0.86rem, 1.15vw, 1.02rem);
+	min-width: clamp(2.15rem, 2.8vw, 2.65rem);
+	height: clamp(1.92rem, 2.5vw, 2.32rem);
+	padding: 0 0.48rem;
+	border-radius: 0.5rem;
+	border: 1.5px solid rgb(245 196 81 / 0.85);
+	background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+	box-shadow: 0 3px 8px rgb(0 0 0 / 0.26);
+	color: color-mix(in srgb, var(--lane-color) 78%, #0f172a 22%);
+	font-size: clamp(0.86rem, 1.15vw, 1.04rem);
 	font-weight: 950;
-	letter-spacing: 0.04em;
+	letter-spacing: 0.05em;
 	transform: skewX(-10deg);
 }
 
@@ -761,51 +916,55 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
-	gap: 0.05rem;
-	min-width: clamp(6.6rem, 11vw, 9.6rem);
+	gap: 0.06rem;
+	min-width: clamp(6.8rem, 11.2vw, 9.8rem);
 }
 
 .home-racecourse__english {
-	font-size: clamp(0.56rem, 0.68vw, 0.72rem);
+	font-size: clamp(0.56rem, 0.68vw, 0.7rem);
 	font-weight: 900;
-	letter-spacing: 0.14em;
+	letter-spacing: 0.16em;
 	text-transform: uppercase;
-	color: rgb(255 255 255 / 0.88);
-	text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+	color: #fef08a;
+	text-shadow: 0 1px 2px rgb(0 0 0 / 0.42);
 }
 
 .home-racecourse__char {
-	font-size: clamp(1.08rem, 1.65vw, 1.52rem);
+	font-size: clamp(1.08rem, 1.65vw, 1.5rem);
 	font-weight: 950;
 	line-height: 1.08;
-	letter-spacing: 0.02em;
+	letter-spacing: 0.03em;
 	color: #fff;
-	text-shadow: 0 2px 6px rgb(0 0 0 / 0.34);
+	text-shadow: 0 2px 6px rgb(0 0 0 / 0.42);
 }
 
 .home-racecourse__divider {
 	flex: 0 0 2px;
-	height: 58%;
+	height: 56%;
 	border-radius: 999px;
-	background: rgb(255 255 255 / 0.5);
-	transform: rotate(14deg);
+	background: linear-gradient(180deg, transparent, #fef08a, transparent);
+	transform: rotate(15deg);
 }
 
 .home-racecourse__meta {
 	flex: 1 1 auto;
 	min-width: 0;
 	display: flex;
-	align-items: baseline;
-	gap: clamp(0.5rem, 1vw, 0.95rem);
+	align-items: center;
+	gap: clamp(0.55rem, 1vw, 0.95rem);
 	overflow: hidden;
 }
 
 .home-racecourse__func-title {
 	flex: 0 0 auto;
-	font-size: clamp(0.95rem, 1.28vw, 1.2rem);
+	padding: 0.16rem 0.58rem;
+	border-radius: 999px;
+	border: 1px solid rgb(255 255 255 / 0.34);
+	background: rgb(15 23 42 / 0.36);
+	font-size: clamp(0.84rem, 1.08vw, 1.02rem);
 	font-weight: 900;
 	color: #fff;
-	text-shadow: 0 1px 4px rgb(0 0 0 / 0.32);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
 .home-racecourse__func-desc {
@@ -814,19 +973,21 @@
 	text-overflow: ellipsis;
 	font-size: clamp(0.76rem, 0.95vw, 0.92rem);
 	font-weight: 700;
-	color: rgb(255 255 255 / 0.94);
-	text-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+	color: rgb(248 250 252 / 0.95);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.38);
 }
 
 .home-racecourse__ribbon-tip {
 	position: absolute;
 	left: 0;
 	top: 50%;
-	width: 10px;
-	height: clamp(2.8rem, 56%, 4.2rem);
+	width: 11px;
+	height: clamp(2.9rem, 58%, 4.35rem);
 	border-radius: 999px;
-	background: linear-gradient(180deg, #ffffff 0%, #ffe6f0 50%, #ffffff 100%);
-	box-shadow: 0 0 14px rgb(255 255 255 / 0.92), 0 0 24px var(--lane-color);
+	background: linear-gradient(180deg, #fef08a 0%, #ffffff 50%, #ffd6e5 100%);
+	box-shadow:
+		0 0 14px rgb(254 240 138 / 0.95),
+		0 0 26px var(--lane-color);
 	z-index: 6;
 	opacity: 0;
 	pointer-events: none;
@@ -853,7 +1014,7 @@
 	width: 58%;
 	height: 14px;
 	border-radius: 50%;
-	background: radial-gradient(closest-side, rgb(14 44 20 / 0.56), transparent);
+	background: radial-gradient(closest-side, rgb(6 28 12 / 0.62), transparent);
 	transform: translateX(-50%);
 	transform-origin: center;
 	will-change: transform, opacity;
@@ -874,7 +1035,7 @@
 	height: 100%;
 	object-fit: contain;
 	object-position: center bottom;
-	filter: drop-shadow(0 6px 8px rgb(15 35 18 / 0.28));
+	filter: drop-shadow(0 6px 9px rgb(8 28 14 / 0.34));
 	user-select: none;
 	-webkit-user-drag: none;
 }
@@ -884,7 +1045,7 @@
 	opacity: 0;
 }
 
-/* 终盘冲刺「领域」气场光环与破风尾焰 */
+/* 终盘冲刺「固有领域」气场：5 位赛马娘各自定制色彩与呼吸光晕 */
 .race-runner::before {
 	content: "";
 	position: absolute;
@@ -905,6 +1066,62 @@
 		opacity 0.22s ease,
 		transform 0.26s ease;
 	pointer-events: none;
+}
+
+/* 1道 大拓太阳神：青金派对霓虹耀斑 */
+.race-runner[data-character="helios"]::before {
+	background: conic-gradient(
+		from 0deg,
+		rgb(34 211 238 / 0.36),
+		rgb(250 204 21 / 0.42),
+		rgb(255 92 147 / 0.36),
+		rgb(34 211 238 / 0.36)
+	);
+	filter: blur(10px);
+}
+
+/* 2道 杏目：皇室蓝紫九冠棱光 */
+.race-runner[data-character="almond"]::before {
+	background: radial-gradient(
+		closest-side,
+		rgb(224 242 254 / 0.65) 0%,
+		rgb(167 139 250 / 0.42) 48%,
+		rgb(96 165 250 / 0.18) 76%,
+		transparent 100%
+	);
+}
+
+/* 3道 东海帝王：不死鸟赤金焰光 */
+.race-runner[data-character="teio"]::before {
+	background: radial-gradient(
+		closest-side,
+		rgb(254 240 138 / 0.65) 0%,
+		rgb(249 115 22 / 0.45) 48%,
+		rgb(239 68 68 / 0.22) 78%,
+		transparent 100%
+	);
+}
+
+/* 4道 菱曙：草莓苏打甜心柔光 */
+.race-runner[data-character="akebono"]::before {
+	background: radial-gradient(
+		closest-side,
+		rgb(255 241 242 / 0.7) 0%,
+		rgb(255 143 171 / 0.42) 48%,
+		rgb(125 211 252 / 0.24) 78%,
+		transparent 100%
+	);
+}
+
+/* 5道 待兼诗歌剧：四叶草翠蓝热血气旋 */
+.race-runner[data-character="tannhauser"]::before {
+	background: radial-gradient(
+		closest-side,
+		rgb(254 243 199 / 0.6) 0%,
+		rgb(52 211 153 / 0.38) 46%,
+		rgb(37 99 235 / 0.24) 78%,
+		transparent 100%
+	);
 }
 
 .race-runner[data-spurt="true"]::before {
@@ -931,22 +1148,43 @@
 	}
 }
 
-/* 前景草坪边缘与白色护栏（更快的视差层次） */
+/* 前景立体鹅颈白护栏与修剪绿篱（更快的近景视差层次） */
 .home-racecourse__rail-front {
 	position: relative;
 	z-index: 20;
-	flex: 0 0 clamp(2rem, 4.4vh, 2.85rem);
-	border-top: 5px solid #ffffff;
-	background-color: #347d34;
+	flex: 0 0 clamp(2.15rem, 4.6vh, 3rem);
+	background-color: #184d25;
 	background-image:
+		linear-gradient(180deg, #ffffff 0%, #f1f5f9 18%, #94a3b8 27%, transparent 28%),
 		repeating-linear-gradient(
-			90deg,
-			transparent 0 112px,
-			rgb(255 255 255 / 0.88) 112px 120px
+			106deg,
+			transparent 0 92px,
+			#f8fafc 92px 98px,
+			#94a3b8 98px 101px,
+			transparent 101px 108px
 		),
-		linear-gradient(180deg, #3c8e3b 0%, #2a662b 100%);
-	background-position-x: var(--race-rail-shift), 0;
-	box-shadow: 0 -4px 12px rgb(12 42 18 / 0.25);
+		radial-gradient(circle at 26px 76%, rgb(255 196 220 / 0.75) 0 2.2px, transparent 2.8px),
+		radial-gradient(circle at 84px 66%, rgb(255 228 239 / 0.7) 0 1.8px, transparent 2.4px),
+		linear-gradient(180deg, #246b34 28%, #184d25 68%, #10371a 100%);
+	background-size: 100% 100%, auto, 128px 100%, 128px 100%, 100% 100%;
+	background-position-x: 0, var(--race-rail-shift), var(--race-rail-shift), var(--race-rail-shift), 0;
+	box-shadow: 0 -6px 14px rgb(6 28 12 / 0.34);
+}
+
+/* 前景护栏对应的终点金顶立柱（与上方 GOAL 塔南北呼应） */
+.home-racecourse__rail-front::after {
+	content: "";
+	position: absolute;
+	top: -6px;
+	bottom: 22%;
+	left: calc(var(--race-gate-width) + (100% - var(--race-gate-width)) * 0.84);
+	width: 10px;
+	border-radius: 3px 3px 2px 2px;
+	border: 1.5px solid #fef08a;
+	background: linear-gradient(180deg, #f59e0b 0 28%, #f8fafc 28% 100%);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.38);
+	transform: translateX(-50%);
+	pointer-events: none;
 }
 
 .home-racecourse__fx {

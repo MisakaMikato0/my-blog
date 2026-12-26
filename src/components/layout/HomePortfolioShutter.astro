@@ -21,6 +21,8 @@ const transparentPixel =
 	<div class="home-portfolio-shutter__viewport" data-shutter-viewport>
 		<div class="home-portfolio-shutter__seam" data-shutter-seam aria-hidden="true"></div>
 		<div class="home-portfolio-shutter__bridge" data-shutter-bridge aria-hidden="true">
+			<div class="home-portfolio-shutter__cloud-wing home-portfolio-shutter__cloud-wing--left" data-shutter-cloud-left></div>
+			<div class="home-portfolio-shutter__cloud-wing home-portfolio-shutter__cloud-wing--right" data-shutter-cloud-right></div>
 			<div class="home-portfolio-shutter__bridge-ribbon" data-shutter-bridge-ribbon></div>
 			<div class="home-portfolio-shutter__chibi-stage" data-shutter-bridge-inner>
 				<div class="home-portfolio-shutter__chibi home-portfolio-shutter__chibi--left" data-shutter-chibi-left>
@@ -87,70 +89,111 @@ const transparentPixel =
 
 		<div class="home-racecourse" data-racecourse aria-hidden="true">
 			<div class="home-racecourse__sky">
-				<div class="home-racecourse__clouds" data-race-clouds>
-					<span class="home-racecourse__cloud home-racecourse__cloud--1"></span>
-					<span class="home-racecourse__cloud home-racecourse__cloud--2"></span>
-					<span class="home-racecourse__cloud home-racecourse__cloud--3"></span>
-				</div>
-				<svg
-					class="home-racecourse__hills"
-					viewBox="0 0 1440 160"
-					preserveAspectRatio="xMidYMax slice"
-					focusable="false"
-				>
-					<path
-						d="M0 160 L0 108 Q180 62 390 98 T820 92 T1240 104 Q1350 96 1440 84 L1440 160 Z"
-						fill="#8fd08a"
-						opacity="0.72"
-					></path>
-					<g fill="#ffc4d9" opacity="0.88">
-						<circle cx="110" cy="108" r="28"></circle>
-						<circle cx="145" cy="102" r="22"></circle>
-						<circle cx="176" cy="112" r="20"></circle>
-						<circle cx="465" cy="100" r="25"></circle>
-						<circle cx="496" cy="96" r="21"></circle>
-						<circle cx="526" cy="108" r="18"></circle>
-						<circle cx="965" cy="98" r="29"></circle>
-						<circle cx="1000" cy="92" r="23"></circle>
-						<circle cx="1032" cy="104" r="20"></circle>
-						<circle cx="1310" cy="104" r="27"></circle>
-						<circle cx="1348" cy="98" r="21"></circle>
-					</g>
-					<path
-						d="M0 160 L0 124 Q240 94 520 122 T1060 116 T1440 124 L1440 160 Z"
-						fill="#5fb85b"
-					></path>
-				</svg>
-				<div class="home-racecourse__hud">
+				<div class="home-racecourse__panorama" data-race-clouds></div>
+				<div class="home-racecourse__sun-wash"></div>
+
+				<div class="home-racecourse__hud" data-race-hud>
 					<div class="home-racecourse__hud-badge">
-						<span class="home-racecourse__hud-dot"></span>
-						<span>白玉楼杯 · 5-LANE TURF</span>
+						<span class="home-racecourse__g1-emblem">GI</span>
+						<span class="home-racecourse__hud-title">白玉楼賞 · SAKURA TURF</span>
+						<span class="home-racecourse__hud-cond">芝 2000m · 良</span>
 					</div>
 					<div class="home-racecourse__hud-meter">
-						<span data-race-hud-status>GATE READY</span>
+						<span class="home-racecourse__hud-dot"></span>
+						<span class="home-racecourse__hud-status" data-race-hud-status>GATE READY</span>
 						<div class="home-racecourse__hud-bar-track">
 							<span class="home-racecourse__hud-bar-fill" data-race-hud-bar></span>
 						</div>
 					</div>
 				</div>
-				<div class="home-racecourse__fence-back">
-					<div class="home-racecourse__fence-flags">
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-					</div>
+
+				<div class="home-racecourse__furlongs">
+					<span class="home-racecourse__furlong" style="left: 28%;"><i>600</i></span>
+					<span class="home-racecourse__furlong" style="left: 48%;"><i>400</i></span>
+					<span class="home-racecourse__furlong home-racecourse__furlong--red" style="left: 68%;"><i>200</i></span>
 				</div>
+
+				<div class="home-racecourse__fence-back"></div>
 			</div>
 
 			<div class="home-racecourse__track" data-race-turf>
 				<div class="home-racecourse__markers" aria-hidden="true">
 					<div class="home-racecourse__goal-cap" data-race-goal>
-						<span class="home-racecourse__goal-flag">GOAL</span>
+						<svg
+							class="home-racecourse__goal-monument"
+							viewBox="0 0 120 88"
+							focusable="false"
+							aria-hidden="true"
+						>
+							<defs>
+								<linearGradient id="raceGoalGold" x1="0" y1="0" x2="1" y2="1">
+									<stop offset="0%" stop-color="#fef08a"></stop>
+									<stop offset="48%" stop-color="#f59e0b"></stop>
+									<stop offset="100%" stop-color="#b45309"></stop>
+								</linearGradient>
+								<linearGradient id="raceGoalNavy" x1="0" y1="0" x2="0" y2="1">
+									<stop offset="0%" stop-color="#1e3a8a"></stop>
+									<stop offset="100%" stop-color="#0f172a"></stop>
+								</linearGradient>
+							</defs>
+							<!-- Topiary Hedge Base & Twin White Pillars -->
+							<rect x="22" y="64" width="76" height="20" rx="8" fill="#164e27" stroke="#2f8544" stroke-width="1.5"></rect>
+							<rect x="33" y="34" width="9" height="48" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+							<rect x="78" y="34" width="9" height="48" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+							<!-- Gilded Horseshoe Arch -->
+							<path
+								d="M36 42 C32 14, 88 14, 84 42"
+								fill="none"
+								stroke="url(#raceGoalGold)"
+								stroke-width="7"
+								stroke-linecap="round"
+							></path>
+							<path
+								d="M36 42 C32 14, 88 14, 84 42"
+								fill="none"
+								stroke="#fffbeb"
+								stroke-width="1.6"
+								stroke-dasharray="3 5"
+								stroke-linecap="round"
+							></path>
+							<!-- Sakura Blossom Wreath Clusters -->
+							<g fill="#ff85b3">
+								<circle cx="34" cy="40" r="6"></circle>
+								<circle cx="86" cy="40" r="6"></circle>
+								<circle cx="44" cy="22" r="5.5"></circle>
+								<circle cx="76" cy="22" r="5.5"></circle>
+								<circle cx="60" cy="15" r="7"></circle>
+							</g>
+							<g fill="#ffe4ef">
+								<circle cx="34" cy="40" r="2.6"></circle>
+								<circle cx="86" cy="40" r="2.6"></circle>
+								<circle cx="44" cy="22" r="2.2"></circle>
+								<circle cx="76" cy="22" r="2.2"></circle>
+								<circle cx="60" cy="15" r="3"></circle>
+							</g>
+							<!-- Royal Navy & Gold GOAL Plaque -->
+							<rect
+								x="18"
+								y="43"
+								width="84"
+								height="24"
+								rx="12"
+								fill="url(#raceGoalNavy)"
+								stroke="url(#raceGoalGold)"
+								stroke-width="2.4"
+							></rect>
+							<text
+								x="60"
+								y="59"
+								text-anchor="middle"
+								font-size="12.5"
+								font-weight="900"
+								letter-spacing="2.2"
+								fill="#fef3c7"
+							>
+								GOAL
+							</text>
+						</svg>
 					</div>
 				</div>
 
@@ -172,7 +215,9 @@ const transparentPixel =
 								style={`--lane-index: ${panel.index}; --lane-color: ${laneColor};`}
 							>
 								<div class="home-racecourse__gate" aria-hidden="true">
+									<span class="home-racecourse__gate-lamp"></span>
 									<span class="home-racecourse__gate-num">{panel.index + 1}</span>
+									<span class="home-racecourse__gate-bar"></span>
 								</div>
 
 								<div class="home-racecourse__lane-track" data-race-track>
@@ -669,9 +714,12 @@ async function hydrateLazyImages(root: HTMLElement) {
 		const viewport = root.querySelector<HTMLElement>("[data-shutter-viewport]");
 		const seam = root.querySelector<HTMLElement>("[data-shutter-seam]");
 		const bridge = root.querySelector<HTMLElement>("[data-shutter-bridge]");
+		const cloudLeft = root.querySelector<HTMLElement>("[data-shutter-cloud-left]");
+		const cloudRight = root.querySelector<HTMLElement>("[data-shutter-cloud-right]");
 		const bridgeRibbon = root.querySelector<HTMLElement>(
 			"[data-shutter-bridge-ribbon]",
 		);
+		const raceHud = root.querySelector<HTMLElement>("[data-race-hud]");
 		const bridgeInner = root.querySelector<HTMLElement>(
 			"[data-shutter-bridge-inner]",
 		);
@@ -740,9 +788,12 @@ async function hydrateLazyImages(root: HTMLElement) {
 		const getPinEnd = () => "+=" + totalScrollDistance;
 
 		// ===== 初始状态 =====
-		gsap.set(racecourse, { autoAlpha: 1 });
-		if (seam) gsap.set(seam, { autoAlpha: 1, scaleY: 1, transformOrigin: "50% 0%" });
+		gsap.set(racecourse, { autoAlpha: 1, "--sky-approach": 1 });
+		if (seam) gsap.set(seam, { autoAlpha: 1, yPercent: 0 });
+		if (raceHud) gsap.set(raceHud, { autoAlpha: 0, y: -16 });
 		if (bridge) gsap.set(bridge, { autoAlpha: 1 });
+		if (cloudLeft) gsap.set(cloudLeft, { autoAlpha: 0.92, xPercent: 0, scale: 1 });
+		if (cloudRight) gsap.set(cloudRight, { autoAlpha: 0.92, xPercent: 0, scale: 1 });
 		if (bridgeRibbon) gsap.set(bridgeRibbon, { scaleX: 0.15, autoAlpha: 0 });
 		if (chibiLeft) {
 			gsap.set(chibiLeft, { autoAlpha: 0, xPercent: -95, y: 26, rotation: -12, scale: 0.86 });
@@ -764,7 +815,7 @@ async function hydrateLazyImages(root: HTMLElement) {
 		gsap.set(stripLeft, { xPercent: -100 });
 		gsap.set(stripRight, { xPercent: 100 });
 
-		// Pre-pin 过渡：当作品区从底部滑入视口时，柔化上下接缝并渐显幕间导语
+		// Pre-pin 过渡：当作品区从底部滑入视口时，C1 连续晨雾消融上下接缝、远景天际线缓升、双小人与云幕迎宾
 		const approachTimeline = gsap.timeline({
 			defaults: { ease: "none" },
 			scrollTrigger: {
@@ -777,32 +828,60 @@ async function hydrateLazyImages(root: HTMLElement) {
 			},
 		});
 
+		approachTimeline.to(
+			racecourse,
+			{ "--sky-approach": 0, duration: 1, ease: "power2.out" },
+			0,
+		);
+
 		if (chibiLeft) {
 			approachTimeline.to(
 				chibiLeft,
-				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: -2, scale: 1, duration: 1, ease: "power3.out" },
-				0,
+				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: -2, scale: 1, duration: 0.88, ease: "power3.out" },
+				0.06,
 			);
 		}
 		if (chibiRight) {
 			approachTimeline.to(
 				chibiRight,
-				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: 2, scale: 1, duration: 1, ease: "power3.out" },
-				0.04,
+				{ autoAlpha: 1, xPercent: 0, y: 0, rotation: 2, scale: 1, duration: 0.88, ease: "power3.out" },
+				0.1,
 			);
 		}
 		if (bridgeRibbon) {
 			approachTimeline.to(
 				bridgeRibbon,
-				{ scaleX: 1, autoAlpha: 0.85, duration: 0.9, ease: "power2.out" },
-				0.1,
+				{ scaleX: 1, autoAlpha: 0.85, duration: 0.82, ease: "power2.out" },
+				0.14,
 			);
 		}
+		if (cloudLeft) {
+			approachTimeline.to(
+				cloudLeft,
+				{ xPercent: -18, autoAlpha: 0.72, duration: 1, ease: "sine.inOut" },
+				0,
+			);
+		}
+		if (cloudRight) {
+			approachTimeline.to(
+				cloudRight,
+				{ xPercent: 18, autoAlpha: 0.72, duration: 1, ease: "sine.inOut" },
+				0,
+			);
+		}
+		// 仅在明信片即将滑出视口顶部（0.68 → 1.0）时才轻轻揭开顶部云雾并落下 GI HUD，彻底消除与明信片的同屏割裂
 		if (seam) {
 			approachTimeline.to(
 				seam,
-				{ autoAlpha: 0.25, scaleY: 0.45, duration: 1, ease: "power1.out" },
-				0,
+				{ autoAlpha: 0.28, yPercent: -24, duration: 0.36, ease: "power2.inOut" },
+				0.64,
+			);
+		}
+		if (raceHud) {
+			approachTimeline.to(
+				raceHud,
+				{ autoAlpha: 1, y: 0, duration: 0.28, ease: "power2.out" },
+				0.72,
 			);
 		}
 
@@ -867,8 +946,26 @@ async function hydrateLazyImages(root: HTMLElement) {
 				0.12,
 			);
 		}
+		if (cloudLeft) {
+			timeline.to(
+				cloudLeft,
+				{ xPercent: -115, autoAlpha: 0, scale: 1.08, duration: 0.48, ease: "power2.inOut" },
+				0,
+			);
+		}
+		if (cloudRight) {
+			timeline.to(
+				cloudRight,
+				{ xPercent: 115, autoAlpha: 0, scale: 1.08, duration: 0.48, ease: "power2.inOut" },
+				0,
+			);
+		}
 		if (seam) {
-			timeline.to(seam, { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, 0);
+			timeline.to(
+				seam,
+				{ autoAlpha: 0, yPercent: -55, duration: 0.28, ease: "power2.out" },
+				0,
+			);
 		}
 		// Phase A: Racecourse — 双 Q 版小人拉开樱花帷幕，5 条草地跑道赛马娘依次冲刺
 		timeline.to(

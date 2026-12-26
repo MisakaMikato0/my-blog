@@ -30,13 +30,14 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 				decoding="async"
 			/>
 		</picture>
-		<span class="courtyard-lantern" style="left: 9.4%; top: 66%;"></span>
-		<span class="courtyard-lantern courtyard-lantern--small" style="left: 31.2%; top: 61.5%;"></span>
-		<span class="courtyard-lantern" style="left: 91.4%; top: 64%;"></span>
+		<span class="courtyard-lantern" style="left: 6.6%; top: 67.8%;"></span>
+		<span class="courtyard-lantern courtyard-lantern--small" style="left: 31.2%; top: 62.5%;"></span>
+		<span class="courtyard-lantern" style="left: 92.8%; top: 67.8%;"></span>
 	</div>
 
 	<div class="courtyard-shade" aria-hidden="true"></div>
 	<div class="courtyard-night" aria-hidden="true"></div>
+	<canvas class="courtyard-vfx-back" data-courtyard-vfx-back aria-hidden="true"></canvas>
 
 	<div class="courtyard-crowd">
 		<div class="courtyard-gap" data-yukari-gap aria-hidden="true">
@@ -73,7 +74,6 @@ const { greetingText = COURTYARD_GREETING_TEXT } = Astro.props;
 
 	<div class="courtyard-yuyuko" data-yuyuko>
 		<span class="courtyard-yuyuko__shadow" data-yuyuko-shadow aria-hidden="true"></span>
-		<span class="courtyard-yuyuko__fan" data-yuyuko-fan aria-hidden="true"></span>
 		<div class="courtyard-yuyuko__rig" data-yuyuko-rig>
 			<img
 				class="courtyard-yuyuko__frame is-active"

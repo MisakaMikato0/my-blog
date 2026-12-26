@@ -1,3 +1,4 @@
+import { handleBangumiCover } from "../src/workers/cloudflare/bangumi-cover/handler";
 import { handleDivinationInterpret } from "../src/workers/cloudflare/divination-ai/handler";
 import { handleDynamic } from "../src/workers/cloudflare/dynamic/handler";
 import { handleGithubContributions } from "../src/workers/cloudflare/github-contributions/handler";
@@ -43,6 +44,9 @@ export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
 
+		if (url.pathname.startsWith("/api/bangumi-cover/")) {
+			return handleBangumiCover(request, ctx);
+		}
 		if (url.pathname === "/api/divination/interpret") {
 			return handleDivinationInterpret(request, env);
 		}

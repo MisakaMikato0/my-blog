@@ -45,7 +45,109 @@ import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
 import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
 import rehypeFigure from "./src/plugins/rehype-figure.mjs";
 import { remarkImageGrid } from "./src/plugins/remark-image-grid.js";
+import {
+	BANGUMI_COVER_PROXY_PREFIX,
+	BANGUMI_IMAGE_ORIGIN,
+	extractBangumiCoverPath,
+} from "./src/utils/bangumi-image.ts";
 import { unified } from "@astrojs/markdown-remark";
+
+function bangumiCoverDevProxy(siteUrl) {
+	const cooldownUntil = new Map();
+	const COOLDOWN_MS = 5 * 60 * 1000;
+
+	async function tryFetchImage(key, targetUrl, timeoutMs, headers = {}) {
+		if ((cooldownUntil.get(key) ?? 0) > Date.now()) {
+			return null;
+		}
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), timeoutMs);
+		try {
+			const response = await fetch(targetUrl, {
+				headers: {
+					Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+					"User-Agent": "YuuOuRou-Blog-Dev-Cover-Proxy/1.0",
+					...headers,
+				},
+				signal: controller.signal,
+			});
+			const contentType = response.headers.get("content-type") ?? "";
+			if (response.ok && contentType.toLowerCase().startsWith("image/")) {
+				return {
+					contentType,
+					buffer: Buffer.from(await response.arrayBuffer()),
+				};
+			}
+			if (response.status === 404 && key === "direct") {
+				return { notFound: true };
+			}
+			cooldownUntil.set(key, Date.now() + COOLDOWN_MS);
+			return null;
+		} catch {
+			cooldownUntil.set(key, Date.now() + COOLDOWN_MS);
+			return null;
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	return {
+		name: "bangumi-cover-dev-proxy",
+		configureServer(server) {
+			server.middlewares.use(async (req, res, next) => {
+				const rawUrl = req.url ?? "";
+				if (!rawUrl.startsWith(`${BANGUMI_COVER_PROXY_PREFIX}/`)) {
+					next();
+					return;
+				}
+				if (req.method !== "GET" && req.method !== "HEAD") {
+					res.statusCode = 405;
+					res.end("Method Not Allowed");
+					return;
+				}
+
+				const pathname = rawUrl.split("?")[0] ?? "";
+				const imagePath = extractBangumiCoverPath(pathname);
+				if (!imagePath) {
+					res.statusCode = 400;
+					res.end("Invalid Bangumi cover path");
+					return;
+				}
+
+				const directUrl = `${BANGUMI_IMAGE_ORIGIN}${imagePath}`;
+				const prodWorkerUrl = new URL(
+					`${BANGUMI_COVER_PROXY_PREFIX}${imagePath}`,
+					siteUrl,
+				).toString();
+				const fallbackCdnUrl = `https://wsrv.nl/?url=${encodeURIComponent(directUrl)}`;
+
+				const result =
+					(await tryFetchImage("direct", directUrl, 2500, {
+						Referer: "https://bgm.tv/",
+					})) ??
+					(await tryFetchImage("worker", prodWorkerUrl, 3500)) ??
+					(await tryFetchImage("wsrv", fallbackCdnUrl, 6000));
+
+				if (!result) {
+					res.statusCode = 502;
+					res.end("Bangumi cover unavailable");
+					return;
+				}
+				if ("notFound" in result) {
+					res.statusCode = 404;
+					res.end("Not Found");
+					return;
+				}
+
+				res.statusCode = 200;
+				res.setHeader("Content-Type", result.contentType);
+				res.setHeader("Cache-Control", "public, max-age=86400");
+				res.setHeader("X-Content-Type-Options", "nosniff");
+				res.end(req.method === "HEAD" ? undefined : result.buffer);
+			});
+		},
+	};
+}
 
 if (process.env.NODE_ENV === "development") {
 	setMaxListeners(20);
@@ -248,7 +350,7 @@ export default defineConfig({
 		}),
 	},
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [tailwindcss(), bangumiCoverDevProxy(siteConfig.site_url)],
 		server: {
 			watch: {
 				ignored: [
@@ -262,7 +364,7 @@ export default defineConfig({
 				],
 			},
 			proxy: {
-				"^/api/(?!allPostMeta\\.json/?(?:$|\\?)|holidays\\.json/?(?:$|\\?))": {
+				"^/api/(?!bangumi-cover/|allPostMeta\\.json/?(?:$|\\?)|holidays\\.json/?(?:$|\\?))": {
 					target: "http://localhost:8787",
 					changeOrigin: true,
 				},

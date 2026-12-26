@@ -12,6 +12,7 @@ import {
 	getStatusOrder,
 	pickSpotlightItem,
 	renderBangumiCard,
+	renderBangumiSpotlight,
 	sortCollections,
 } from "./bangumi-card";
 
@@ -261,6 +262,35 @@ describe("renderBangumiCard", () => {
 	it("中文名与日文原名不同时同时输出原名副标题", () => {
 		const html = renderBangumiCard(makeItem(), TEXTS);
 		expect(html).toContain("Original Name");
+	});
+
+	it("把卡片与焦点卡中的 lain.bgm.tv 封面改写到站内反代路由", () => {
+		const base = makeItem();
+		const item = makeItem({
+			subject: {
+				...base.subject,
+				images: {
+					...base.subject.images,
+					medium: "https://lain.bgm.tv/pic/cover/m/c2/0a/253_t3XWb.jpg",
+					large: "https://lain.bgm.tv/pic/cover/l/c2/0a/253_t3XWb.jpg",
+				},
+			},
+		});
+
+		const cardHtml = renderBangumiCard(item, TEXTS);
+		expect(cardHtml).toContain(
+			'src="/api/bangumi-cover/pic/cover/m/c2/0a/253_t3XWb.jpg"',
+		);
+		expect(cardHtml).toContain(
+			'srcset="/api/bangumi-cover/pic/cover/m/c2/0a/253_t3XWb.jpg 1x, /api/bangumi-cover/pic/cover/l/c2/0a/253_t3XWb.jpg 2x"',
+		);
+		expect(cardHtml).not.toContain("https://lain.bgm.tv/");
+
+		const spotlightHtml = renderBangumiSpotlight(item, TEXTS);
+		expect(spotlightHtml).toContain(
+			'src="/api/bangumi-cover/pic/cover/m/c2/0a/253_t3XWb.jpg"',
+		);
+		expect(spotlightHtml).not.toContain("https://lain.bgm.tv/");
 	});
 });
 

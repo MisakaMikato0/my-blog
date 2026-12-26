@@ -9,6 +9,7 @@
  */
 
 import type { UserSubjectCollection } from "@/types/bangumi";
+import { toBangumiCoverProxyUrl } from "@/utils/bangumi-image";
 
 /** bgm 收藏状态：1=想看 2=看过 3=在看 4=搁置 5=抛弃 */
 const STATUS_MAP: Record<number, string> = {
@@ -201,8 +202,11 @@ export function renderBangumiSpotlight(
 		.replace(/\s+/g, " ")
 		.trim();
 
-	const poster = subject.images?.medium
-		? `<img src="${escapeHtml(subject.images.medium)}" alt="${escapeHtml(title)}" class="bangumi-spotlight__img" loading="eager" decoding="async" />`
+	const posterSrc = subject.images?.medium
+		? toBangumiCoverProxyUrl(subject.images.medium)
+		: "";
+	const poster = posterSrc
+		? `<img src="${escapeHtml(posterSrc)}" alt="${escapeHtml(title)}" class="bangumi-spotlight__img" loading="eager" decoding="async" />`
 		: `<div class="bangumi-spotlight__placeholder">${subject.type === 1 ? "📖" : "🎬"}</div>`;
 
 	const metaChips = [
@@ -262,13 +266,19 @@ export function renderBangumiCard(
 	const seasonLabel = formatSeasonLabel(subject.date, subject.type);
 	const progressLabel = formatProgressBadge(item);
 
+	const mediumSrc = subject.images?.medium
+		? toBangumiCoverProxyUrl(subject.images.medium)
+		: "";
+	const largeSrc = subject.images?.large?.startsWith("http")
+		? toBangumiCoverProxyUrl(subject.images.large)
+		: "";
 	const srcsetAttr =
-		subject.images?.medium && subject.images?.large?.startsWith("http")
-			? ` srcset="${escapeHtml(subject.images.medium)} 1x, ${escapeHtml(subject.images.large)} 2x"`
+		mediumSrc && largeSrc
+			? ` srcset="${escapeHtml(mediumSrc)} 1x, ${escapeHtml(largeSrc)} 2x"`
 			: "";
 
-	const cover = subject.images?.medium
-		? `<img src="${escapeHtml(subject.images.medium)}"${srcsetAttr} alt="${escapeHtml(title)}" class="bangumi-card__img" loading="lazy" decoding="async" />`
+	const cover = mediumSrc
+		? `<img src="${escapeHtml(mediumSrc)}"${srcsetAttr} alt="${escapeHtml(title)}" class="bangumi-card__img" loading="lazy" decoding="async" />`
 		: `<div class="bangumi-card__placeholder"><span class="bangumi-card__placeholder-emoji">${subject.type === 1 ? "📖" : "🎬"}</span></div>`;
 
 	const score =

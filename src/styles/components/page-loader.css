@@ -1,5 +1,5 @@
 .page-loader {
-	--page-loader-size: clamp(18rem, 60vw, 36rem);
+	--page-loader-height: clamp(22rem, 78svh, 39rem);
 	--page-loader-bg: #fff;
 
 	position: fixed;
@@ -52,9 +52,10 @@
 .page-loader__animation {
 	position: relative;
 	z-index: 1;
-	width: var(--page-loader-size);
-	height: auto;
-	aspect-ratio: 560 / 560;
+	width: auto;
+	max-width: 88vw;
+	height: var(--page-loader-height);
+	aspect-ratio: 560 / 760;
 	filter: none;
 }
 

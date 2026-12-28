@@ -17,12 +17,30 @@ const label = `${contact.platform}：${contact.handle}`;
 			target="_blank"
 			rel="noopener noreferrer"
 		>
-			<span class="home-hero__contact-platform">{contact.platform}：</span>
+			<span class="home-hero__contact-cord" aria-hidden="true"></span>
+			<span class="home-hero__contact-head">
+				<svg class="home-hero__contact-myon" viewBox="0 0 28 22" fill="none" aria-hidden="true">
+					<path
+						d="M17.5 3C22.4 3 26 6.4 25.8 11.2C25.5 16 21.4 19 16 19C11.2 19 8.4 16.7 6.5 14C5 12 3.2 12.6 2 11C1.4 10 1.4 8.6 2 7.5C2.6 8.6 3.7 9 5 8.3C6.3 7.6 7.6 7.8 8.7 8.8C9.8 9.7 10.7 8.8 11.6 6.8C12.8 4.2 14.8 3 17.5 3Z"
+						fill="#f5fbff"
+						stroke="#f3ce8e"
+						stroke-width="1.2"
+					/>
+					<circle cx="17.2" cy="10.8" r="1.35" fill="#2d244c" />
+					<circle cx="21.4" cy="10.6" r="1.35" fill="#2d244c" />
+					<circle cx="15.4" cy="12.6" r="1.4" fill="#ff9ec4" opacity=".7" />
+					<circle cx="22.8" cy="12.4" r="1.4" fill="#ff9ec4" opacity=".7" />
+				</svg>
+				<span class="home-hero__contact-platform">{contact.platform}</span>
+			</span>
 			<span class="home-hero__contact-handle">{contact.handle}</span>
 		</a>
 	) : (
 		<p class="home-hero__contact-link">
-			<span class="home-hero__contact-platform">{contact.platform}：</span>
+			<span class="home-hero__contact-cord" aria-hidden="true"></span>
+			<span class="home-hero__contact-head">
+				<span class="home-hero__contact-platform">{contact.platform}</span>
+			</span>
 			<span class="home-hero__contact-handle">{contact.handle}</span>
 		</p>
 	)}

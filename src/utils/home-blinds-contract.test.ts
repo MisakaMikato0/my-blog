@@ -29,16 +29,27 @@ describe("HomeBlinds stage contract", () => {
 			path.resolve("src/components/layout/HomeBlindsScene.astro"),
 			"utf8",
 		);
+		const fan = fs.readFileSync(
+			path.resolve("src/components/layout/HomeBlindsFan.astro"),
+			"utf8",
+		);
 
 		expect(blinds).toContain("<HomeBlindsIntro");
+		expect(blinds).toContain("<HomeBlindsFan />");
 		expect(blinds).toContain("data-scenes-window");
 		expect(blinds).toContain("data-scenes-flock");
 		expect(blinds).toContain("data-journey-postcard");
 		expect(blinds).toContain("bindHomeLayer");
 		expect(blinds).toContain("teardown: teardownHomeBlinds");
+		expect(blinds).not.toContain("data-reveal-glass");
+		expect(blinds).not.toContain("data-blinds-entry-shutter");
 		expect(blinds).not.toContain("data-scenes-marquee");
 		expect(blinds).not.toContain("data-scenes-bubbles");
 		expect(blinds).not.toContain("home-portfolio-shutter");
+		expect(fan).toContain("data-home-fans");
+		expect(fan).toContain("data-fan-sweep");
+		expect(fan).toContain("fan-sakura-petal");
+		expect(fan).toContain("fan-spirit-butterfly");
 		expect(intro).toContain("AGENT_ICON_SVG");
 		expect(intro).toContain('skill.icon === "andrsrxn:agent"');
 		expect(intro).toContain("home-blinds-intro__leader");

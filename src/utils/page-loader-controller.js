@@ -210,18 +210,26 @@ export function isPageLoaderVisible({ document: documentRef = document } = {}) {
 	);
 }
 
+/**
+ * @param {{ document?: Document, timeout?: number, signal?: AbortSignal }} [options]
+ * @returns {Promise<void>}
+ */
 export function waitForPageLoaderHidden({
 	document: documentRef = document,
 	timeout = DEFAULT_HIDDEN_WAIT,
+	signal,
 } = {}) {
-	if (!isPageLoaderVisible({ document: documentRef })) return Promise.resolve();
+	if (signal?.aborted || !isPageLoaderVisible({ document: documentRef }))
+		return Promise.resolve();
 	return new Promise((resolve) => {
 		let timer;
 		const settle = () => {
 			documentRef.removeEventListener(LOADER_HIDDEN_EVENT, settle);
+			signal?.removeEventListener("abort", settle);
 			if (timer !== undefined) clearTimeout(timer);
 			resolve();
 		};
+		signal?.addEventListener("abort", settle, { once: true });
 		documentRef.addEventListener(LOADER_HIDDEN_EVENT, settle);
 		timer = setTimeout(settle, timeout);
 	});

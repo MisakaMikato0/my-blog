@@ -12,4 +12,17 @@ describe("waitForPageLoaderHidden", () => {
 		await expect(promise).resolves.toBeUndefined();
 		vi.useRealTimers();
 	});
+
+	it("settles immediately when AbortSignal aborts", async () => {
+		document.body.innerHTML = '<div id="page-loader"></div>';
+		const controller = new AbortController();
+
+		const promise = waitForPageLoaderHidden({
+			signal: controller.signal,
+			timeout: 10000,
+		});
+		controller.abort();
+
+		await expect(promise).resolves.toBeUndefined();
+	});
 });

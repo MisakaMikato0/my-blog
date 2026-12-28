@@ -43,7 +43,8 @@ type VfxKind =
 	| "step-ripple"
 	| "icicle-lance"
 	| "gungnir-spear"
-	| "seal-orb";
+	| "seal-orb"
+	| "touhou-item";
 
 interface VfxParticle {
 	kind: VfxKind;
@@ -88,7 +89,20 @@ interface Wisp {
 	baseY: number;
 	phase: number;
 	radius: number;
+	tint: "soul" | "violet";
 	trail: Array<{ x: number; y: number }>;
+}
+
+interface RoamButterfly {
+	cx: number;
+	cy: number;
+	rx: number;
+	ry: number;
+	speed: number;
+	phase: number;
+	size: number;
+	pink: boolean;
+	front: boolean;
 }
 
 interface RibbonTrail {
@@ -126,12 +140,12 @@ export interface CourtyardVfxFrame {
 	actors: readonly CourtyardActorFrame[];
 }
 
-const MAX_PARTICLES = 150;
+const MAX_PARTICLES = 175;
 const BUTTERFLY_COUNT = 8;
 const LAYER = [
-	{ count: 14, size: [4, 7], alpha: 0.36, speed: 0.55 },
-	{ count: 14, size: [7, 12], alpha: 0.72, speed: 1 },
-	{ count: 5, size: [16, 24], alpha: 0.42, speed: 1.62 },
+	{ count: 24, size: [4.5, 8], alpha: 0.44, speed: 0.58 },
+	{ count: 22, size: [7.5, 13], alpha: 0.78, speed: 1.02 },
+	{ count: 8, size: [16, 25], alpha: 0.48, speed: 1.65 },
 ] as const;
 
 function makeSprite(
@@ -255,6 +269,44 @@ function drawYinYang(ctx: CanvasRenderingContext2D, r: number) {
 	ctx.fill();
 }
 
+function touhouItemSprite(kind: "power" | "point" | "cherry") {
+	return makeSprite(36, (ctx) => {
+		const s = 24;
+		const r = 4.5;
+		const grad = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+		if (kind === "power") {
+			grad.addColorStop(0, "#ff5b6e");
+			grad.addColorStop(1, "#b91c38");
+		} else if (kind === "point") {
+			grad.addColorStop(0, "#5ca6ff");
+			grad.addColorStop(1, "#1e4bbd");
+		} else {
+			grad.addColorStop(0, "#ff8ec0");
+			grad.addColorStop(1, "#cb3478");
+		}
+		ctx.fillStyle = grad;
+		ctx.strokeStyle = "rgba(255, 250, 252, 0.95)";
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.roundRect(-s / 2, -s / 2, s, s, r);
+		ctx.fill();
+		ctx.stroke();
+
+		ctx.fillStyle = "#ffffff";
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.font =
+			kind === "power"
+				? 'bold 14px "Trebuchet MS", sans-serif'
+				: 'bold 12.5px "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+		ctx.fillText(
+			kind === "power" ? "P" : kind === "point" ? "点" : "桜",
+			0,
+			0.5,
+		);
+	});
+}
+
 export function createCourtyardVfx() {
 	const glow = {
 		soul: glowSprite(COURTYARD_PALETTE.soul),
@@ -267,11 +319,17 @@ export function createCourtyardVfx() {
 	};
 	const petalImg = petalSprite(COURTYARD_PALETTE.sakura, [255, 240, 246]);
 	const inkImg = petalSprite([146, 78, 126], COURTYARD_PALETTE.ink);
+	const itemSprites = [
+		touhouItemSprite("power"),
+		touhouItemSprite("point"),
+		touhouItemSprite("cherry"),
+	] as const;
 
 	let width = 0;
 	let height = 0;
 	let petals: Petal[] = [];
 	let wisps: Wisp[] = [];
+	let roamButterflies: RoamButterfly[] = [];
 	const particles: VfxParticle[] = [];
 	const beams: MasterSparkBeam[] = [];
 	const ribbons = new Map<string, RibbonTrail>();
@@ -307,20 +365,50 @@ export function createCourtyardVfx() {
 			);
 		}
 		if (wisps.length === 0) {
-			const spots = [
-				[0.07, 0.56],
-				[0.18, 0.46],
-				[0.29, 0.62],
-				[0.74, 0.48],
-				[0.9, 0.58],
-			];
-			wisps = spots.map(([x, y], i) => ({
+			const spots: ReadonlyArray<readonly [number, number, "soul" | "violet"]> =
+				[
+					[0.075, 0.57, "soul"],
+					[0.21, 0.45, "violet"],
+					[0.32, 0.59, "soul"],
+					[0.44, 0.36, "violet"],
+					[0.57, 0.35, "soul"],
+					[0.69, 0.59, "violet"],
+					[0.91, 0.56, "soul"],
+				];
+			wisps = spots.map(([x, y, tint], i) => ({
 				baseX: x,
 				baseY: y,
-				phase: i * 1.7,
-				radius: 7 + (i % 3) * 2,
+				phase: i * 1.45,
+				radius: 7.5 + (i % 3) * 2.2,
+				tint,
 				trail: [],
 			}));
+		}
+		if (roamButterflies.length === 0) {
+			const seeds: ReadonlyArray<
+				readonly [number, number, number, number, number, boolean, boolean]
+			> = [
+				[0.26, 0.32, 0.065, 0.045, 0.52, false, false],
+				[0.73, 0.29, 0.07, 0.048, 0.46, true, false],
+				[0.41, 0.24, 0.055, 0.036, 0.58, false, false],
+				[0.61, 0.26, 0.058, 0.038, 0.5, true, false],
+				[0.19, 0.72, 0.06, 0.04, 0.62, true, true],
+				[0.81, 0.68, 0.065, 0.042, 0.55, false, true],
+				[0.49, 0.82, 0.075, 0.035, 0.48, true, true],
+			];
+			roamButterflies = seeds.map(
+				([cx, cy, rx, ry, speed, pink, front], idx) => ({
+					cx,
+					cy,
+					rx,
+					ry,
+					speed,
+					phase: idx * 1.85,
+					size: front ? 10.5 + (idx % 2) * 2 : 7.8 + (idx % 2) * 1.6,
+					pink,
+					front,
+				}),
+			);
 		}
 	};
 
@@ -712,6 +800,22 @@ export function createCourtyardVfx() {
 				break;
 			}
 		}
+		// 东方 STG 原作彩蛋：击发角色符卡时抛落经典 [P] 灵力、[点] 得点与 [桜] 樱点小道具，短暂下落再自动上浮回收
+		for (let i = 0; i < 4; i++) {
+			const itemType = i === 0 ? 0 : i === 1 ? 1 : 2;
+			push(
+				base("touhou-item", x + rand(-10, 10), y - 14, {
+					vx: rand(-58, 58),
+					vy: -rand(92, 134),
+					size: rand(14.5, 17.5),
+					maxLife: rand(1.18, 1.45),
+					gravity: 210,
+					rotation: 0,
+					spin: rand(-1.8, 1.8),
+					variant: itemType / 3 + 0.05,
+				}),
+			);
+		}
 	};
 
 	const renderAmbient = (
@@ -721,27 +825,59 @@ export function createCourtyardVfx() {
 		const night = smooth(f.progress / 0.85);
 		ctx.globalCompositeOperation = "lighter";
 		for (const w of wisps) {
-			const x = w.baseX * width + Math.sin(f.time * 0.42 + w.phase) * 22;
+			const x = w.baseX * width + Math.sin(f.time * 0.52 + w.phase) * 24;
 			const y =
 				w.baseY * height +
-				Math.sin(f.time * 0.73 + w.phase * 1.3) * 16 -
+				Math.sin(f.time * 0.84 + w.phase * 1.3) * 16 -
 				night * 18;
 			w.trail.unshift({ x, y });
-			if (w.trail.length > 8) w.trail.pop();
-			const breath = 0.75 + Math.sin(f.time * 2.2 + w.phase) * 0.25;
-			const a = (0.2 + night * 0.52) * breath * (1 - f.crowdPartFactor * 0.28);
-			for (let i = w.trail.length - 1; i >= 0; i--) {
-				const t = w.trail[i];
-				const k = 1 - i / w.trail.length;
-				ctx.globalAlpha = a * k * 0.52;
-				drawGlow(ctx, glow.soul, t.x, t.y + i * 1.5, w.radius * 3.2 * k);
+			if (w.trail.length > 12) w.trail.pop();
+			const breath = 0.78 + Math.sin(f.time * 2.3 + w.phase) * 0.22;
+			// 首屏未滚动时也保持清晰通透的东方冥界拖尾人魂（Hitodama）
+			const a = (0.46 + night * 0.42) * breath * (1 - f.crowdPartFactor * 0.24);
+			const glowImg = w.tint === "violet" ? glow.butterfly : glow.soul;
+			const tailRgb =
+				w.tint === "violet"
+					? COURTYARD_PALETTE.butterfly
+					: COURTYARD_PALETTE.soul;
+
+			// 蜿蜒收尖的魂火长尾
+			if (w.trail.length >= 3) {
+				for (let i = 0; i < w.trail.length - 1; i++) {
+					const p0 = w.trail[i];
+					const p1 = w.trail[i + 1];
+					const k = 1 - i / w.trail.length;
+					ctx.strokeStyle = rgba(tailRgb, a * k * k * 0.62);
+					ctx.lineWidth = w.radius * 1.25 * k;
+					ctx.lineCap = "round";
+					ctx.beginPath();
+					ctx.moveTo(p0.x, p0.y + i * 1.4);
+					ctx.lineTo(
+						p1.x + Math.sin(f.time * 3.4 + w.phase + i * 0.5) * 1.8,
+						p1.y + (i + 1) * 1.6,
+					);
+					ctx.stroke();
+				}
 			}
+
+			// 顶端点缀上浮的细小魂火火星
+			for (let m = 0; m < 2; m++) {
+				const lift = ((f.time * 18 + w.phase * 11 + m * 13) % 24) / 24;
+				const mx = x + Math.sin(f.time * 3 + w.phase + m * 2.4) * 7;
+				const my = y - w.radius * 0.7 - lift * 22;
+				ctx.globalAlpha = a * (1 - lift) * 0.75;
+				ctx.fillStyle = rgba(tailRgb, 0.95);
+				ctx.beginPath();
+				ctx.arc(mx, my, 1.5 * (1 - lift * 0.5), 0, TAU);
+				ctx.fill();
+			}
+
 			ctx.globalAlpha = a;
-			drawGlow(ctx, glow.soul, x, y, w.radius * 5);
-			ctx.globalAlpha = a * 0.9;
-			ctx.fillStyle = "rgba(240, 248, 255, 0.95)";
+			drawGlow(ctx, glowImg, x, y, w.radius * 5.4);
+			ctx.globalAlpha = a * 0.94;
+			ctx.fillStyle = "rgba(244, 250, 255, 0.96)";
 			ctx.beginPath();
-			ctx.arc(x, y, w.radius * 0.36, 0, TAU);
+			ctx.arc(x, y, w.radius * 0.42, 0, TAU);
 			ctx.fill();
 		}
 		ctx.globalCompositeOperation = "source-over";
@@ -1137,6 +1273,11 @@ export function createCourtyardVfx() {
 				continue;
 			}
 			p.vy += p.gravity * f.dt;
+			if (p.kind === "touhou-item" && p.life > 0.46) {
+				// 还原东方 STG「自动回收线」手感：小道具抛落停顿后轻盈向上浮收
+				p.vx *= 0.92;
+				p.vy = lerp(p.vy, -82, Math.min(1, f.dt * 7));
+			}
 			if (p.kind === "ofuda") {
 				// 灵符纸片随风摇摆下落
 				p.x += (p.vx + Math.sin(p.life * 5.2 + p.variant * 6) * 22) * f.dt;
@@ -1280,6 +1421,27 @@ export function createCourtyardVfx() {
 					ctx.beginPath();
 					ctx.arc(0, 0, p.size * 0.32, 0, TAU);
 					ctx.fill();
+					break;
+				}
+				case "touhou-item": {
+					const idx = Math.min(2, Math.floor(p.variant * 3));
+					ctx.globalCompositeOperation = "lighter";
+					drawGlow(
+						ctx,
+						idx === 0 ? glow.crimson : idx === 1 ? glow.soul : glow.sakura,
+						0,
+						0,
+						p.size * 2.2,
+					);
+					ctx.globalCompositeOperation = "source-over";
+					ctx.rotate(Math.sin(p.rotation) * 0.22);
+					ctx.drawImage(
+						itemSprites[idx],
+						-p.size / 2,
+						-p.size / 2,
+						p.size,
+						p.size,
+					);
 					break;
 				}
 				case "half-phantom":
@@ -1429,6 +1591,27 @@ export function createCourtyardVfx() {
 		ctx.globalCompositeOperation = "source-over";
 	};
 
+	const renderRoamButterflies = (
+		ctx: CanvasRenderingContext2D,
+		f: CourtyardVfxFrame,
+		frontPlane: boolean,
+	) => {
+		const calm = 1 - f.crowdPartFactor * 0.45;
+		for (const b of roamButterflies) {
+			if (b.front !== frontPlane) continue;
+			const t = f.time * b.speed + b.phase;
+			const x =
+				(b.cx + Math.sin(t) * b.rx + Math.sin(t * 2.1) * b.rx * 0.28) * width;
+			const y = (b.cy + Math.cos(t * 1.3) * b.ry) * height;
+			const dx = Math.cos(t) * b.rx * width;
+			const dy = -Math.sin(t * 1.3) * 1.3 * b.ry * height;
+			const heading = Math.atan2(dy, dx) + Math.PI / 2;
+			const flap = 0.25 + 0.75 * Math.abs(Math.sin(f.time * 7.8 + b.phase * 2));
+			const alpha = (b.front ? 0.82 : 0.68) * calm;
+			drawButterfly(ctx, x, y, b.size, flap, heading, alpha, b.pink);
+		}
+	};
+
 	const render = (
 		frontCtx: CanvasRenderingContext2D,
 		backCtx: CanvasRenderingContext2D | null,
@@ -1442,9 +1625,10 @@ export function createCourtyardVfx() {
 		updatePetals(f);
 		updateParticlesAndBeams(f);
 
-		// 后景层（位于所有角色与幽幽子身后）：远樱、鬼火、地面冰环/魔导阵/绯雾、后半轨反魂蝶与阴阳玉
+		// 后景层（位于所有角色与幽幽子身后）：远樱、拖尾人魂、漫游死蝶、地面冰环/魔导阵/绯雾
 		drawPetalLayers(rear, f, [0]);
 		renderAmbient(rear, f);
+		renderRoamButterflies(rear, f, false);
 		drawParticlesOnPlane(rear, f, "back");
 
 		// 伴随特效 & 幽幽子 3D 双层蝶群（同时向 rear 与 frontCtx 投射前后景）
@@ -1452,6 +1636,7 @@ export function createCourtyardVfx() {
 		drawParticlesOnPlane(frontCtx, f, "front");
 		renderBeams(frontCtx);
 		drawPetalLayers(frontCtx, f, [1]);
+		renderRoamButterflies(frontCtx, f, true);
 		renderYuyuko(rear, frontCtx, f);
 		drawPetalLayers(frontCtx, f, [2]);
 

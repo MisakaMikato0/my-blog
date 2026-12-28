@@ -61,6 +61,169 @@ html:has(.home-hero) #top-row {
 	object-position: 50% 42%;
 }
 
+/* ── 冥界胧月、浮世绘霞云与廊檐提灯/封印御札 ── */
+.courtyard-sky-decor {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.courtyard-moon {
+	position: absolute;
+	top: 7.5%;
+	right: 21%;
+	width: clamp(5.6rem, 9.2vw, 8.6rem);
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle at 46% 46%,
+		rgba(255, 250, 252, 0.92) 0%,
+		rgba(255, 224, 240, 0.72) 38%,
+		rgba(232, 184, 236, 0.28) 62%,
+		transparent 76%
+	);
+	box-shadow:
+		0 0 48px 14px rgba(255, 198, 230, 0.34),
+		0 0 96px 32px rgba(196, 156, 255, 0.22);
+	opacity: calc(0.68 + var(--courtyard-night, 0) * 0.28);
+}
+
+.courtyard-kasumi {
+	position: absolute;
+	pointer-events: none;
+	animation: courtyard-kasumi-drift 18s ease-in-out infinite alternate;
+}
+
+.courtyard-kasumi--right {
+	top: 10.5%;
+	right: 11%;
+	width: clamp(16rem, 27vw, 26rem);
+}
+
+.courtyard-kasumi--left {
+	top: 15%;
+	left: 22%;
+	width: clamp(13rem, 21vw, 20rem);
+	opacity: 0.78;
+	animation-duration: 23s;
+	animation-direction: alternate-reverse;
+}
+
+@keyframes courtyard-kasumi-drift {
+	0% {
+		transform: translateX(-10px);
+	}
+	100% {
+		transform: translateX(12px);
+	}
+}
+
+.courtyard-eaves-prop {
+	position: absolute;
+	transform-origin: top center;
+	pointer-events: none;
+}
+
+.courtyard-eaves-prop--lantern-l {
+	top: 29.8%;
+	left: 11.8%;
+	width: clamp(2.5rem, 3.7vw, 3.5rem);
+	animation: courtyard-prop-sway 5.6s ease-in-out infinite;
+}
+
+.courtyard-eaves-prop--lantern-r {
+	top: 29.8%;
+	right: 11.8%;
+	width: clamp(2.5rem, 3.7vw, 3.5rem);
+	animation: courtyard-prop-sway 6.2s ease-in-out -1.8s infinite;
+}
+
+.courtyard-chochin {
+	position: relative;
+	z-index: 1;
+	display: block;
+	width: 100%;
+	height: auto;
+	filter: drop-shadow(0 8px 16px rgba(20, 8, 34, 0.48));
+}
+
+.courtyard-chochin__glow {
+	position: absolute;
+	top: 38%;
+	left: 50%;
+	width: 240%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		rgba(255, 214, 176, 0.75) 0%,
+		rgba(255, 152, 204, 0.34) 38%,
+		transparent 72%
+	);
+	mix-blend-mode: screen;
+	opacity: calc(0.45 + var(--courtyard-night, 0) * 0.52);
+	transform: translate(-50%, -50%);
+}
+
+.courtyard-eaves-prop--ofuda-l {
+	top: 40.2%;
+	left: 24.4%;
+	width: clamp(1.35rem, 1.95vw, 1.85rem);
+	filter: drop-shadow(0 6px 10px rgba(24, 10, 36, 0.42));
+	animation: courtyard-ofuda-flutter 4.2s ease-in-out -0.7s infinite;
+}
+
+.courtyard-eaves-prop--ofuda-r {
+	top: 40.2%;
+	right: 24.4%;
+	width: clamp(1.35rem, 1.95vw, 1.85rem);
+	filter: drop-shadow(0 6px 10px rgba(24, 10, 36, 0.42));
+	animation: courtyard-ofuda-flutter 4.6s ease-in-out -2.1s infinite;
+}
+
+@keyframes courtyard-prop-sway {
+	0%,
+	100% {
+		transform: rotate(-2.4deg);
+	}
+	50% {
+		transform: rotate(2.8deg);
+	}
+}
+
+@keyframes courtyard-ofuda-flutter {
+	0%,
+	100% {
+		transform: rotate(-4deg) skewX(-1.5deg);
+	}
+	50% {
+		transform: rotate(5.2deg) skewX(2deg);
+	}
+}
+
+/* 参道石板地面低空冥雾 */
+.courtyard-ground-mist {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2;
+	height: 30%;
+	background:
+		radial-gradient(
+			62% 85% at 50% 100%,
+			rgba(232, 186, 245, 0.2) 0%,
+			rgba(255, 186, 218, 0.1) 48%,
+			transparent 82%
+		),
+		linear-gradient(
+			180deg,
+			transparent 0%,
+			rgba(34, 20, 52, 0.24) 100%
+		);
+	pointer-events: none;
+}
+
 /* 石灯笼光晕：随 --courtyard-night（滚动进度）点亮 */
 .courtyard-lantern {
 	position: absolute;
@@ -289,23 +452,44 @@ html:has(.home-hero) #top-row {
 .courtyard-stroller__bubble {
 	position: absolute;
 	left: 50%;
-	bottom: calc(100% + 0.25rem);
-	padding: 0.35rem 0.72rem;
-	border: 1.5px solid rgba(255, 92, 147, 0.45);
-	border-radius: 999px;
-	background: rgba(255, 250, 253, 0.95);
-	color: #3f2847;
+	bottom: calc(100% + 0.42rem);
+	padding: 0.34rem 0.82rem;
+	border: 1px solid rgba(243, 206, 142, 0.72);
+	border-radius: 0.65rem;
+	background: linear-gradient(
+		180deg,
+		rgba(48, 28, 68, 0.92) 0%,
+		rgba(28, 16, 44, 0.95) 100%
+	);
+	color: #fff2f8;
 	font-family: var(--home-hero-anime-font);
 	font-size: 0.78rem;
 	line-height: 1.3;
+	letter-spacing: 0.04em;
 	white-space: nowrap;
-	box-shadow: 0 8px 20px -6px rgba(42, 18, 46, 0.32);
+	box-shadow:
+		0 10px 22px -6px rgba(16, 8, 28, 0.62),
+		0 0 14px rgba(255, 146, 198, 0.24),
+		inset 0 1px 0 rgba(255, 232, 244, 0.22);
 	opacity: 0;
 	pointer-events: none;
 	transform: translate(-50%, 6px) scale(0.92);
 	transition:
 		opacity 0.22s ease,
 		transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.courtyard-stroller__bubble::after {
+	position: absolute;
+	left: 50%;
+	bottom: -5px;
+	width: 8px;
+	height: 8px;
+	content: "";
+	background: #201233;
+	border-right: 1px solid rgba(243, 206, 142, 0.72);
+	border-bottom: 1px solid rgba(243, 206, 142, 0.72);
+	transform: translateX(-50%) rotate(45deg);
 }
 
 .courtyard-stroller:hover .courtyard-stroller__bubble,
@@ -376,33 +560,39 @@ html:has(.home-hero) #top-row {
 	visibility: visible;
 }
 
-/* ── 对话气泡：「欢迎来到白玉楼呀」 ── */
+/* ── 白玉楼 · 幽冥夜樱莳绘对白牌：「欢迎来到白玉楼呀」 ── */
 .courtyard-speech {
 	position: absolute;
 	left: 50%;
-	bottom: calc(4% + min(64svh, 540px) + 0.5rem);
+	bottom: calc(4% + min(64svh, 540px) + 0.95rem);
 	z-index: 32;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.28rem;
-	min-width: 15.5rem;
-	max-width: min(88vw, 28rem);
-	padding: 0.78rem 1.5rem 0.92rem;
-	border: 2px solid rgba(255, 118, 166, 0.62);
-	border-radius: 1.5rem;
-	background: linear-gradient(
-		180deg,
-		rgba(255, 252, 254, 0.96) 0%,
-		rgba(255, 240, 247, 0.95) 100%
-	);
+	min-width: 17.5rem;
+	max-width: min(88vw, 29rem);
+	padding: 1.28rem 2.15rem 1.05rem;
+	border: 1.5px solid rgba(243, 206, 142, 0.78);
+	border-radius: 0.95rem;
+	background:
+		radial-gradient(
+			115% 90% at 50% 0%,
+			rgba(255, 168, 212, 0.22) 0%,
+			rgba(167, 120, 226, 0.12) 48%,
+			transparent 82%
+		),
+		linear-gradient(
+			180deg,
+			rgba(48, 27, 68, 0.88) 0%,
+			rgba(29, 17, 46, 0.94) 100%
+		);
 	box-shadow:
-		0 18px 42px -12px rgba(48, 20, 56, 0.34),
-		0 0 28px rgba(201, 167, 255, 0.42),
-		0 0 0 1px rgba(201, 167, 255, 0.35),
-		0 2px 0 rgba(255, 255, 255, 0.9) inset;
-	backdrop-filter: blur(12px) saturate(140%);
-	-webkit-backdrop-filter: blur(12px) saturate(140%);
+		0 22px 48px -12px rgba(12, 5, 24, 0.72),
+		0 0 32px rgba(255, 148, 198, 0.28),
+		0 0 0 1px rgba(255, 184, 218, 0.2),
+		inset 0 1px 0 rgba(255, 236, 246, 0.26);
+	backdrop-filter: blur(14px) saturate(145%);
+	-webkit-backdrop-filter: blur(14px) saturate(145%);
 	opacity: 0;
 	pointer-events: none;
 	transform: translate3d(-50%, 14px, 0) scale(0.86);
@@ -410,72 +600,198 @@ html:has(.home-hero) #top-row {
 	will-change: transform, opacity;
 }
 
+/* 两侧折扇骨菱耳装饰 */
 .courtyard-speech::before,
 .courtyard-speech::after {
 	position: absolute;
-	left: 50%;
+	top: 50%;
+	width: 9px;
+	height: 9px;
 	content: "";
-	transform: translateX(-50%);
-	border-style: solid;
-	border-color: transparent;
+	background: linear-gradient(135deg, #ffe2b0 0%, #ff9ec6 100%);
+	border: 1px solid rgba(30, 16, 46, 0.85);
+	box-shadow: 0 0 10px rgba(255, 166, 206, 0.55);
+	pointer-events: none;
 }
 
 .courtyard-speech::before {
-	bottom: -14px;
-	border-width: 14px 12px 0 12px;
-	border-top-color: rgba(255, 118, 166, 0.62);
+	left: -5.5px;
+	transform: translateY(-50%) rotate(45deg);
 }
 
 .courtyard-speech::after {
-	bottom: -11px;
-	border-width: 12px 10px 0 10px;
-	border-top-color: rgba(255, 242, 248, 0.97);
+	right: -5.5px;
+	transform: translateY(-50%) rotate(45deg);
 }
 
+/* 内层莳绘金樱细线框与四隅折角 */
+.courtyard-speech__frame {
+	position: absolute;
+	inset: 5px;
+	border: 1px solid rgba(255, 198, 224, 0.26);
+	border-radius: 0.68rem;
+	pointer-events: none;
+}
+
+.courtyard-speech__corner {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	border-color: rgba(243, 206, 142, 0.78);
+	border-style: solid;
+}
+
+.courtyard-speech__corner--tl {
+	top: -1px;
+	left: -1px;
+	border-width: 1.5px 0 0 1.5px;
+	border-top-left-radius: 0.62rem;
+}
+
+.courtyard-speech__corner--tr {
+	top: -1px;
+	right: -1px;
+	border-width: 1.5px 1.5px 0 0;
+	border-top-right-radius: 0.62rem;
+}
+
+.courtyard-speech__corner--bl {
+	bottom: -1px;
+	left: -1px;
+	border-width: 0 0 1.5px 1.5px;
+	border-bottom-left-radius: 0.62rem;
+}
+
+.courtyard-speech__corner--br {
+	bottom: -1px;
+	right: -1px;
+	border-width: 0 1.5px 1.5px 0;
+	border-bottom-right-radius: 0.62rem;
+}
+
+/* 左上垂樱小枝与右上幽冥灵蝶 */
+.courtyard-speech__sakura-sprig {
+	position: absolute;
+	top: -13px;
+	left: -10px;
+	width: 3.35rem;
+	height: 2.5rem;
+	filter: drop-shadow(0 4px 8px rgba(18, 8, 32, 0.48));
+	pointer-events: none;
+}
+
+.courtyard-speech__butterfly {
+	position: absolute;
+	top: -12px;
+	right: -11px;
+	width: 2.05rem;
+	height: 1.75rem;
+	filter: drop-shadow(0 0 10px rgba(221, 166, 255, 0.65));
+	pointer-events: none;
+	animation: courtyard-speech-butterfly 3.6s ease-in-out infinite;
+}
+
+@keyframes courtyard-speech-butterfly {
+	0%,
+	100% {
+		transform: translateY(0) rotate(14deg) scale(1);
+	}
+	50% {
+		transform: translateY(-3px) rotate(8deg) scale(0.92, 1.04);
+	}
+}
+
+/* 跨顶天冠魂纹名札 */
 .courtyard-speech__speaker {
+	position: absolute;
+	top: 0;
+	left: 50%;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
-	padding: 0.14rem 0.72rem;
+	gap: 0.42rem;
+	padding: 0.2rem 0.86rem 0.22rem 0.68rem;
+	border: 1px solid rgba(243, 206, 142, 0.86);
 	border-radius: 999px;
-	background: linear-gradient(135deg, #ff639b 0%, #a78bfa 100%);
-	color: #fff;
-	font-size: 0.72rem;
+	background: linear-gradient(
+		90deg,
+		rgba(72, 29, 68, 0.96) 0%,
+		rgba(104, 39, 86, 0.96) 50%,
+		rgba(72, 29, 68, 0.96) 100%
+	);
+	color: #fff5f9;
+	font-size: 0.74rem;
 	font-weight: 700;
-	letter-spacing: 0.08em;
-	box-shadow: 0 4px 12px -4px rgba(255, 92, 147, 0.48);
+	letter-spacing: 0.12em;
+	white-space: nowrap;
+	transform: translate(-50%, -54%);
+	box-shadow:
+		0 8px 18px -6px rgba(14, 6, 26, 0.75),
+		0 0 14px rgba(255, 140, 192, 0.32),
+		inset 0 1px 0 rgba(255, 235, 245, 0.3);
 }
 
-.courtyard-speech__dot {
-	width: 0.4rem;
-	height: 0.4rem;
-	border-radius: 50%;
-	background: #fff;
+.courtyard-speech__crest {
+	width: 1.05rem;
+	height: 0.96rem;
+	flex-shrink: 0;
+	filter: drop-shadow(0 1px 3px rgba(20, 8, 30, 0.45));
+}
+
+.courtyard-speech__speaker-name {
+	text-shadow: 0 1px 6px rgba(24, 8, 34, 0.65);
+}
+
+.courtyard-speech__speaker-seal {
+	padding-left: 0.42rem;
+	border-left: 1px solid rgba(243, 206, 142, 0.42);
+	color: #f6d79e;
+	font-size: 0.64rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	opacity: 0.92;
 }
 
 .courtyard-speech__text {
-	margin: 0.2rem 0 0;
-	min-height: 1.5em;
-	color: #3a2342;
+	position: relative;
+	z-index: 1;
+	margin: 0;
+	min-height: 1.45em;
+	color: #fff3f8;
 	font-family: var(--home-hero-anime-font);
-	font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+	font-size: clamp(1.38rem, 2.3vw, 1.86rem);
 	font-weight: 400;
-	line-height: 1.4;
-	letter-spacing: 0.06em;
+	line-height: 1.42;
+	letter-spacing: 0.08em;
 	text-align: center;
 	white-space: nowrap;
+	text-shadow:
+		0 2px 10px rgba(16, 6, 28, 0.82),
+		0 0 20px rgba(255, 152, 202, 0.36);
 }
 
 .courtyard-speech__cursor {
 	display: inline-block;
-	width: 0.55rem;
-	height: 0.55rem;
-	margin-left: 0.2rem;
+	width: 0.58rem;
+	height: 0.58rem;
+	margin-left: 0.24rem;
 	border-radius: 999px 0 999px 999px;
-	background: var(--home-hero-sakura-deep);
+	background: linear-gradient(135deg, #ffd2e6 0%, #ff76ab 100%);
+	box-shadow: 0 0 10px rgba(255, 138, 190, 0.75);
 	vertical-align: middle;
 	transform: rotate(-45deg);
 	animation: courtyard-cursor-pulse 0.9s ease-in-out infinite;
+}
+
+/* 底部花菱金坠引针 */
+.courtyard-speech__tail {
+	position: absolute;
+	left: 50%;
+	bottom: -15px;
+	width: 2.25rem;
+	height: 1.1rem;
+	transform: translateX(-50%);
+	filter: drop-shadow(0 6px 10px rgba(12, 5, 24, 0.55));
+	pointer-events: none;
 }
 
 .courtyard-speech__cursor.is-hidden {
@@ -509,19 +825,71 @@ html:has(.home-hero) #top-row {
 	pointer-events: none;
 }
 
-/* ── 标题与右下角联系方式 ── */
+/* ── 东方妖妖梦和风主标题组、绘马联系札与森罗樱点滚动签 ── */
 .home-hero__identity {
 	position: absolute;
-	top: clamp(4.8rem, 11vh, 7.5rem);
-	left: clamp(2rem, 4.5vw, 5rem);
+	top: clamp(4.4rem, 9.6vh, 6.8rem);
+	left: clamp(2rem, 4.4vw, 4.8rem);
 	z-index: 26;
 	display: flex;
 	max-width: calc(100vw - 4rem);
 	flex-direction: column;
+	align-items: flex-start;
 	justify-content: flex-start;
 	margin: 0;
 	pointer-events: none;
 	will-change: transform, opacity;
+}
+
+.home-hero__kicker {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.48rem;
+	margin-bottom: 0.35rem;
+	padding: 0.18rem 0.72rem 0.18rem 0.38rem;
+	border: 1px solid rgba(243, 206, 142, 0.52);
+	border-radius: 999px;
+	background: linear-gradient(
+		90deg,
+		rgba(44, 24, 62, 0.72) 0%,
+		rgba(68, 32, 74, 0.46) 100%
+	);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	box-shadow: 0 6px 18px -6px rgba(16, 6, 28, 0.55);
+}
+
+.home-hero__yinyang {
+	width: 1.08rem;
+	height: 1.08rem;
+	flex-shrink: 0;
+	animation: courtyard-yinyang-spin 14s linear infinite;
+}
+
+@keyframes courtyard-yinyang-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.home-hero__kicker-text {
+	color: #ffeaf3;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.16em;
+	text-shadow: 0 1px 6px rgba(18, 8, 30, 0.75);
+}
+
+.home-hero__kicker-rule {
+	width: 1.6rem;
+	height: 1px;
+	background: linear-gradient(90deg, rgba(243, 206, 142, 0.85), transparent);
+}
+
+.home-hero__title-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.72rem;
 }
 
 .home-hero__title {
@@ -529,19 +897,40 @@ html:has(.home-hero) #top-row {
 	font-family: var(--home-hero-anime-font);
 	font-size: clamp(4.8rem, 8.6vw, 7.8rem);
 	font-weight: 400;
-	line-height: 1.08;
+	line-height: 1.05;
 	letter-spacing: 0.04em;
 	overflow: visible;
 }
 
 .home-hero__title > span:first-child {
 	display: inline-block;
-	color: #ffe2ec;
+	color: #ffe6f0;
 	text-shadow:
-		0 3px 0 rgba(126, 48, 92, 0.88),
-		0 6px 22px rgba(42, 18, 52, 0.75),
-		0 0 28px rgba(255, 168, 198, 0.55);
+		0 3px 0 rgba(122, 42, 88, 0.92),
+		0 8px 24px rgba(34, 14, 46, 0.78),
+		0 0 30px rgba(255, 162, 198, 0.58);
 	animation: courtyard-title-breath 4.8s ease-in-out infinite;
+}
+
+/* 朱文篆刻落款方印：「白玉楼主」 */
+.home-hero__hanko {
+	display: grid;
+	grid-template-rows: repeat(2, auto);
+	margin-top: 0.55rem;
+	padding: 0.24rem 0.3rem;
+	border: 1.5px solid rgba(255, 224, 218, 0.82);
+	border-radius: 0.28rem;
+	background: linear-gradient(145deg, #c93356 0%, #9e2141 100%);
+	color: #fff6f2;
+	font-family: "STKaiti", "KaiTi", serif;
+	font-size: 0.68rem;
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: 0.08em;
+	box-shadow:
+		0 0 0 2px rgba(186, 42, 76, 0.88),
+		0 6px 14px rgba(28, 10, 32, 0.48);
+	transform: rotate(3.5deg);
 }
 
 @keyframes courtyard-title-breath {
@@ -554,16 +943,60 @@ html:has(.home-hero) #top-row {
 	}
 }
 
+/* 御札式职业符签 */
 .home-hero__occupation {
-	margin: 0.5rem 0 0;
-	color: rgba(255, 245, 250, 0.92);
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	margin: 0.62rem 0 0;
+	padding: 0.28rem 0.92rem 0.28rem 0.36rem;
+	border: 1px solid rgba(243, 206, 142, 0.68);
+	border-radius: 0.48rem;
+	background: linear-gradient(
+		90deg,
+		rgba(42, 22, 60, 0.78) 0%,
+		rgba(64, 30, 74, 0.66) 100%
+	);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	color: #fff3f8;
 	font-family: var(--home-hero-anime-font);
-	font-size: clamp(1.25rem, 2vw, 1.7rem);
+	font-size: clamp(1.08rem, 1.65vw, 1.42rem);
 	font-weight: 400;
-	letter-spacing: 0.06em;
-	text-shadow: 0 2px 10px rgba(32, 18, 44, 0.7);
+	letter-spacing: 0.08em;
+	box-shadow:
+		0 10px 22px -8px rgba(16, 6, 30, 0.62),
+		inset 0 1px 0 rgba(255, 232, 244, 0.22);
 }
 
+.home-hero__ofuda-seal {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.45rem;
+	height: 1.45rem;
+	border: 1px solid rgba(248, 214, 156, 0.78);
+	border-radius: 0.28rem;
+	background: linear-gradient(135deg, #d63b64 0%, #9f2448 100%);
+	color: #fff7f4;
+	font-family: "STKaiti", "KaiTi", serif;
+	font-size: 0.82rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.home-hero__occupation-text {
+	text-shadow: 0 2px 8px rgba(18, 8, 32, 0.72);
+}
+
+.home-hero__ofuda-sakura {
+	color: #ffb8d6;
+	font-size: 0.92rem;
+	opacity: 0.9;
+}
+
+/* 右下角和风莳绘绘马联系札 */
 .home-hero__contact {
 	position: absolute;
 	right: clamp(2rem, 4.5vw, 4.5rem);
@@ -577,73 +1010,143 @@ html:has(.home-hero) #top-row {
 }
 
 .home-hero__contact-link {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
+	gap: 0.14rem;
 	margin: 0;
-	padding: 0.45rem 0.9rem;
-	border: 1.5px solid rgba(255, 196, 218, 0.42);
-	border-radius: 1rem;
-	background: rgba(34, 22, 48, 0.46);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	color: #ffe6f0;
+	padding: 0.58rem 1.08rem 0.54rem;
+	border: 1.5px solid rgba(243, 206, 142, 0.72);
+	border-radius: 0.78rem;
+	background:
+		radial-gradient(
+			110% 90% at 100% 0%,
+			rgba(255, 166, 210, 0.2) 0%,
+			transparent 72%
+		),
+		linear-gradient(
+			180deg,
+			rgba(46, 26, 66, 0.8) 0%,
+			rgba(28, 16, 44, 0.88) 100%
+		);
+	backdrop-filter: blur(10px) saturate(135%);
+	-webkit-backdrop-filter: blur(10px) saturate(135%);
+	color: #fff2f8;
 	font-family: var(--home-hero-anime-font);
 	line-height: 1.2;
 	text-decoration: none;
-	text-shadow: 0 2px 10px rgba(22, 12, 34, 0.65);
+	box-shadow:
+		0 14px 30px -10px rgba(14, 6, 26, 0.68),
+		0 0 20px rgba(255, 146, 198, 0.2),
+		inset 0 1px 0 rgba(255, 236, 246, 0.24);
 	transition:
-		transform 0.22s ease,
-		background-color 0.22s ease,
-		border-color 0.22s ease;
+		transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 0.24s ease,
+		border-color 0.24s ease;
+}
+
+.home-hero__contact-link::before {
+	position: absolute;
+	inset: 4px;
+	border: 1px solid rgba(255, 198, 224, 0.22);
+	border-radius: 0.54rem;
+	content: "";
+	pointer-events: none;
+}
+
+.home-hero__contact-cord {
+	position: absolute;
+	top: -5px;
+	right: 18px;
+	width: 10px;
+	height: 10px;
+	border: 1.5px solid #f3ce8e;
+	border-radius: 50%;
+	background: #c93356;
+	box-shadow: 0 2px 6px rgba(18, 6, 28, 0.55);
 }
 
 .home-hero__contact-link[href]:hover,
 .home-hero__contact-link[href]:focus-visible {
-	background: rgba(58, 32, 74, 0.64);
-	border-color: rgba(255, 168, 202, 0.78);
-	transform: translateY(-2px);
+	border-color: rgba(252, 220, 162, 0.96);
+	box-shadow:
+		0 18px 34px -8px rgba(14, 6, 26, 0.78),
+		0 0 26px rgba(255, 152, 204, 0.42),
+		inset 0 1px 0 rgba(255, 242, 248, 0.36);
+	transform: translateY(-3px);
+}
+
+.home-hero__contact-head {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.34rem;
+}
+
+.home-hero__contact-myon {
+	width: 1.25rem;
+	height: 0.98rem;
+	filter: drop-shadow(0 0 5px rgba(196, 236, 255, 0.55));
 }
 
 .home-hero__contact-platform {
-	font-size: 0.88rem;
-	opacity: 0.88;
+	color: #f6d59c;
+	font-size: 0.78rem;
+	letter-spacing: 0.1em;
 }
 
 .home-hero__contact-handle {
-	font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+	font-size: clamp(1.32rem, 2.15vw, 1.82rem);
+	letter-spacing: 0.03em;
 	white-space: nowrap;
+	text-shadow: 0 2px 10px rgba(18, 8, 32, 0.72);
 }
 
-/* ── 底部滚动引导胶囊 ── */
+/* ── 底部森罗樱点滚动引导符签 ── */
 .home-hero__scroll-hint {
 	position: absolute;
 	left: 50%;
-	bottom: 1rem;
+	bottom: 1.05rem;
 	z-index: 30;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.34rem 0.95rem;
-	border: 1px solid rgba(255, 206, 224, 0.45);
+	gap: 0.52rem;
+	padding: 0.36rem 1.08rem;
+	border: 1px solid rgba(243, 206, 142, 0.68);
 	border-radius: 999px;
-	background: rgba(32, 20, 44, 0.54);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	color: rgba(255, 240, 246, 0.95);
+	background: linear-gradient(
+		90deg,
+		rgba(38, 20, 56, 0.78) 0%,
+		rgba(64, 29, 72, 0.84) 50%,
+		rgba(38, 20, 56, 0.78) 100%
+	);
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+	color: rgba(255, 244, 249, 0.96);
 	font-family: var(--home-hero-anime-font);
-	font-size: 0.8rem;
-	letter-spacing: 0.08em;
+	font-size: 0.82rem;
+	letter-spacing: 0.1em;
+	box-shadow:
+		0 10px 24px -6px rgba(12, 4, 22, 0.65),
+		0 0 18px rgba(255, 148, 198, 0.24),
+		inset 0 1px 0 rgba(255, 232, 244, 0.22);
 	transform: translateX(-50%);
 	pointer-events: none;
 	transition: opacity 280ms ease;
 	white-space: nowrap;
 }
 
+.home-hero__hint-sakura {
+	color: #ffadd0;
+	font-size: 0.78rem;
+	text-shadow: 0 0 8px rgba(255, 152, 204, 0.65);
+}
+
 .home-hero__scroll-hint::after {
-	content: "↓";
+	content: "▾";
+	color: #f6d59c;
 	font-family: var(--font-sans);
-	font-size: 0.85rem;
+	font-size: 0.9rem;
 	animation: courtyard-hint-bounce 1.5s ease-in-out infinite;
 }
 
@@ -672,6 +1175,10 @@ html:has(.home-hero) #top-row {
 
 	.courtyard-lantern,
 	.courtyard-gap__eye,
+	.courtyard-speech__butterfly,
+	.courtyard-kasumi,
+	.courtyard-eaves-prop,
+	.home-hero__yinyang,
 	.home-hero__title > span:first-child {
 		animation: none !important;
 	}

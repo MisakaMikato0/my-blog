@@ -701,16 +701,22 @@ const statBoxes: {
 		});
 	}
 
-	async function initHomeDataLayer() {
+	function initHomeDataLayer() {
 		cleanupHomeDataLayer();
 		if (!window.matchMedia("(min-width: 769px)").matches) return;
 		const layer = document.getElementById("home-data-layer");
 		if (!layer) return;
-		await waitForPageLoaderHidden();
-		if (!layer.isConnected) return;
-		initVisitStats(layer);
-		cleanups.push(bootHomeGuide(layer));
-		cleanups.push(bootHomeIndexScene(layer));
+		const controller = new AbortController();
+		cleanups.push(() => controller.abort());
+		// 提前排好卡片、推板角色与剧场，等遮罩退完才观察入场，避免在遮罩后偷跑或退场瞬间闪烁。
+		const revealed = waitForPageLoaderHidden({ signal: controller.signal });
+		cleanups.push(bootHomeGuide(layer, revealed));
+		cleanups.push(bootHomeIndexScene(layer, revealed));
+		void revealed.then(() => {
+			if (!controller.signal.aborted && layer.isConnected) {
+				initVisitStats(layer);
+			}
+		});
 	}
 
 	bindHomeLayer({ id: "data-layer", boot: initHomeDataLayer, teardown: cleanupHomeDataLayer });

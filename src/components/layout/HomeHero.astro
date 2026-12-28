@@ -7,6 +7,9 @@ import { i18n } from "@/i18n/translation";
 import { COURTYARD_GREETING_TEXT } from "@/utils/home-courtyard-motion";
 
 const { hero } = homeConfig;
+const cleanOccupation = (homeConfig.occupation || "")
+	.trim()
+	.replace(/^\[|\]$/g, "");
 ---
 
 <section
@@ -18,19 +21,46 @@ const { hero } = homeConfig;
 	<HeroCourtyard greetingText={COURTYARD_GREETING_TEXT} />
 
 	<header class="home-hero__identity" data-hero-title>
-		<h1 class="home-hero__title">
-			<span>{homeConfig.displayName || homeConfig.name}</span>
-			<span class="sr-only">{i18n(I18nKey.techBlogSuffix)}</span>
-		</h1>
-		{homeConfig.occupation && (
-			<p class="home-hero__occupation">{homeConfig.occupation}</p>
+		<div class="home-hero__kicker" aria-hidden="true">
+			<svg class="home-hero__yinyang" viewBox="0 0 24 24" fill="none">
+				<circle cx="12" cy="12" r="10.5" fill="#fff5f8" stroke="#f3ce8e" stroke-width="1.4" />
+				<path
+					d="M12 1.5A10.5 10.5 0 0 1 12 22.5A5.25 5.25 0 0 1 12 12A5.25 5.25 0 0 0 12 1.5Z"
+					fill="#d63b64"
+				/>
+				<circle cx="12" cy="6.75" r="1.75" fill="#d63b64" />
+				<circle cx="12" cy="17.25" r="1.75" fill="#fff5f8" />
+			</svg>
+			<span class="home-hero__kicker-text">東方妖々夢 ❖ 冥界 · 白玉楼</span>
+			<span class="home-hero__kicker-rule"></span>
+		</div>
+
+		<div class="home-hero__title-row">
+			<h1 class="home-hero__title">
+				<span>{homeConfig.displayName || homeConfig.name}</span>
+				<span class="sr-only">{i18n(I18nKey.techBlogSuffix)}</span>
+			</h1>
+			<span class="home-hero__hanko" aria-hidden="true">
+				<span>白玉</span>
+				<span>楼主</span>
+			</span>
+		</div>
+
+		{cleanOccupation && (
+			<p class="home-hero__occupation">
+				<span class="home-hero__ofuda-seal" aria-hidden="true">符</span>
+				<span class="home-hero__occupation-text">{cleanOccupation}</span>
+				<span class="home-hero__ofuda-sakura" aria-hidden="true">❀</span>
+			</p>
 		)}
 	</header>
 
 	{hero.contact && <HeroContact contact={hero.contact} />}
 
 	<div class="home-hero__scroll-hint" data-courtyard-hint aria-hidden="true">
-		<span>向下滚动 · 幽幽子正在走来</span>
+		<span class="home-hero__hint-sakura">❀</span>
+		<span data-courtyard-hint-text>向下滚动 · 幽幽子正在走来</span>
+		<span class="home-hero__hint-sakura">❀</span>
 	</div>
 </section>
 

@@ -4,15 +4,28 @@
 
 .home-blinds {
 	position: relative;
-	z-index: 1;
+	z-index: 3;
 	width: 100vw;
 	margin-right: calc(50% - 50vw);
 	margin-left: calc(50% - 50vw);
 	isolation: isolate;
+	/* 数据层到底后保留半屏阅读行程。扇子从下方场景进入视口时才启动。 */
+	padding-top: 50dvh;
+}
+
+/* 占位区已经滚进视口时，仍能操作停在原位的数据层卡片与天气模块。 */
+.home-blinds[data-fan-hold] {
+	pointer-events: none;
 }
 
 .home-data-layer {
 	z-index: 2;
+}
+
+/* 数据层（含底部天气模块）可能高过视口，滚到最底行才粘滞停住，整体交给双折扇换幕。 */
+.home-page:has(> .home-blinds[data-fan-hold]) > .home-data-layer {
+	position: sticky;
+	top: min(0px, calc(100dvh - var(--home-data-layer-h, 58rem)));
 }
 
 /* 初始化失败或动效停用时整层折叠，不能只藏舞台、留下两屏空白占位。 */
@@ -93,21 +106,88 @@
 	will-change: transform;
 }
 
-/* 百叶揭示：和页面背景同色，横条从下往上错峰揭开，不做磨砂。 */
-.home-blinds__reveal-glass {
-	position: absolute;
+/* 两层共用扇钉。外层转动半平面裁口，内层反转画稿，画面只随另一根大骨转动。 */
+.home-fans {
+	/* 白玉楼樱花幽冥折扇配色：暮紫冥空、西行妖绯樱雾、黛紫群峰、泥金飞白与紫檀描金漆骨 */
+	--fan-sky-top: #4b3970;
+	--fan-sky: #a96d9d;
+	--fan-mist: #ffd9ec;
+	--fan-rock: #382757;
+	--fan-cloud: #ffe8f3;
+	--fan-cloud-shadow: #dfa6c8;
+	--fan-line: #ffe5b4;
+	--fan-sun-red: #fff5fa;
+	--fan-sun-coral: #ffb6d3;
+	--fan-sun-orange: #de7bb0;
+	--fan-petal: #ffb8d6;
+	--fan-butterfly: #e9c6ff;
+	/* 扇骨固定深紫墨描边：两道墨线之间填莳绘浅金，骨面用不分明暗的紫檀幽冥漆渐变 */
+	--fan-guard-gold: #f3ce89;
+	--fan-guard-fill: #5c366e;
+	--fan-guard-shine: #fbc2dc;
+	--fan-guard-edge: #261436;
+	--fan-outline: #1c1124;
+
+	position: fixed;
 	inset: 0;
-	z-index: 4;
-	background: var(--page-bg);
+	z-index: 2;
+	overflow: hidden;
 	visibility: hidden;
+	pointer-events: none;
 }
 
-.home-blinds__entry-shutter {
+.home-fans__pivot {
+	position: absolute;
+	top: 105.3%;
+	left: 50.4%;
+	/* 原片 1260 × 946，转轴到画稿上沿 670。宽屏优先保留近扇的完整弧顶。 */
+	width: clamp(70.83dvh, 53.17vw, 78dvh);
+	aspect-ratio: 1;
+}
+
+.home-fans__pivot--far {
+	width: max(130.3dvh, 72vw);
+	transform-origin: top left;
+	transform: scaleX(-1);
+}
+
+.home-fans__sweep {
 	position: absolute;
 	inset: 0;
-	z-index: 6;
-	background: var(--page-bg);
-	visibility: hidden;
+	transform-origin: top left;
+}
+
+.home-fans__fold {
+	position: absolute;
+	top: -100%;
+	width: 100%;
+	height: 200%;
+	overflow: hidden;
+}
+
+.home-fans__leaf {
+	position: absolute;
+	left: -100%;
+	width: 200%;
+	max-width: none;
+	height: 50%;
+	transform-origin: bottom center;
+}
+
+.home-fans[data-moving] {
+	visibility: visible;
+}
+
+.home-fans[data-moving] :is(.home-fans__sweep, .home-fans__leaf) {
+	will-change: transform;
+}
+
+.home-fans__guard {
+	position: absolute;
+	top: -100%;
+	width: 10.448%;
+	height: 100%;
+	transform: translateX(-50%);
 }
 
 .home-blinds__portal,

@@ -222,7 +222,9 @@ export function mountHomeCourtyard() {
 		}
 
 		if (scrollHint) {
-			const hintText = scrollHint.querySelector("span");
+			const hintText =
+				scrollHint.querySelector("[data-courtyard-hint-text]") ??
+				scrollHint.querySelector("span");
 			if (hintText) {
 				hintText.textContent = state.greetingComplete
 					? "继续向下 · 探索白玉楼"

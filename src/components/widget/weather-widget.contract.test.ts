@@ -7,6 +7,11 @@ const source = fs.readFileSync(
 	"utf8",
 );
 
+const danmakuControllerSource = fs.readFileSync(
+	path.resolve(process.cwd(), "src/utils/weather-danmaku-controller.ts"),
+	"utf8",
+);
+
 describe("天气组件新版布局契约", () => {
 	it("保留原天气接口，并使用预览页同款横向/竖向场景骨架", () => {
 		expect(source).toContain(
@@ -37,10 +42,21 @@ describe("天气组件新版布局契约", () => {
 		expect(homeMobile).toContain("<WeatherWidget />");
 	});
 
-	it("使用桌面右侧横移入场动画并提供减少动态效果回退", () => {
-		expect(source).toContain("weather-widget-enter-from-right");
-		expect(source).toContain("weather-widget--enter-from-right");
-		expect(source).toContain("1.25s cubic-bezier(0.22, 0.8, 0.24, 1)");
+	it("桌面端使用东方弹幕飞出再归位拼合入场动画，并提供减少动态效果回退", () => {
+		expect(source).toContain("data-weather-danmaku");
+		expect(source).toContain("data-weather-spell");
+		expect(source).toContain("setupWeatherDanmakuEnter");
+		expect(source).toContain('data-danmaku-state="primed"');
+		expect(source).toContain('data-danmaku-state="playing"');
+		expect(source).toContain('data-danmaku-state="assembled"');
+		expect(source).toContain('data-danmaku-piece="visible"');
+
+		expect(danmakuControllerSource).toContain("scale-sakura");
+		expect(danmakuControllerSource).toContain("ofuda-crimson");
+		expect(danmakuControllerSource).toContain("butterfly-sakura");
+		expect(danmakuControllerSource).toContain("waitForPageLoaderHidden");
+
+		expect(source).not.toContain("weather-widget--enter-from-right");
 		expect(source).not.toContain("weather-widget__legacy");
 		expect(source).not.toContain("weather-widget__header");
 		expect(source).not.toContain("weather-widget__extended");

@@ -221,6 +221,13 @@ const pollutantItems = extendedItems.filter((item) =>
 	<div class="layout-frame__wash" aria-hidden="true"></div>
 	<div class="layout-frame__grain" aria-hidden="true"></div>
 
+	<!-- 东方Project 符卡宣言签 + 弹幕绽放与归位拼合画布（桌面端一次性入场，播完零开销） -->
+	<div class="weather-widget__spell-banner" data-weather-spell aria-hidden="true">
+		<span class="weather-widget__spell-kicker">SPELL CARD</span>
+		<span class="weather-widget__spell-name">天象「白玉楼晴雨弹幕」</span>
+	</div>
+	<canvas class="weather-widget__danmaku-canvas" data-weather-danmaku aria-hidden="true"></canvas>
+
 	<!-- 加载状态 -->
 	<div class="weather-widget__status weather-widget__status--loading" data-weather-loading>
 		<div class="weather-widget__spinner" aria-hidden="true"></div>
@@ -812,17 +819,6 @@ const pollutantItems = extendedItems.filter((item) =>
 		min-height: 0;
 	}
 
-	@keyframes weather-widget-enter-from-right {
-		from {
-			opacity: 0;
-			transform: translate3d(22%, 0, 0);
-		}
-		to {
-			opacity: 1;
-			transform: translate3d(0, 0, 0);
-		}
-	}
-
 	.weather-widget__hero {
 		min-width: 0;
 	}
@@ -1118,6 +1114,11 @@ const pollutantItems = extendedItems.filter((item) =>
 			animation: none;
 			transition: none;
 		}
+
+		.weather-widget__danmaku-canvas,
+		.weather-widget__spell-banner {
+			display: none !important;
+		}
 	}
 </style>
 
@@ -1392,9 +1393,166 @@ const pollutantItems = extendedItems.filter((item) =>
 		display: none;
 	}
 
+	.weather-widget__danmaku-canvas,
+	.weather-widget__spell-banner {
+		display: none;
+		pointer-events: none;
+	}
+
 	@media (min-width: 769px) {
-		.weather-widget.layout-frame.weather-widget--enter-from-right {
-			animation: weather-widget-enter-from-right 1.25s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+		.weather-widget.layout-frame {
+			min-height: 288px;
+		}
+
+		.weather-widget.layout-frame .weather-widget__visual,
+		.weather-widget.layout-frame .layout-frame__wash,
+		.weather-widget.layout-frame .layout-frame__grain {
+			border-radius: inherit;
+			overflow: hidden;
+		}
+
+		/* 弹幕舞台画布：四周外扩出血区，让东方螺旋弹幕先飞出卡片范围再回旋归位拼合 */
+		.weather-widget.layout-frame .weather-widget__danmaku-canvas {
+			position: absolute;
+			inset: -52px -84px;
+			z-index: 6;
+			display: block;
+			width: calc(100% + 168px);
+			height: calc(100% + 104px);
+			pointer-events: none;
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="assembled"] .weather-widget__danmaku-canvas {
+			display: none;
+		}
+
+		/* 东方 STG 符卡宣言条 */
+		.weather-widget.layout-frame .weather-widget__spell-banner {
+			position: absolute;
+			top: 12px;
+			right: 16px;
+			z-index: 7;
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 5px 12px 5px 9px;
+			border: 1px solid rgb(255 182 213 / 0.62);
+			border-right: 3px solid #ff4d8d;
+			border-radius: 999px 4px 4px 999px;
+			background: linear-gradient(90deg, rgb(24 11 32 / 0.88), rgb(64 18 46 / 0.92));
+			box-shadow:
+				0 10px 26px rgb(18 6 26 / 0.35),
+				0 0 18px rgb(255 92 147 / 0.32);
+			color: #fff6fa;
+			opacity: 0;
+			transform: translate3d(26px, -4px, 0) scale(0.96);
+		}
+
+		.weather-widget__spell-kicker {
+			padding: 1px 6px;
+			border-radius: 999px;
+			background: rgb(255 77 141 / 0.28);
+			color: #ffc2d9;
+			font: 700 9px/1.3 var(--font-mono, monospace);
+			letter-spacing: 0.12em;
+		}
+
+		.weather-widget__spell-name {
+			font-size: 12px;
+			font-weight: 800;
+			letter-spacing: 0.06em;
+			text-shadow: 0 1px 10px rgb(255 112 166 / 0.55);
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="playing"] .weather-widget__spell-banner {
+			animation: weather-danmaku-spell-cutin 1.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+		}
+
+		@keyframes weather-danmaku-spell-cutin {
+			0% {
+				opacity: 0;
+				transform: translate3d(32px, -6px, 0) scale(0.94);
+			}
+			16%,
+			72% {
+				opacity: 1;
+				transform: translate3d(0, 0, 0) scale(1);
+			}
+			100% {
+				opacity: 0;
+				transform: translate3d(-14px, -4px, 0) scale(0.98);
+			}
+		}
+
+		/* 同步测量态：当接口尚在请求中时瞬时读取真实子网格坐标，不产生可见绘制 */
+		.weather-widget.layout-frame[data-danmaku-measuring="true"] .weather-widget__content.weather-hidden {
+			display: block !important;
+			visibility: hidden !important;
+			pointer-events: none !important;
+		}
+
+		/* 预备态与弹幕飞行态：放开 overflow 让弹幕越界绽放，卡片底壳与子块按命中时序逐一结晶成型 */
+		.weather-widget.layout-frame[data-danmaku-state="primed"],
+		.weather-widget.layout-frame[data-danmaku-state="playing"] {
+			overflow: visible;
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="primed"],
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]),
+		:global(:root:not(.dark)) .weather-widget.layout-frame[data-danmaku-state="primed"],
+		:global(:root:not(.dark))
+			.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]) {
+			border-color: transparent;
+			background: transparent;
+			box-shadow: none;
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__visual,
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .layout-frame__wash,
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .layout-frame__grain,
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__status,
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__content,
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]) .weather-widget__visual,
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]) .layout-frame__wash,
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]) .layout-frame__grain,
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not([data-danmaku-shell="visible"]) .weather-widget__status {
+			opacity: 0;
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="playing"] {
+			transition:
+				border-color 320ms ease,
+				box-shadow 420ms ease,
+				background-color 320ms ease;
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="playing"][data-danmaku-shell="visible"] .weather-widget__visual,
+		.weather-widget.layout-frame[data-danmaku-state="playing"][data-danmaku-shell="visible"] .layout-frame__wash,
+		.weather-widget.layout-frame[data-danmaku-state="playing"][data-danmaku-shell="visible"] .layout-frame__grain,
+		.weather-widget.layout-frame[data-danmaku-state="playing"][data-danmaku-shell="visible"] .weather-widget__status {
+			transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__content,
+		.weather-widget.layout-frame[data-danmaku-state="playing"] .weather-widget__content {
+			animation: none;
+		}
+
+		/* 各子模块弹幕命中前隐藏、命中瞬间顺着弹道落锁结晶 */
+		.weather-widget.layout-frame [data-danmaku-piece="hidden"] {
+			opacity: 0;
+			filter: brightness(1.85) saturate(1.25);
+			transform: translate3d(var(--danmaku-from-x, 0px), var(--danmaku-from-y, 10px), 0) scale(0.76);
+		}
+
+		.weather-widget.layout-frame [data-danmaku-piece="visible"] {
+			opacity: 1;
+			filter: brightness(1) saturate(1);
+			transform: translate3d(0, 0, 0) scale(1);
+			transition:
+				opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+				transform 360ms cubic-bezier(0.2, 1.18, 0.32, 1),
+				filter 380ms ease;
 		}
 	}
 
@@ -1572,6 +1730,8 @@ const pollutantItems = extendedItems.filter((item) =>
 </style>
 
 <script>
+	import { setupWeatherDanmakuEnter } from "@/utils/weather-danmaku-controller";
+
 	interface ForecastDay {
 		sunrise?: string;
 		sunset?: string;
@@ -2030,39 +2190,13 @@ const pollutantItems = extendedItems.filter((item) =>
 	}
 
 
-	function setupDesktopEnter(container: HTMLElement): (() => void) | undefined {
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		if (!window.matchMedia("(min-width: 769px)").matches) return;
-
-		const play = () => {
-			container.classList.add("weather-widget--enter-from-right");
-		};
-
-		if (typeof IntersectionObserver === "undefined") {
-			play();
-			return;
-		}
-
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
-					play();
-					observer.disconnect();
-				}
-			},
-			{ threshold: 0.18 },
-		);
-		observer.observe(container);
-		return () => observer.disconnect();
-	}
-
 	// 初始化组件
 	function initWidget(container: HTMLElement): (() => void) | undefined {
 		if (container.dataset.weatherReady === "true") return;
 		container.dataset.weatherReady = "true";
 
 		initWeatherCover(container);
-		const stopEnter = setupDesktopEnter(container);
+		const stopEnter = setupWeatherDanmakuEnter(container);
 
 		const retryBtns = Array.from(container.querySelectorAll("[data-retry-btn]"));
 		const content = container.querySelector("[data-weather-content]");

@@ -3,7 +3,7 @@ title: 把首页导航栏做成一场「白玉楼赏」：5赛道赛马娘滚动
 published: 2026-12-29
 description: 复盘白玉楼首页「白玉楼賞 · SAKURA TURF」从静态展示板到五赛道赛马娘滚动竞速舞台的设计演进、双帧运动数学、五套零重复固有技 Canvas 特效与性能守卫。
 category: 设计文档
-image: /assets/images/posts/sakura-turf-racecourse-v1.webp
+image: "api"
 tags:
   - 首页设计
   - Canvas动画

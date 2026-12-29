@@ -484,8 +484,8 @@ const serializedJsonLd = serializeJsonLd(jsonLd);
           )}
 
           {showPostCover && processedImage && (
-            <section class="post-accordion__item" data-post-accordion-item>
-              <button type="button" class="post-accordion__header" aria-expanded="false" aria-controls="post-accordion-cover">
+            <section class="post-accordion__item" data-post-accordion-item data-open>
+              <button type="button" class="post-accordion__header" aria-expanded="true" aria-controls="post-accordion-cover">
                 <span class="post-accordion__title-wrap">
                   <span class="post-accordion__title">{i18n(I18nKey.postCoverLabel)}</span>
                 </span>

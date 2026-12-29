@@ -1,8 +1,11 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import { onDestroy } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { galleryConfig } from "@/config/galleryConfig";
+
+const NETWORK_FETCH_TIMEOUT_MS = 8_000;
 
 const categories = [
 	{ value: "pc", label: "PC 横屏" },
@@ -44,9 +47,12 @@ async function fetchImages() {
 	fetching = true;
 	error = false;
 	const limitedQuantity = Math.min(Math.max(quantity, 1), maxQuantity);
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), NETWORK_FETCH_TIMEOUT_MS);
+	let succeeded = false;
 	try {
 		const url = `https://t.alcy.cc/json?${selectedCategory}${limitedQuantity > 1 ? `=${limitedQuantity}` : ""}`;
-		const response = await fetch(url);
+		const response = await fetch(url, { signal: controller.signal });
 		if (!response.ok) throw new Error("Fetch failed");
 		const data = await response.json();
 		if (data.code === 200) {
@@ -57,16 +63,27 @@ async function fetchImages() {
 			} else {
 				images = [];
 			}
+			succeeded = true;
 		} else {
 			throw new Error("API error");
 		}
 	} catch {
 		error = true;
 	} finally {
+		clearTimeout(timer);
 		fetching = false;
-		startCooldown();
+		if (succeeded) {
+			startCooldown();
+		}
 	}
 }
+
+onDestroy(() => {
+	if (cooldownTimer) {
+		clearInterval(cooldownTimer);
+		cooldownTimer = undefined;
+	}
+});
 
 function startCooldown() {
 	cooldown = 5;
@@ -167,7 +184,7 @@ function startCooldown() {
 					class="image-item net-card"
 				>
 					<div class="net-card__frame">
-						<img src={img.link} alt={`壁纸抽卡 #${idx + 1}`} loading="lazy" decoding="async" />
+						<img src={img.link} alt={`壁纸抽卡 #${idx + 1}`} loading="eager" decoding="async" />
 						<span class="net-card__num" aria-hidden="true">#{String(idx + 1).padStart(2, "0")}</span>
 						<div class="net-card__overlay">
 							<span class="net-card__zoom">✦ 放大预览</span>

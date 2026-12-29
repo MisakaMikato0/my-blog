@@ -15,11 +15,23 @@
 
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
+import { MAX_UPLOAD_FILE_SIZE } from "../../../constants/upload";
 import {
-	createUploadTokenFor,
-	deleteFile,
-	getUpyunConfig,
-} from "../gallery/upyun";
+	buildCanonicalCacheKey,
+	deleteMediaFile,
+	generateMediaPath,
+	getDefaultEdgeCache,
+	getImageContentType,
+	getMediaCdnHost,
+	hasR2Bucket,
+	PUBLIC_INDEX_CACHE_CONTROL,
+	purgeEdgeCache,
+	putMediaObject,
+} from "../gallery/r2";
+import { createUploadTokenFor } from "../gallery/upyun";
+
+const DYNAMIC_FEED_PATH = "/api/dynamic.json";
+
 import {
 	DYNAMIC_IMAGE_PREFIX,
 	deleteDynamicText,
@@ -36,13 +48,18 @@ const MAX_CONTENT_LENGTH = 5000;
 const MAX_IMAGES = 9;
 const MAX_LOCATION_LENGTH = 60;
 
-function jsonResponse(payload: unknown, status: number): Response {
+function jsonResponse(
+	payload: unknown,
+	status: number,
+	extraHeaders?: Record<string, string>,
+): Response {
 	return new Response(JSON.stringify(payload), {
 		status,
 		headers: {
 			"Cache-Control": "no-store",
 			"Content-Type": "application/json; charset=utf-8",
 			"X-Content-Type-Options": "nosniff",
+			...extraHeaders,
 		},
 	});
 }
@@ -204,9 +221,28 @@ function sortDynamics(dynamics: DynamicEntry[]): DynamicEntry[] {
 	});
 }
 
-async function handleGetFeed(env: Env): Promise<Response> {
+async function handleGetFeed(
+	request: Request,
+	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
+	const url = new URL(request.url);
+	const cache = getDefaultEdgeCache();
+	const cacheKey = buildCanonicalCacheKey(url.origin, DYNAMIC_FEED_PATH);
+	if (cache) {
+		const cached = await cache.match(cacheKey);
+		if (cached) {
+			const headers = new Headers(cached.headers);
+			headers.set("X-Dynamic-Cache", "HIT");
+			return new Response(cached.body, {
+				status: cached.status,
+				headers,
+			});
+		}
+	}
+
 	const index = await readDynamicIndex(env);
-	const cdnBase = getUpyunConfig(env).cdnHost;
+	const cdnBase = getMediaCdnHost(env);
 	const dynamics = await Promise.all(
 		index.dynamics.map(async (entry) => ({
 			...entry,
@@ -216,7 +252,57 @@ async function handleGetFeed(env: Env): Promise<Response> {
 	const items = sortDynamics(dynamics).map((entry) =>
 		toFeedItem(entry, cdnBase),
 	);
-	return jsonResponse(items, 200);
+	const response = jsonResponse(items, 200, {
+		"Cache-Control": PUBLIC_INDEX_CACHE_CONTROL,
+		"X-Dynamic-Cache": "MISS",
+	});
+	if (cache) {
+		const write = cache.put(cacheKey, response.clone()).catch(() => {});
+		if (ctx) {
+			ctx.waitUntil(write);
+		}
+	}
+	return response;
+}
+
+async function handleUpload(request: Request, env: Env): Promise<Response> {
+	if (!hasR2Bucket(env)) {
+		return errorResponse("r2_not_configured", 503);
+	}
+	let formData: FormData;
+	try {
+		formData = await request.formData();
+	} catch {
+		return errorResponse("invalid_form_data", 400);
+	}
+	const file = formData.get("file");
+	if (!(file instanceof File)) {
+		return errorResponse("missing_file", 400);
+	}
+	const ext = getExtension(file.name);
+	if (!ext) {
+		return errorResponse(
+			"invalid_file_type",
+			400,
+			"Only jpg/png/webp/gif are allowed",
+		);
+	}
+	if (file.size <= 0 || file.size > MAX_UPLOAD_FILE_SIZE) {
+		return errorResponse("file_too_large", 413, "FILE_TOO_LARGE");
+	}
+	const { path } = generateMediaPath(DYNAMIC_IMAGE_PREFIX, ext);
+	const buf = await file.arrayBuffer();
+	await putMediaObject(env, path, buf, getImageContentType(ext));
+	const cdnBase = getMediaCdnHost(env);
+	return jsonResponse(
+		{
+			ok: true,
+			path,
+			size: file.size,
+			cdnUrl: `${cdnBase}${path}`,
+		},
+		200,
+	);
 }
 
 async function handleUploadToken(
@@ -237,7 +323,11 @@ async function handleUploadToken(
 	return jsonResponse(token, 200);
 }
 
-async function handleCreate(request: Request, env: Env): Promise<Response> {
+async function handleCreate(
+	request: Request,
+	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
 	const body = await readJsonBody(request);
 	const content = asString(body.content);
 	if (!content) {
@@ -268,10 +358,15 @@ async function handleCreate(request: Request, env: Env): Promise<Response> {
 	await updateDynamicIndex(env, (index) => {
 		index.dynamics.push(entry);
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
 	return jsonResponse({ ok: true, id }, 200);
 }
 
-async function handleUpdate(request: Request, env: Env): Promise<Response> {
+async function handleUpdate(
+	request: Request,
+	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
 	const body = await readJsonBody(request);
 	const id = asString(body.id);
 	if (!validateDynamicId(id)) {
@@ -315,10 +410,15 @@ async function handleUpdate(request: Request, env: Env): Promise<Response> {
 		}
 		entry.updatedAt = new Date().toISOString();
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
-async function handleDelete(request: Request, env: Env): Promise<Response> {
+async function handleDelete(
+	request: Request,
+	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
 	const body = await readJsonBody(request);
 	const id = asString(body.id);
 	if (!validateDynamicId(id)) {
@@ -342,15 +442,20 @@ async function handleDelete(request: Request, env: Env): Promise<Response> {
 	}
 	for (const img of removedImages) {
 		try {
-			await deleteFile(env, img);
+			await deleteMediaFile(env, img);
 		} catch {
 			failures.push(img);
 		}
 	}
+	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
 	return jsonResponse({ ok: true, failedDeletes: failures }, 200);
 }
 
-async function handlePin(request: Request, env: Env): Promise<Response> {
+async function handlePin(
+	request: Request,
+	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
 	const body = await readJsonBody(request);
 	const id = asString(body.id);
 	if (!validateDynamicId(id)) {
@@ -363,20 +468,22 @@ async function handlePin(request: Request, env: Env): Promise<Response> {
 		entry.pinned = pinned;
 		entry.updatedAt = new Date().toISOString();
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
 export async function handleDynamic(
 	request: Request,
 	env: Env,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const path = url.pathname;
 	const method = request.method;
 
 	try {
-		if (method === "GET" && path === "/api/dynamic.json") {
-			return await handleGetFeed(env);
+		if (method === "GET" && path === DYNAMIC_FEED_PATH) {
+			return await handleGetFeed(request, env, ctx);
 		}
 
 		// 以下均为管理接口
@@ -386,7 +493,7 @@ export async function handleDynamic(
 
 		if (method === "GET" && path === "/api/dynamic/manage/list") {
 			const index = await readDynamicIndex(env);
-			const cdnBase = getUpyunConfig(env).cdnHost;
+			const cdnBase = getMediaCdnHost(env);
 			const dynamics = await Promise.all(
 				index.dynamics.map(async (entry) => ({
 					...entry,
@@ -395,23 +502,26 @@ export async function handleDynamic(
 			);
 			return jsonResponse({ cdnBase, dynamics: sortDynamics(dynamics) }, 200);
 		}
+		if (method === "POST" && path === "/api/dynamic/upload") {
+			return await handleUpload(request, env);
+		}
 		if (method === "POST" && path === "/api/dynamic/upload-token") {
 			return await handleUploadToken(request, env);
 		}
 		if (method === "POST" && path === "/api/dynamic/manage") {
-			return await handleCreate(request, env);
+			return await handleCreate(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/dynamic/manage/verify") {
 			return jsonResponse({ ok: true }, 200);
 		}
 		if (method === "POST" && path === "/api/dynamic/manage/update") {
-			return await handleUpdate(request, env);
+			return await handleUpdate(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/dynamic/manage/delete") {
-			return await handleDelete(request, env);
+			return await handleDelete(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/dynamic/manage/pin") {
-			return await handlePin(request, env);
+			return await handlePin(request, env, ctx);
 		}
 
 		return errorResponse("not_found", 404);
@@ -438,7 +548,10 @@ export async function handleDynamic(
 		if (message === "dynamic_not_found") {
 			return errorResponse("dynamic_not_found", 404);
 		}
-		if (message.startsWith("UPYUN_* environment variables")) {
+		if (
+			message.startsWith("UPYUN_* environment variables") ||
+			message.includes("MEDIA_BUCKET is not configured")
+		) {
 			return errorResponse("not_configured", 503);
 		}
 		console.error("dynamic handler error:", message);

@@ -32,14 +32,6 @@ interface AdminEntry {
 	updatedAt: string;
 }
 
-interface UploadTokenDto {
-	policy: string;
-	signature: string;
-	uploadUrl: string;
-	path: string;
-	cdnUrl: string;
-}
-
 type ToastKind = "success" | "error" | "info";
 type UploadStatus = "queued" | "uploading" | "success" | "error";
 
@@ -215,14 +207,18 @@ function resetForm() {
 	pinned = false;
 }
 
-function xhrUpload(
+function xhrUpload<T>(
 	urlStr: string,
 	form: FormData,
 	onProgress: (ratio: number) => void,
-): Promise<unknown> {
+	authToken?: string | null,
+): Promise<T> {
 	return new Promise((resolve, reject) => {
 		const xhr = new XMLHttpRequest();
 		xhr.open("POST", urlStr);
+		if (authToken) {
+			xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+		}
 		xhr.upload.onprogress = (e) => {
 			if (e.lengthComputable) onProgress(e.loaded / e.total);
 		};
@@ -231,9 +227,9 @@ function xhrUpload(
 			if (err) reject(err);
 			else {
 				try {
-					resolve(JSON.parse(xhr.responseText));
+					resolve(JSON.parse(xhr.responseText) as T);
 				} catch {
-					resolve(null);
+					resolve(null as T);
 				}
 			}
 		};
@@ -265,24 +261,24 @@ async function handleFiles(files: File[]) {
 		updateUpload(item.id, { status: "uploading", progress: 0 });
 		try {
 			file = await prepareUploadImage(file);
-			const tok = await api<UploadTokenDto>("/api/dynamic/upload-token", {
-				method: "POST",
-				body: JSON.stringify({ filename: file.name }),
-			});
 			const form = new FormData();
-			form.append("policy", tok.policy);
-			form.append("signature", tok.signature);
 			form.append("file", file);
-			await xhrUpload(tok.uploadUrl, form, (p) =>
-				updateUpload(item.id, { progress: p }),
+			const uploaded = await xhrUpload<{
+				path: string;
+				cdnUrl: string;
+			}>(
+				"/api/dynamic/upload",
+				form,
+				(p) => updateUpload(item.id, { progress: p }),
+				token,
 			);
 			await lockImages(async () => {
 				formImages = [
 					...formImages,
 					{
-						path: tok.path,
+						path: uploaded.path,
 						alt: file.name.replace(/\.[^.]+$/, ""),
-						cdnUrl: tok.cdnUrl,
+						cdnUrl: uploaded.cdnUrl,
 					},
 				];
 			});

@@ -4,14 +4,16 @@ import { i18n } from "@i18n/translation";
 import Icon from "@/components/common/Icon.svelte";
 import { galleryConfig } from "@/config/galleryConfig";
 import { UPLOAD_CONCURRENCY } from "@/constants/upload";
+import { clearGalleryIndexCache } from "@/utils/gallery-index-client";
 import {
 	FILE_TOO_LARGE,
+	generateUploadThumb,
 	getUpyunUploadError,
 	prepareUploadImage,
 } from "@/utils/prepare-upload-image";
 import { createMutex, runWithConcurrency } from "@/utils/run-with-concurrency";
 import { url } from "@/utils/url-utils";
-import type { GalleryIndexDto, UploadTokenDto } from "../types";
+import type { GalleryIndexDto } from "../types";
 import AlbumForm from "./AlbumForm.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import LoginCard from "./LoginCard.svelte";
@@ -127,7 +129,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 async function loadIndex() {
 	loading = true;
 	try {
-		const data = await api<GalleryIndexDto>("/api/gallery/index");
+		const data = await api<GalleryIndexDto>("/api/gallery/index?fresh=1");
 		cdnBase = data.cdnBase || "";
 		dynamicAlbums = (data.albums || []).map((a) => ({
 			id: a.id,
@@ -210,14 +212,18 @@ function logout() {
 	dynamicAlbums = [];
 }
 
-function xhrUpload(
+function xhrUpload<T>(
 	urlStr: string,
 	form: FormData,
 	onProgress: (ratio: number) => void,
-): Promise<unknown> {
+	authToken?: string | null,
+): Promise<T> {
 	return new Promise((resolve, reject) => {
 		const xhr = new XMLHttpRequest();
 		xhr.open("POST", urlStr);
+		if (authToken) {
+			xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+		}
 		xhr.upload.onprogress = (e) => {
 			if (e.lengthComputable) onProgress(e.loaded / e.total);
 		};
@@ -226,9 +232,9 @@ function xhrUpload(
 			if (err) reject(err);
 			else {
 				try {
-					resolve(JSON.parse(xhr.responseText));
+					resolve(JSON.parse(xhr.responseText) as T);
 				} catch {
-					resolve(null);
+					resolve(null as T);
 				}
 			}
 		};
@@ -265,21 +271,32 @@ async function handleFiles(files: File[]) {
 		updateUpload(item.id, { status: "uploading", progress: 0 });
 		try {
 			file = await prepareUploadImage(file);
-			const tok = await api<UploadTokenDto>("/api/gallery/upload-token", {
-				method: "POST",
-				body: JSON.stringify({ albumId, filename: file.name }),
-			});
+			const thumb = await generateUploadThumb(file);
 			const form = new FormData();
-			form.append("policy", tok.policy);
-			form.append("signature", tok.signature);
+			form.append("albumId", albumId);
 			form.append("file", file);
-			await xhrUpload(tok.uploadUrl, form, (p) =>
-				updateUpload(item.id, { progress: p }),
+			if (thumb) {
+				form.append("thumb", thumb);
+			}
+			const uploaded = await xhrUpload<{
+				path: string;
+				thumb?: string;
+				size: number;
+			}>(
+				"/api/gallery/upload",
+				form,
+				(p) => updateUpload(item.id, { progress: p }),
+				token,
 			);
 			await lockComplete(async () => {
 				await api("/api/gallery/complete", {
 					method: "POST",
-					body: JSON.stringify({ albumId, path: tok.path, size: file.size }),
+					body: JSON.stringify({
+						albumId,
+						path: uploaded.path,
+						thumb: uploaded.thumb,
+						size: uploaded.size ?? file.size,
+					}),
 				});
 			});
 			updateUpload(item.id, { status: "success", progress: 1 });
@@ -301,6 +318,7 @@ async function handleFiles(files: File[]) {
 		}
 	});
 
+	clearGalleryIndexCache();
 	await loadIndex();
 	if (!failed) {
 		toast("success", i18n(I18nKey.galleryAdminUploadSuccess));
@@ -321,6 +339,7 @@ async function handleCreateAlbum(draft: AlbumDraft) {
 		});
 		createOpen = false;
 		selectedAlbumId = draft.id;
+		clearGalleryIndexCache();
 		await loadIndex();
 		toast("success", i18n(I18nKey.galleryAdminCreateSuccess));
 	} catch (e) {
@@ -337,6 +356,7 @@ async function handleUpdateAlbum(draft: AlbumDraft) {
 		body: JSON.stringify(draft),
 	});
 	editingAlbum = null;
+	clearGalleryIndexCache();
 	await loadIndex();
 	toast("success", i18n(I18nKey.galleryAdminSaveSuccess));
 }
@@ -354,6 +374,7 @@ function requestDeletePhoto(photo: AdminPhoto) {
 				method: "POST",
 				body: JSON.stringify({ albumId, path: photo.path }),
 			});
+			clearGalleryIndexCache();
 			await loadIndex();
 		},
 	};
@@ -373,6 +394,7 @@ function requestDeleteAlbum() {
 				method: "DELETE",
 			});
 			selectedAlbumId = "";
+			clearGalleryIndexCache();
 			await loadIndex();
 		},
 	};
@@ -399,6 +421,7 @@ async function setCover(photo: AdminPhoto) {
 			method: "POST",
 			body: JSON.stringify({ albumId: selectedAlbumId, path: photo.path }),
 		});
+		clearGalleryIndexCache();
 		await loadIndex();
 		toast("success", i18n(I18nKey.galleryAdminSetCover));
 	} catch (e) {

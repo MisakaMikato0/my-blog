@@ -1504,11 +1504,6 @@
 	}
 }
 
-/* --- Pre-paint hide: index.astro marks <html> before first paint --- */
-html.gallery-entrance-pending .album-card {
-	opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.album-card,
 	.polaroid-photo,

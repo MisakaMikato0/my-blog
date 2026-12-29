@@ -1,11 +1,13 @@
 /**
  * 相册索引（gallery-index.json）数据类型。
- * 索引与图片都存放在又拍云同一 bucket 内。
+ * 索引与图片存放在同一媒体存储桶内（Cloudflare R2 优先，又拍云仅作回滚兜底）。
  */
 
 export interface GalleryIndexPhoto {
 	/** bucket 内路径，含前导斜杠，如 /gallery/album/1722750000-8f3a.webp */
 	path: string;
+	/** 列表用缩略图路径，含前导斜杠，如 /gallery/.thumbs/album/1722750000-8f3a.webp */
+	thumb?: string;
 	/** 文件大小（字节） */
 	size?: number;
 	uploadedAt: string;

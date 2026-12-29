@@ -3,11 +3,12 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import { loadGalleryIndex } from "@/utils/gallery-index-client";
 import { url } from "@/utils/url-utils";
 import PhotoCard from "./PhotoCard.svelte";
 import type { GalleryIndexDto } from "./types";
 
-type Photo = { path: string; url: string };
+type Photo = { path: string; url: string; thumbUrl: string };
 
 interface Album {
 	id: string;
@@ -21,9 +22,61 @@ interface Album {
 }
 
 let album = $state<Album | null>(null);
-let error = $state(false);
+let error = $state<"" | "not_found" | "network">("");
+let retrying = $state(false);
+let currentId = "";
 
-onMount(async () => {
+function applyAlbum(data: GalleryIndexDto, id: string): boolean {
+	const cdnBase: string = data.cdnBase || "";
+	const found = data.albums.find((a) => a.id === id);
+	if (!found) {
+		return false;
+	}
+	album = {
+		id: found.id,
+		name: found.name,
+		description: found.description,
+		date: found.date,
+		location: found.location,
+		tags: found.tags,
+		cover: found.cover,
+		photos: (found.photos || []).map((p) => ({
+			path: p.path,
+			url: `${cdnBase}${p.path}`,
+			thumbUrl: `${cdnBase}${p.thumb || p.path}`,
+		})),
+	};
+	error = "";
+	syncPageMeta(found.name);
+	return true;
+}
+
+async function loadAlbum(id: string) {
+	try {
+		const latest = await loadGalleryIndex((data) => {
+			applyAlbum(data, id);
+		});
+		if (!applyAlbum(latest, id)) {
+			album = null;
+			error = "not_found";
+		}
+	} catch {
+		if (!album) {
+			error = "network";
+		}
+	} finally {
+		retrying = false;
+	}
+}
+
+async function retryLoad() {
+	if (!currentId) return;
+	retrying = true;
+	error = "";
+	await loadAlbum(currentId);
+}
+
+onMount(() => {
 	const segments = window.location.pathname.split("/").filter(Boolean);
 	const id =
 		segments.length >= 2
@@ -33,33 +86,8 @@ onMount(async () => {
 		window.location.replace(url("/gallery/"));
 		return;
 	}
-	try {
-		const res = await fetch("/api/gallery/index");
-		const data = (await res.json()) as GalleryIndexDto;
-		if (!res.ok || !data?.albums) throw new Error("bad response");
-		const cdnBase: string = data.cdnBase || "";
-		const found = data.albums.find((a) => a.id === id);
-		if (!found) {
-			error = true;
-			return;
-		}
-		album = {
-			id: found.id,
-			name: found.name,
-			description: found.description,
-			date: found.date,
-			location: found.location,
-			tags: found.tags,
-			cover: found.cover,
-			photos: (found.photos || []).map((p) => ({
-				path: p.path,
-				url: `${cdnBase}${p.path}`,
-			})),
-		};
-		syncPageMeta(found.name);
-	} catch {
-		error = true;
-	}
+	currentId = id;
+	void loadAlbum(id);
 });
 
 function syncPageMeta(name: string): void {
@@ -92,10 +120,26 @@ const coverUrl = $derived(
 		<div class="gallery-board gallery-panel">
 			<div class="gallery-empty-box">
 				<p class="gallery-empty-kaomoji" aria-hidden="true">(´；ω；｀)</p>
-				<p class="gallery-empty-title">{i18n(I18nKey.galleryAlbumNotFound)}</p>
-				<a class="album-hero__back album-hero__back--plain mt-3" href={url("/gallery/")}>
-					{i18n(I18nKey.galleryAdminBackToGallery)}
-				</a>
+				<p class="gallery-empty-title">
+					{error === "network"
+						? i18n(I18nKey.galleryLoadError)
+						: i18n(I18nKey.galleryAlbumNotFound)}
+				</p>
+				<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+					{#if error === "network"}
+						<button
+							type="button"
+							class="album-hero__back album-hero__back--plain"
+							disabled={retrying}
+							onclick={retryLoad}
+						>
+							{retrying ? i18n(I18nKey.galleryAdminLoading) : "重试加载"}
+						</button>
+					{/if}
+					<a class="album-hero__back album-hero__back--plain" href={url("/gallery/")}>
+						{i18n(I18nKey.galleryAdminBackToGallery)}
+					</a>
+				</div>
 			</div>
 		</div>
 	{:else if !album}
@@ -163,7 +207,12 @@ const coverUrl = $derived(
 			{#if album.photos.length > 0}
 				<div class="gallery-masonry" style="column-count: 2; column-gap: 0.75rem;">
 					{#each album.photos as photo (photo.path)}
-						<PhotoCard src={photo.url} albumId={album.id} alt={photo.path} />
+						<PhotoCard
+							src={photo.url}
+							thumbSrc={photo.thumbUrl}
+							albumId={album.id}
+							alt={photo.path}
+						/>
 					{/each}
 				</div>
 			{:else}

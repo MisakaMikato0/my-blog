@@ -4,6 +4,7 @@
 
 export interface GalleryIndexPhotoDto {
 	path: string;
+	thumb?: string;
 	size?: number;
 	uploadedAt: string;
 }

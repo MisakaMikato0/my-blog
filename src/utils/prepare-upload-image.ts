@@ -104,9 +104,14 @@ export function getUpyunUploadError(
 	status: number,
 	body: string,
 ): Error | null {
-	let data: { code?: unknown; message?: unknown } | null = null;
+	let data: { code?: unknown; message?: unknown; error?: unknown } | null =
+		null;
 	try {
-		data = JSON.parse(body) as { code?: unknown; message?: unknown };
+		data = JSON.parse(body) as {
+			code?: unknown;
+			message?: unknown;
+			error?: unknown;
+		};
 	} catch {
 		data = null;
 	}
@@ -120,9 +125,51 @@ export function getUpyunUploadError(
 	const message =
 		typeof data?.message === "string" && data.message
 			? data.message
-			: `HTTP ${status || code}`;
-	if (/file too large/i.test(message)) {
+			: typeof data?.error === "string" && data.error
+				? data.error
+				: `HTTP ${status || code}`;
+	if (/file too large/i.test(message) || status === 413) {
 		return new Error(FILE_TOO_LARGE);
 	}
 	return new Error(message);
+}
+
+/**
+ * 为相册新上传图片生成宽度上限 640px 的 WebP 缩略图。
+ * 失败或 GIF 动图时返回 null（调用方自动回退原图）。
+ */
+export async function generateUploadThumb(
+	file: File,
+	maxWidth = 640,
+	quality = 0.78,
+): Promise<File | null> {
+	if (file.type === "image/gif" || typeof createImageBitmap !== "function") {
+		return null;
+	}
+	let bitmap: ImageBitmap;
+	try {
+		bitmap = await createImageBitmap(file);
+	} catch {
+		return null;
+	}
+	try {
+		const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+		const width = Math.max(1, Math.round(bitmap.width * scale));
+		const height = Math.max(1, Math.round(bitmap.height * scale));
+		const canvas = document.createElement("canvas");
+		canvas.width = width;
+		canvas.height = height;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return null;
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = "high";
+		ctx.drawImage(bitmap, 0, 0, width, height);
+		const blob = await canvasToBlob(canvas, "image/webp", quality);
+		if (!blob || blob.size === 0 || blob.size >= file.size) return null;
+		return new File([blob], replaceExtension(file.name, "webp"), {
+			type: "image/webp",
+		});
+	} finally {
+		bitmap.close();
+	}
 }

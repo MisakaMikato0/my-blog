@@ -54,10 +54,10 @@ export default {
 			return handleGithubContributions(request, env, ctx);
 		}
 		if (url.pathname.startsWith("/api/gallery/")) {
-			return handleGallery(request, env);
+			return handleGallery(request, env, ctx);
 		}
 		if (url.pathname.startsWith("/api/dynamic")) {
-			return handleDynamic(request, env);
+			return handleDynamic(request, env, ctx);
 		}
 
 		// 动态相册兜底：/gallery/{id}/ 在静态构建中不存在时，

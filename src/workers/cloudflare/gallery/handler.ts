@@ -14,27 +14,46 @@
  * 将来接入 Cloudflare Access 时仅需修改 checkAdmin 一处）。
  */
 
-import type { GalleryIndexResponse } from "./types";
+import { MAX_UPLOAD_FILE_SIZE } from "../../../constants/upload";
+import { runWithConcurrency } from "../../../utils/run-with-concurrency";
 import {
-	createUploadToken,
-	deleteFile,
-	getUpyunConfig,
-	readIndex,
-	updateIndex,
-} from "./upyun";
+	buildCanonicalCacheKey,
+	deleteMediaFile,
+	generateMediaPath,
+	getDefaultEdgeCache,
+	getImageContentType,
+	getMediaCdnHost,
+	hasR2Bucket,
+	PUBLIC_INDEX_CACHE_CONTROL,
+	purgeEdgeCache,
+	putMediaObject,
+	readMediaIndex,
+	updateMediaIndex,
+} from "./r2";
+import type { GalleryIndexResponse } from "./types";
+import { createUploadToken } from "./upyun";
+
+const GALLERY_INDEX_PATH = "/api/gallery/index";
+const MAX_THUMB_FILE_SIZE = 2 * 1024 * 1024;
+const DELETE_CONCURRENCY = 5;
 
 const ALBUM_ID_RE = /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/i;
 const FILE_EXT_RE = /\.(jpe?g|png|webp|gif)$/i;
 
 type GalleryEnv = Env;
 
-function jsonResponse(payload: unknown, status: number): Response {
+function jsonResponse(
+	payload: unknown,
+	status: number,
+	extraHeaders?: Record<string, string>,
+): Response {
 	return new Response(JSON.stringify(payload), {
 		status,
 		headers: {
 			"Cache-Control": "no-store",
 			"Content-Type": "application/json; charset=utf-8",
 			"X-Content-Type-Options": "nosniff",
+			...extraHeaders,
 		},
 	});
 }
@@ -108,6 +127,15 @@ function validatePhotoPath(albumId: string, path: string): boolean {
 	);
 }
 
+function validateThumbPath(albumId: string, path: string): boolean {
+	return (
+		typeof path === "string" &&
+		path.startsWith(`/gallery/.thumbs/${albumId}/`) &&
+		/\.webp$/i.test(path) &&
+		!path.includes("..")
+	);
+}
+
 function getExtension(filename: string): string | null {
 	const m = filename.toLowerCase().match(FILE_EXT_RE);
 	if (!m) return null;
@@ -116,15 +144,120 @@ function getExtension(filename: string): string | null {
 	return ext === "jpeg" ? "jpg" : ext;
 }
 
-async function handleGetIndex(env: GalleryEnv): Promise<Response> {
-	const index = await readIndex(env);
-	const cdnBase = getUpyunConfig(env).cdnHost;
+async function handleGetIndex(
+	request: Request,
+	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
+	const url = new URL(request.url);
+	const bypassCache = url.searchParams.has("fresh");
+	const cache = bypassCache ? undefined : getDefaultEdgeCache();
+	const cacheKey = buildCanonicalCacheKey(url.origin, GALLERY_INDEX_PATH);
+
+	if (cache) {
+		const cached = await cache.match(cacheKey);
+		if (cached) {
+			const headers = new Headers(cached.headers);
+			headers.set("X-Gallery-Cache", "HIT");
+			return new Response(cached.body, {
+				status: cached.status,
+				headers,
+			});
+		}
+	}
+
+	const index = await readMediaIndex(env);
+	const cdnBase = getMediaCdnHost(env);
 	const payload: GalleryIndexResponse = { ...index, cdnBase };
-	return jsonResponse(payload, 200);
+	const response = jsonResponse(payload, 200, {
+		"Cache-Control": bypassCache ? "no-store" : PUBLIC_INDEX_CACHE_CONTROL,
+		"X-Gallery-Cache": bypassCache ? "BYPASS" : "MISS",
+	});
+	if (cache) {
+		const write = cache.put(cacheKey, response.clone()).catch(() => {});
+		if (ctx) {
+			ctx.waitUntil(write);
+		}
+	}
+	return response;
 }
 
 async function handleVerify(): Promise<Response> {
 	return jsonResponse({ ok: true }, 200);
+}
+
+async function handleUpload(
+	request: Request,
+	env: GalleryEnv,
+): Promise<Response> {
+	if (!hasR2Bucket(env)) {
+		return errorResponse("r2_not_configured", 503);
+	}
+	let formData: FormData;
+	try {
+		formData = await request.formData();
+	} catch {
+		return errorResponse("invalid_form_data", 400);
+	}
+	const albumId = asString(formData.get("albumId"));
+	if (!validateAlbumId(albumId)) {
+		return errorResponse("invalid_album_id", 400);
+	}
+	const file = formData.get("file");
+	if (!(file instanceof File)) {
+		return errorResponse("missing_file", 400);
+	}
+	const ext = getExtension(file.name);
+	if (!ext) {
+		return errorResponse(
+			"invalid_file_type",
+			400,
+			"Only jpg/png/webp/gif are allowed",
+		);
+	}
+	if (file.size <= 0 || file.size > MAX_UPLOAD_FILE_SIZE) {
+		return errorResponse("file_too_large", 413, "FILE_TOO_LARGE");
+	}
+
+	const { path, stem } = generateMediaPath(`/gallery/${albumId}`, ext);
+	const cdnBase = getMediaCdnHost(env);
+	const thumbEntry = formData.get("thumb");
+	const thumbFile =
+		thumbEntry instanceof File &&
+		thumbEntry.size > 0 &&
+		thumbEntry.size <= MAX_THUMB_FILE_SIZE &&
+		thumbEntry.type === "image/webp"
+			? thumbEntry
+			: null;
+	const thumbPath = thumbFile
+		? `/gallery/.thumbs/${albumId}/${stem}.webp`
+		: undefined;
+
+	const tasks: Promise<void>[] = [
+		file
+			.arrayBuffer()
+			.then((buf) => putMediaObject(env, path, buf, getImageContentType(ext))),
+	];
+	if (thumbFile && thumbPath) {
+		tasks.push(
+			thumbFile
+				.arrayBuffer()
+				.then((buf) => putMediaObject(env, thumbPath, buf, "image/webp")),
+		);
+	}
+	await Promise.all(tasks);
+
+	return jsonResponse(
+		{
+			ok: true,
+			path,
+			thumb: thumbPath,
+			size: file.size,
+			cdnUrl: `${cdnBase}${path}`,
+			thumbUrl: thumbPath ? `${cdnBase}${thumbPath}` : undefined,
+		},
+		200,
+	);
 }
 
 async function handleUploadToken(
@@ -152,18 +285,25 @@ async function handleUploadToken(
 async function handleComplete(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const body = await readJsonBody(request);
 	const albumId = asString(body.albumId);
 	const path = asString(body.path);
-	if (!validateAlbumId(albumId) || !validatePhotoPath(albumId, path)) {
+	const thumbRaw = asString(body.thumb);
+	const thumb = thumbRaw ? thumbRaw : undefined;
+	if (
+		!validateAlbumId(albumId) ||
+		!validatePhotoPath(albumId, path) ||
+		(thumb && !validateThumbPath(albumId, thumb))
+	) {
 		return errorResponse("invalid_path", 400);
 	}
 	const size =
 		typeof body.size === "number" && Number.isFinite(body.size)
 			? body.size
 			: undefined;
-	await updateIndex(env, (index) => {
+	await updateMediaIndex(env, (index) => {
 		let album = index.albums.find((a) => a.id === albumId);
 		if (!album) {
 			// 静态相册首次上传时自动建档
@@ -179,17 +319,20 @@ async function handleComplete(
 		if (!album.photos.some((p) => p.path === path)) {
 			album.photos.push({
 				path,
+				...(thumb ? { thumb } : {}),
 				size,
 				uploadedAt: new Date().toISOString(),
 			});
 		}
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, GALLERY_INDEX_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
 async function handleDelete(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const body = await readJsonBody(request);
 	const albumId = asString(body.albumId);
@@ -197,8 +340,15 @@ async function handleDelete(
 	if (!validateAlbumId(albumId) || !validatePhotoPath(albumId, path)) {
 		return errorResponse("invalid_path", 400);
 	}
-	await deleteFile(env, path);
-	await updateIndex(env, (index) => {
+	const current = await readMediaIndex(env);
+	const existingThumb = current.albums
+		.find((a) => a.id === albumId)
+		?.photos.find((p) => p.path === path)?.thumb;
+	await deleteMediaFile(env, path);
+	if (existingThumb) {
+		await deleteMediaFile(env, existingThumb).catch(() => {});
+	}
+	await updateMediaIndex(env, (index) => {
 		const album = index.albums.find((a) => a.id === albumId);
 		if (!album) return;
 		album.photos = album.photos.filter((p) => p.path !== path);
@@ -206,12 +356,14 @@ async function handleDelete(
 			album.cover = album.photos[0]?.path;
 		}
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, GALLERY_INDEX_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
 async function handleCreateAlbum(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const body = await readJsonBody(request);
 	const id = asString(body.id).toLowerCase();
@@ -228,7 +380,7 @@ async function handleCreateAlbum(
 	const tags = asStringArray(body.tags);
 	const created = new Date().toISOString();
 
-	const result = await updateIndex(env, (index) => {
+	const result = await updateMediaIndex(env, (index) => {
 		if (index.albums.some((a) => a.id === id)) {
 			throw new Error("album_exists");
 		}
@@ -244,6 +396,7 @@ async function handleCreateAlbum(
 			photos: [],
 		});
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, GALLERY_INDEX_PATH);
 	const album = result.albums.find((a) => a.id === id);
 	return jsonResponse({ ok: true, album }, 200);
 }
@@ -251,6 +404,7 @@ async function handleCreateAlbum(
 async function handleRenameAlbum(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const body = await readJsonBody(request);
 	const id = asString(body.id).toLowerCase();
@@ -266,7 +420,7 @@ async function handleRenameAlbum(
 	const location = asString(body.location).slice(0, 60) || undefined;
 	const tags = asStringArray(body.tags);
 
-	await updateIndex(env, (index) => {
+	await updateMediaIndex(env, (index) => {
 		const album = index.albums.find((a) => a.id === id);
 		if (!album) {
 			throw new Error("album_not_found");
@@ -281,41 +435,48 @@ async function handleRenameAlbum(
 		album.location = location;
 		album.tags = tags.length > 0 ? tags : undefined;
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, GALLERY_INDEX_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
 async function handleDeleteAlbum(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const id = asString(url.searchParams.get("id")).toLowerCase();
 	if (!validateAlbumId(id)) {
 		return errorResponse("invalid_album_id", 400);
 	}
-	const index = await readIndex(env);
+	const index = await readMediaIndex(env);
 	const album = index.albums.find((a) => a.id === id);
 	if (!album?.dynamic) {
 		return errorResponse("album_not_found", 404);
 	}
-	// 尽力删除文件（忽略单文件失败，避免留下无法删除的相册）
+	// 尽力删除文件（并发执行，忽略单文件失败，避免留下无法删除的相册）
+	const targets = album.photos.flatMap((photo) =>
+		photo.thumb ? [photo.path, photo.thumb] : [photo.path],
+	);
 	const failures: string[] = [];
-	for (const photo of album.photos) {
+	await runWithConcurrency(targets, DELETE_CONCURRENCY, async (targetPath) => {
 		try {
-			await deleteFile(env, photo.path);
+			await deleteMediaFile(env, targetPath);
 		} catch {
-			failures.push(photo.path);
+			failures.push(targetPath);
 		}
-	}
-	await updateIndex(env, (cur) => {
+	});
+	await updateMediaIndex(env, (cur) => {
 		cur.albums = cur.albums.filter((a) => a.id !== id);
 	});
+	purgeEdgeCache(ctx, url.origin, GALLERY_INDEX_PATH);
 	return jsonResponse({ ok: true, failedDeletes: failures }, 200);
 }
 
 async function handleSetCover(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const body = await readJsonBody(request);
 	const albumId = asString(body.albumId);
@@ -323,7 +484,7 @@ async function handleSetCover(
 	if (!validateAlbumId(albumId) || !validatePhotoPath(albumId, path)) {
 		return errorResponse("invalid_path", 400);
 	}
-	await updateIndex(env, (index) => {
+	await updateMediaIndex(env, (index) => {
 		const album = index.albums.find((a) => a.id === albumId);
 		if (!album) {
 			throw new Error("album_not_found");
@@ -333,20 +494,22 @@ async function handleSetCover(
 		}
 		album.cover = path;
 	});
+	purgeEdgeCache(ctx, new URL(request.url).origin, GALLERY_INDEX_PATH);
 	return jsonResponse({ ok: true }, 200);
 }
 
 export async function handleGallery(
 	request: Request,
 	env: GalleryEnv,
+	ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const path = url.pathname;
 	const method = request.method;
 
 	try {
-		if (method === "GET" && path === "/api/gallery/index") {
-			return await handleGetIndex(env);
+		if (method === "GET" && path === GALLERY_INDEX_PATH) {
+			return await handleGetIndex(request, env, ctx);
 		}
 
 		// 以下均为管理接口
@@ -357,26 +520,29 @@ export async function handleGallery(
 		if (method === "POST" && path === "/api/gallery/verify") {
 			return handleVerify();
 		}
+		if (method === "POST" && path === "/api/gallery/upload") {
+			return await handleUpload(request, env);
+		}
 		if (method === "POST" && path === "/api/gallery/upload-token") {
 			return await handleUploadToken(request, env);
 		}
 		if (method === "POST" && path === "/api/gallery/complete") {
-			return await handleComplete(request, env);
+			return await handleComplete(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/gallery/delete") {
-			return await handleDelete(request, env);
+			return await handleDelete(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/gallery/album") {
-			return await handleCreateAlbum(request, env);
+			return await handleCreateAlbum(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/gallery/album/rename") {
-			return await handleRenameAlbum(request, env);
+			return await handleRenameAlbum(request, env, ctx);
 		}
 		if (method === "DELETE" && path === "/api/gallery/album") {
-			return await handleDeleteAlbum(request, env);
+			return await handleDeleteAlbum(request, env, ctx);
 		}
 		if (method === "POST" && path === "/api/gallery/album/cover") {
-			return await handleSetCover(request, env);
+			return await handleSetCover(request, env, ctx);
 		}
 
 		return errorResponse("not_found", 404);
@@ -397,7 +563,10 @@ export async function handleGallery(
 		if (message === "photo_not_found") {
 			return errorResponse("photo_not_found", 404);
 		}
-		if (message.startsWith("UPYUN_* environment variables")) {
+		if (
+			message.startsWith("UPYUN_* environment variables") ||
+			message.includes("MEDIA_BUCKET is not configured")
+		) {
 			return errorResponse("not_configured", 503);
 		}
 		console.error("gallery handler error:", message);

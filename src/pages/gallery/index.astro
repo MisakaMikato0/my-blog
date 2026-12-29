@@ -68,10 +68,6 @@ const tabs = [
 ---
 
 <MainGridLayout title={title} description={description} hasOwnH1>
-  <script is:inline>
-    // Pre-paint marker: keep local album cards hidden until the unified entrance plays
-    document.documentElement.classList.add("gallery-entrance-pending");
-  </script>
   <GalleryBackground
     client:load
     preferredSrc={bgPreferred}
@@ -451,8 +447,6 @@ const tabs = [
   <script>
     import gsap from "gsap";
 
-    const DATA_WINDOW_MS = 900;
-
     const prefersReducedMotion = () =>
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isMobile = () => window.matchMedia("(max-width: 768px)").matches;
@@ -476,25 +470,22 @@ const tabs = [
 
       gsap.fromTo(
         targets,
-        { opacity: 0, y: 24, filter: "blur(8px)" },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          filter: "blur(0px)",
-          duration: 0.55,
-          delay: 0.1,
-          stagger: 0.1,
+          duration: 0.35,
+          stagger: 0.04,
           ease: "power2.out",
           overwrite: true,
           onComplete() {
-            gsap.set(targets, { clearProps: "transform,opacity,filter" });
+            gsap.set(targets, { clearProps: "transform,opacity" });
           },
         },
       );
     }
 
     function playEntrance(localSection: HTMLElement): void {
-      document.documentElement.classList.remove("gallery-entrance-pending");
       if (entranceTimer) {
         clearTimeout(entranceTimer);
         entranceTimer = null;
@@ -530,10 +521,6 @@ const tabs = [
       );
 
       if (localSection) {
-        if (!shouldAnimate()) {
-          document.documentElement.classList.remove("gallery-entrance-pending");
-        }
-
         localObserver = new MutationObserver((mutations) => {
           if (!hasNewAlbumCards(mutations)) return;
           playEntrance(localSection);
@@ -546,7 +533,7 @@ const tabs = [
         entranceTimer = setTimeout(() => {
           entranceTimer = null;
           playEntrance(localSection);
-        }, DATA_WINDOW_MS);
+        }, 120);
       }
 
       if (networkSection) {

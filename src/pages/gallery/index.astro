@@ -15,6 +15,7 @@ import {
 	scanAlbumPhotos,
 } from "@/utils/gallery-utils";
 import { getApiUrlList } from "@/utils/image-utils";
+import { fetchBuildGalleryIndex } from "@/utils/media-snapshot";
 import { url } from "@/utils/url-utils";
 import "@/styles/pages/gallery.css";
 
@@ -43,7 +44,20 @@ const albums = galleryConfig.albums.map((album) => {
 });
 
 const totalPhotos = albums.reduce((sum, album) => sum + album.photoCount, 0);
-const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
+const initialIndex = await fetchBuildGalleryIndex();
+const initialDynamicAlbums = (initialIndex?.albums || []).filter(
+	(a) => a.dynamic === true,
+);
+const initialAlbumCount = albums.length + initialDynamicAlbums.length;
+const initialPhotoCount =
+	totalPhotos +
+	initialDynamicAlbums.reduce((sum, a) => sum + (a.photos?.length || 0), 0);
+const allTags = [
+	...new Set([
+		...albums.flatMap((a) => a.tags || []),
+		...initialDynamicAlbums.flatMap((a) => a.tags || []),
+	]),
+].sort();
 
 // 模糊背景：优先使用第一个相册封面，其次文章封面随机图接口，最后本地兜底
 const bgPreferred = albums[0]?.cover || "";
@@ -118,11 +132,11 @@ const tabs = [
         </div>
         <div class="gallery-counter-grid">
           <div class="gallery-counter-cell">
-            <span class="gallery-counter-val" data-gallery-album-count>{albums.length}</span>
+            <span class="gallery-counter-val" data-gallery-album-count>{initialAlbumCount}</span>
             <span class="gallery-counter-label">本手帐</span>
           </div>
           <div class="gallery-counter-cell">
-            <span class="gallery-counter-val" data-gallery-photo-count>{totalPhotos}</span>
+            <span class="gallery-counter-val" data-gallery-photo-count>{initialPhotoCount}</span>
             <span class="gallery-counter-label">张留影</span>
           </div>
         </div>
@@ -227,7 +241,7 @@ const tabs = [
               captionTexts={album.captionTexts}
             />
           ))}
-          <DynamicAlbums client:load />
+          <DynamicAlbums client:load initialIndex={initialIndex} />
         </div>
 
         <div

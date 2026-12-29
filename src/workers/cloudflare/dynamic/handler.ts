@@ -27,12 +27,12 @@ import {
 	PUBLIC_INDEX_CACHE_CONTROL,
 	purgeEdgeCache,
 	putMediaObject,
+	readMediaJson,
+	writeMediaText,
 } from "../gallery/r2";
 import { createUploadTokenFor } from "../gallery/upyun";
-
-const DYNAMIC_FEED_PATH = "/api/dynamic.json";
-
 import {
+	DYNAMIC_FEED_CACHE_KEY,
 	DYNAMIC_IMAGE_PREFIX,
 	deleteDynamicText,
 	readDynamicIndex,
@@ -41,6 +41,8 @@ import {
 	writeDynamicText,
 } from "./storage";
 import type { DynamicEntry, DynamicFeedItem } from "./types";
+
+const DYNAMIC_FEED_PATH = "/api/dynamic.json";
 
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif)$/i;
 const DYNAMIC_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
@@ -221,6 +223,22 @@ function sortDynamics(dynamics: DynamicEntry[]): DynamicEntry[] {
 	});
 }
 
+async function invalidateDynamicCaches(
+	env: Env,
+	ctx: Pick<ExecutionContext, "waitUntil"> | undefined,
+	origin: string,
+): Promise<void> {
+	purgeEdgeCache(ctx, origin, DYNAMIC_FEED_PATH);
+	const drop = deleteMediaFile(env, `/${DYNAMIC_FEED_CACHE_KEY}`).catch(() => {
+		// 快照删除失败不阻断写入响应，读取时可回退重新构建
+	});
+	if (ctx) {
+		ctx.waitUntil(drop);
+	} else {
+		await drop;
+	}
+}
+
 async function handleGetFeed(
 	request: Request,
 	env: Env,
@@ -234,35 +252,73 @@ async function handleGetFeed(
 		if (cached) {
 			const headers = new Headers(cached.headers);
 			headers.set("X-Dynamic-Cache", "HIT");
-			return new Response(cached.body, {
+			return new Response(request.method === "HEAD" ? null : cached.body, {
 				status: cached.status,
 				headers,
 			});
 		}
 	}
 
-	const index = await readDynamicIndex(env);
 	const cdnBase = getMediaCdnHost(env);
-	const dynamics = await Promise.all(
-		index.dynamics.map(async (entry) => ({
-			...entry,
-			content: await readDynamicText(env, entry.id),
-		})),
-	);
-	const items = sortDynamics(dynamics).map((entry) =>
-		toFeedItem(entry, cdnBase),
-	);
-	const response = jsonResponse(items, 200, {
+	let items: DynamicFeedItem[] | null = null;
+	let cacheTag = "MISS";
+
+	// 优先读取单文件快照，避免每次边缘回源产生 N+1 次 R2 请求
+	if (hasR2Bucket(env)) {
+		const snapshot = await readMediaJson<{
+			cdnBase?: string;
+			items?: DynamicFeedItem[];
+		}>(env, DYNAMIC_FEED_CACHE_KEY).catch(() => null);
+		if (
+			snapshot &&
+			snapshot.cdnBase === cdnBase &&
+			Array.isArray(snapshot.items)
+		) {
+			items = snapshot.items;
+			cacheTag = "MISS-SNAP";
+		}
+	}
+
+	if (!items) {
+		const index = await readDynamicIndex(env);
+		const dynamics = await Promise.all(
+			index.dynamics.map(async (entry) => ({
+				...entry,
+				content: await readDynamicText(env, entry.id),
+			})),
+		);
+		items = sortDynamics(dynamics).map((entry) => toFeedItem(entry, cdnBase));
+		if (hasR2Bucket(env)) {
+			const saveSnap = writeMediaText(
+				env,
+				DYNAMIC_FEED_CACHE_KEY,
+				JSON.stringify({ cdnBase, items }),
+				"application/json; charset=utf-8",
+				"no-store",
+			).catch(() => {});
+			if (ctx) {
+				ctx.waitUntil(saveSnap);
+			}
+		}
+	}
+
+	const fullResponse = jsonResponse(items, 200, {
 		"Cache-Control": PUBLIC_INDEX_CACHE_CONTROL,
-		"X-Dynamic-Cache": "MISS",
+		"X-Dynamic-Cache": cacheTag,
 	});
 	if (cache) {
-		const write = cache.put(cacheKey, response.clone()).catch(() => {});
+		const write = cache.put(cacheKey, fullResponse.clone()).catch(() => {});
 		if (ctx) {
 			ctx.waitUntil(write);
 		}
 	}
-	return response;
+	if (request.method === "HEAD") {
+		return new Response(null, {
+			status: fullResponse.status,
+			headers: fullResponse.headers,
+		});
+	}
+	return fullResponse;
 }
 
 async function handleUpload(request: Request, env: Env): Promise<Response> {
@@ -358,7 +414,7 @@ async function handleCreate(
 	await updateDynamicIndex(env, (index) => {
 		index.dynamics.push(entry);
 	});
-	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
+	await invalidateDynamicCaches(env, ctx, new URL(request.url).origin);
 	return jsonResponse({ ok: true, id }, 200);
 }
 
@@ -410,7 +466,7 @@ async function handleUpdate(
 		}
 		entry.updatedAt = new Date().toISOString();
 	});
-	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
+	await invalidateDynamicCaches(env, ctx, new URL(request.url).origin);
 	return jsonResponse({ ok: true }, 200);
 }
 
@@ -447,7 +503,7 @@ async function handleDelete(
 			failures.push(img);
 		}
 	}
-	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
+	await invalidateDynamicCaches(env, ctx, new URL(request.url).origin);
 	return jsonResponse({ ok: true, failedDeletes: failures }, 200);
 }
 
@@ -468,7 +524,7 @@ async function handlePin(
 		entry.pinned = pinned;
 		entry.updatedAt = new Date().toISOString();
 	});
-	purgeEdgeCache(ctx, new URL(request.url).origin, DYNAMIC_FEED_PATH);
+	await invalidateDynamicCaches(env, ctx, new URL(request.url).origin);
 	return jsonResponse({ ok: true }, 200);
 }
 
@@ -482,7 +538,7 @@ export async function handleDynamic(
 	const method = request.method;
 
 	try {
-		if (method === "GET" && path === DYNAMIC_FEED_PATH) {
+		if ((method === "GET" || method === "HEAD") && path === DYNAMIC_FEED_PATH) {
 			return await handleGetFeed(request, env, ctx);
 		}
 

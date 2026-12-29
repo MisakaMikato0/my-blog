@@ -159,7 +159,7 @@ async function handleGetIndex(
 		if (cached) {
 			const headers = new Headers(cached.headers);
 			headers.set("X-Gallery-Cache", "HIT");
-			return new Response(cached.body, {
+			return new Response(request.method === "HEAD" ? null : cached.body, {
 				status: cached.status,
 				headers,
 			});
@@ -178,6 +178,12 @@ async function handleGetIndex(
 		if (ctx) {
 			ctx.waitUntil(write);
 		}
+	}
+	if (request.method === "HEAD") {
+		return new Response(null, {
+			status: response.status,
+			headers: response.headers,
+		});
 	}
 	return response;
 }
@@ -508,7 +514,10 @@ export async function handleGallery(
 	const method = request.method;
 
 	try {
-		if (method === "GET" && path === GALLERY_INDEX_PATH) {
+		if (
+			(method === "GET" || method === "HEAD") &&
+			path === GALLERY_INDEX_PATH
+		) {
 			return await handleGetIndex(request, env, ctx);
 		}
 

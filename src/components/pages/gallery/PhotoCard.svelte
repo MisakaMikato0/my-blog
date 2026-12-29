@@ -5,16 +5,26 @@ interface Props {
 	albumId: string;
 	alt?: string;
 	caption?: string;
+	eager?: boolean;
+	priority?: boolean;
 }
 
-const { src, thumbSrc = "", albumId, alt = "", caption = "" }: Props = $props();
+const {
+	src,
+	thumbSrc = "",
+	albumId,
+	alt = "",
+	caption = "",
+	eager = false,
+	priority = false,
+}: Props = $props();
 
 let container: HTMLDivElement | undefined = $state();
-let visible = $state(false);
+let visible = $state(eager);
 let status = $state<"loading" | "loaded" | "error">("loading");
 
 $effect(() => {
-	if (!container) return;
+	if (eager || visible || !container) return;
 	const observer = new IntersectionObserver(
 		(entries) => {
 			if (entries[0].isIntersecting) {
@@ -53,7 +63,8 @@ function onError() {
 				<img
 					src={thumbSrc || src}
 					alt={caption || alt}
-					loading="lazy"
+					loading={eager ? "eager" : "lazy"}
+					fetchpriority={priority ? "high" : undefined}
 					decoding="async"
 					onload={onLoad}
 					onerror={onError}

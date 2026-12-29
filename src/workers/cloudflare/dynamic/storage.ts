@@ -18,6 +18,8 @@ import type { DynamicIndex } from "./types";
  */
 /** 索引文件（text 目录内） */
 export const DYNAMIC_INDEX_KEY = "dynamic/text/index.json";
+/** 预渲染后的公开动态 Feed 快照（避免冷启动 N+1 次 R2 读取） */
+export const DYNAMIC_FEED_CACHE_KEY = "dynamic/feed.json";
 /** 内容（md）目录 */
 export const DYNAMIC_TEXT_DIR = "dynamic/text";
 /** 图片目录前缀（含前导斜杠） */

@@ -16,7 +16,7 @@ import {
 export const GALLERY_INDEX_KEY = "gallery-index.json";
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export const PUBLIC_INDEX_CACHE_CONTROL =
-	"public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
+	"public, max-age=120, s-maxage=3600, stale-while-revalidate=604800";
 
 type EdgeCacheStorage = CacheStorage & {
 	readonly default?: Cache;

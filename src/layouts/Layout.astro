@@ -94,6 +94,8 @@ const siteLang = lang.replace("_", "-");
 <html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]">
   <head>
     <meta charset="UTF-8" />
+    <link rel="dns-prefetch" href="https://media.hakugyokurou.fun" />
+    <link rel="preconnect" href="https://media.hakugyokurou.fun" crossorigin />
     {siteConfig.analytics?.googleAnalyticsId && (
       <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
     )}

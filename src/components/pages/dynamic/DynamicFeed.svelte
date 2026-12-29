@@ -3,26 +3,23 @@ import type { Fancybox as FancyboxApi } from "@fancyapps/ui";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import dayjs from "dayjs";
+import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { dynamicConfig } from "@/config";
+import {
+	type DynamicFeedItem as FeedItem,
+	loadDynamicFeed,
+} from "@/utils/dynamic-feed-client";
 import { url } from "@/utils/url-utils";
 
-interface FeedImage {
-	alt: string;
-	src: string;
+interface Props {
+	initialItems?: FeedItem[] | null;
 }
 
-interface FeedItem {
-	id: string;
-	published: number;
-	html: string;
-	images: FeedImage[];
-	pinned: boolean;
-	location: string;
-}
+const { initialItems = null }: Props = $props();
 
-let items = $state<FeedItem[]>([]);
-let loading = $state(true);
+let items = $state<FeedItem[]>(initialItems ? [...initialItems] : []);
+let loading = $state(!initialItems);
 let error = $state(false);
 let year = $state("all");
 let visibleCount = $state(dynamicConfig.itemsPerPage);
@@ -57,17 +54,27 @@ function selectYear(nextYear: string) {
 	visibleCount = dynamicConfig.itemsPerPage;
 }
 
-async function load() {
-	loading = true;
+async function load(force = false) {
+	if (items.length === 0) {
+		loading = true;
+	}
 	error = false;
 	try {
-		const res = await fetch(dynamicConfig.apiUrl);
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const data = (await res.json()) as FeedItem[];
-		items = Array.isArray(data) ? data : [];
-		visibleCount = dynamicConfig.itemsPerPage;
+		await loadDynamicFeed(
+			dynamicConfig.apiUrl,
+			(data, fromCache) => {
+				if (!fromCache || data.length > 0 || items.length === 0) {
+					items = data;
+					visibleCount = dynamicConfig.itemsPerPage;
+				}
+				loading = false;
+			},
+			{ force },
+		);
 	} catch {
-		error = true;
+		if (items.length === 0) {
+			error = true;
+		}
 	} finally {
 		loading = false;
 	}
@@ -92,7 +99,7 @@ async function openLightbox(item: FeedItem, startIndex: number) {
 	);
 }
 
-$effect(() => {
+onMount(() => {
 	void load();
 });
 </script>
@@ -150,7 +157,7 @@ $effect(() => {
 			</span>
 			<p class="dynamic-state-card__title">{i18n(I18nKey.dynamicLoadError)}</p>
 			<p class="dynamic-state-card__sub">手帐暂时没连上，点下面重新试一次吧～</p>
-			<button type="button" class="dynamic-btn dynamic-btn--primary" onclick={load}>
+			<button type="button" class="dynamic-btn dynamic-btn--primary" onclick={() => load(true)}>
 				<Icon name="material-symbols:refresh-rounded" size="sm" />
 				<span>{i18n(I18nKey.dynamicAdminRefresh)}</span>
 			</button>
@@ -225,7 +232,8 @@ $effect(() => {
 									<img
 										src={img.src}
 										alt={img.alt || `动态配图 ${idx + 1}`}
-										loading="lazy"
+										loading={index < 2 ? "eager" : "lazy"}
+										fetchpriority={index === 0 && idx === 0 ? "high" : undefined}
 										decoding="async"
 									/>
 									<span class="dynamic-gallery__zoom" aria-hidden="true">

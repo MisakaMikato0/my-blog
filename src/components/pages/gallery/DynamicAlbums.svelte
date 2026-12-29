@@ -18,13 +18,15 @@ interface DynamicAlbum {
 	photos: string[]; // 前3张照片URL（优先缩略图）
 }
 
-let dynamicAlbums = $state<DynamicAlbum[]>([]);
-let loadFailed = $state(false);
-let retrying = $state(false);
+interface Props {
+	initialIndex?: GalleryIndexDto | null;
+}
 
-function applyIndex(data: GalleryIndexDto) {
+const { initialIndex = null }: Props = $props();
+
+function toDynamicAlbums(data: GalleryIndexDto): DynamicAlbum[] {
 	const cdnBase: string = data.cdnBase || "";
-	const list: DynamicAlbum[] = (data.albums || [])
+	return (data.albums || [])
 		.filter((a) => a.dynamic === true)
 		.map((a) => {
 			const photos = a.photos || [];
@@ -50,6 +52,16 @@ function applyIndex(data: GalleryIndexDto) {
 				photos: photoUrls,
 			};
 		});
+}
+
+let dynamicAlbums = $state<DynamicAlbum[]>(
+	initialIndex ? toDynamicAlbums(initialIndex) : [],
+);
+let loadFailed = $state(false);
+let retrying = $state(false);
+
+function applyIndex(data: GalleryIndexDto) {
+	const list = toDynamicAlbums(data);
 	dynamicAlbums = list;
 	loadFailed = false;
 
@@ -158,7 +170,7 @@ onMount(() => {
 							src={photo}
 							alt={album.name}
 							class="polaroid-img"
-							loading="lazy"
+							loading={i === 0 ? "eager" : "lazy"}
 							decoding="async"
 							width="400"
 							height="300"

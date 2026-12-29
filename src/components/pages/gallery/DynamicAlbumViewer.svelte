@@ -153,7 +153,7 @@ const coverUrl = $derived(
 		<header class="album-hero gallery-panel">
 			{#if coverUrl}
 				<div class="album-hero__cover-stage">
-					<img src={coverUrl} alt={album.name} class="album-hero__cover-img" />
+					<img src={coverUrl} alt={album.name} class="album-hero__cover-img" fetchpriority="high" decoding="async" />
 					<div class="album-hero__scrim" aria-hidden="true"></div>
 					<a href={url("/gallery/")} class="album-hero__back">
 						<Icon name="material-symbols:arrow-back" class="text-base" />
@@ -206,12 +206,14 @@ const coverUrl = $derived(
 		<div class="gallery-board gallery-panel">
 			{#if album.photos.length > 0}
 				<div class="gallery-masonry" style="column-count: 2; column-gap: 0.75rem;">
-					{#each album.photos as photo (photo.path)}
+					{#each album.photos as photo, idx (photo.path)}
 						<PhotoCard
 							src={photo.url}
 							thumbSrc={photo.thumbUrl}
 							albumId={album.id}
 							alt={photo.path}
+							eager={idx < 6}
+							priority={idx < 2}
 						/>
 					{/each}
 				</div>

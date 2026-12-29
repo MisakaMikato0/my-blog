@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { handleDynamic } from "../dynamic/handler";
+import { DYNAMIC_FEED_CACHE_KEY } from "../dynamic/storage";
 import { handleGallery } from "./handler";
 import { getMediaCdnHost, readMediaIndex, updateMediaJson } from "./r2";
 
@@ -213,7 +215,16 @@ describe("R2 media storage adapter", () => {
 			env,
 		);
 		expect(getRes.status).toBe(200);
-		expect(getRes.headers.get("Cache-Control")).toContain("s-maxage=300");
+		expect(getRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+
+		const headRes = await handleGallery(
+			new Request("https://hakugyokurou.fun/api/gallery/index", {
+				method: "HEAD",
+			}),
+			env,
+		);
+		expect(headRes.status).toBe(200);
+		expect(await headRes.text()).toBe("");
 
 		const delRes = await handleGallery(
 			new Request("https://hakugyokurou.fun/api/gallery/delete", {
@@ -229,5 +240,79 @@ describe("R2 media storage adapter", () => {
 		expect(delRes.status).toBe(200);
 		expect(bucket._store.has(uploaded.path.slice(1))).toBe(false);
 		expect(bucket._store.has(uploaded.thumb.slice(1))).toBe(false);
+	});
+
+	it("caches dynamic feed in R2 snapshot, supports HEAD, and invalidates on write", async () => {
+		const bucket = createMockR2Bucket();
+		const env = makeEnv(bucket);
+		const pending: Promise<unknown>[] = [];
+		const ctx = {
+			waitUntil(promise: Promise<unknown>) {
+				pending.push(promise);
+			},
+		};
+
+		const createRes = await handleDynamic(
+			new Request("https://hakugyokurou.fun/api/dynamic/manage", {
+				method: "POST",
+				headers: {
+					Authorization: "Bearer dyn-token",
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({ content: "你好 **白玉楼**" }),
+			}),
+			env,
+			ctx,
+		);
+		expect(createRes.status).toBe(200);
+		await Promise.all(pending.splice(0));
+
+		const missRes = await handleDynamic(
+			new Request("https://hakugyokurou.fun/api/dynamic.json"),
+			env,
+			ctx,
+		);
+		expect(missRes.status).toBe(200);
+		expect(missRes.headers.get("X-Dynamic-Cache")).toBe("MISS");
+		expect(missRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+		const missItems = (await missRes.json()) as Array<{ html: string }>;
+		expect(missItems[0].html).toContain("<strong>白玉楼</strong>");
+		await Promise.all(pending.splice(0));
+		expect(bucket._store.has(DYNAMIC_FEED_CACHE_KEY)).toBe(true);
+
+		const snapRes = await handleDynamic(
+			new Request("https://hakugyokurou.fun/api/dynamic.json"),
+			env,
+			ctx,
+		);
+		expect(snapRes.status).toBe(200);
+		expect(snapRes.headers.get("X-Dynamic-Cache")).toBe("MISS-SNAP");
+
+		const headRes = await handleDynamic(
+			new Request("https://hakugyokurou.fun/api/dynamic.json", {
+				method: "HEAD",
+			}),
+			env,
+			ctx,
+		);
+		expect(headRes.status).toBe(200);
+		expect(await headRes.text()).toBe("");
+		expect(headRes.headers.get("X-Dynamic-Cache")).toBe("MISS-SNAP");
+
+		const secondCreateRes = await handleDynamic(
+			new Request("https://hakugyokurou.fun/api/dynamic/manage", {
+				method: "POST",
+				headers: {
+					Authorization: "Bearer dyn-token",
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({ content: "第二条动态" }),
+			}),
+			env,
+			ctx,
+		);
+		expect(secondCreateRes.status).toBe(200);
+		await Promise.all(pending.splice(0));
+		expect(bucket._store.has(DYNAMIC_FEED_CACHE_KEY)).toBe(false);
 	});
 });

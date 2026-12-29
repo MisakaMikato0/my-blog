@@ -4,6 +4,7 @@ import { i18n } from "@i18n/translation";
 import dayjs from "dayjs";
 import Icon from "@/components/common/Icon.svelte";
 import { UPLOAD_CONCURRENCY } from "@/constants/upload";
+import { clearDynamicFeedCache } from "@/utils/dynamic-feed-client";
 import {
 	FILE_TOO_LARGE,
 	getUpyunUploadError,
@@ -340,6 +341,7 @@ async function publish() {
 				body: JSON.stringify(body),
 			});
 		}
+		clearDynamicFeedCache();
 		resetForm();
 		await loadList();
 		toast("success", i18n(I18nKey.dynamicAdminSaveSuccess));
@@ -370,6 +372,7 @@ async function togglePin(entry: AdminEntry) {
 			method: "POST",
 			body: JSON.stringify({ id: entry.id, pinned: !entry.pinned }),
 		});
+		clearDynamicFeedCache();
 		await loadList();
 	} catch (e) {
 		toast("error", i18n(I18nKey.dynamicAdminLoadError));
@@ -390,6 +393,7 @@ function requestDelete(entry: AdminEntry) {
 				method: "POST",
 				body: JSON.stringify({ id: entry.id }),
 			});
+			clearDynamicFeedCache();
 			if (editingId === entry.id) resetForm();
 			await loadList();
 		},

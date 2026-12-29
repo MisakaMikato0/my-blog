@@ -87,6 +87,9 @@ export function mountHomeCourtyard() {
 		right: hero.querySelector<HTMLElement>('[data-yuyuko-frame="right"]'),
 		greet: hero.querySelector<HTMLElement>('[data-yuyuko-frame="greet"]'),
 	};
+	const yuyukoBlinkFrame = hero.querySelector<HTMLElement>(
+		'[data-yuyuko-frame="blink"]',
+	);
 	const speechBubble = hero.querySelector<HTMLElement>("[data-yuyuko-speech]");
 	const speechText = hero.querySelector<HTMLElement>(
 		"[data-yuyuko-speech-text]",
@@ -135,6 +138,11 @@ export function mountHomeCourtyard() {
 
 	let currentProgress = 0;
 	let currentFrame: YuyukoFrame | null = null;
+	let isYuyukoBlinking = false;
+	let blinkCyclePhase = 0;
+	let nextBlinkAt = performance.now() / 1000 + 2.8;
+	let blinkEndAt = 0;
+	let hoverSmileCooldownUntil = 0;
 	let lastGreetingSlice = "";
 	let rafId = 0;
 	let lastTime = 0;
@@ -179,14 +187,43 @@ export function mountHomeCourtyard() {
 		vfx.resize(canvasW, canvasH);
 	};
 
-	const setActiveFrame = (frame: YuyukoFrame) => {
-		if (currentFrame === frame) return;
+	const applyYuyukoVisualFrame = (frame: YuyukoFrame, blinking: boolean) => {
+		const showBlink =
+			frame === "greet" && blinking && Boolean(yuyukoBlinkFrame);
+		if (currentFrame === frame && isYuyukoBlinking === showBlink) return;
 		currentFrame = frame;
+		isYuyukoBlinking = showBlink;
 		for (const key of ["left", "right", "greet"] as const) {
 			const el = yuyukoFrames[key];
 			if (!el) continue;
-			el.classList.toggle("is-active", key === frame);
+			el.classList.toggle(
+				"is-active",
+				key === frame && !(key === "greet" && showBlink),
+			);
 		}
+		yuyukoBlinkFrame?.classList.toggle("is-active", showBlink);
+	};
+
+	const updateYuyukoBlinkState = (
+		frame: YuyukoFrame,
+		idleTime: number,
+	): boolean => {
+		if (reducedMotionQuery.matches || !yuyukoBlinkFrame || frame !== "greet") {
+			return false;
+		}
+		if (idleTime < blinkEndAt) {
+			return true;
+		}
+		if (idleTime >= nextBlinkAt) {
+			blinkCyclePhase += 1;
+			// 闭眼收扇微笑停留 0.68–0.84s，既自然又让人看清抬手合扇的互动感
+			const hold = 0.68 + ((blinkCyclePhase * 37) % 10) * 0.018;
+			const wait = 2.9 + ((blinkCyclePhase * 53) % 11) * 0.14;
+			blinkEndAt = idleTime + hold;
+			nextBlinkAt = blinkEndAt + wait;
+			return true;
+		}
+		return false;
 	};
 
 	const applyWalkProgress = (rawProgress: number, idleTime = 0) => {
@@ -240,13 +277,17 @@ export function mountHomeCourtyard() {
 			yuyukoWrap.style.transform = `translate3d(calc(-50% + ${state.lateralOffsetPx.toFixed(2)}px), 0, 0) scale(${state.scale.toFixed(4)})`;
 		}
 
+		const blinking = updateYuyukoBlinkState(state.activeFrame, idleTime);
+
 		if (yuyukoRig) {
 			const idleSway =
 				state.activeFrame === "greet" ? Math.sin(idleTime * 2.1) * 1.1 : 0;
 			const idleBob =
 				state.activeFrame === "greet" ? Math.sin(idleTime * 2.1) * -3.5 : 0;
-			const totalBob = state.bobY + idleBob;
-			const totalSway = state.swayDeg + idleSway;
+			const blinkNodBob = blinking ? -2.2 : 0;
+			const blinkNodSway = blinking ? 0.65 : 0;
+			const totalBob = state.bobY + idleBob + blinkNodBob;
+			const totalSway = state.swayDeg + idleSway + blinkNodSway;
 			yuyukoRig.style.transform = `perspective(900px) translate3d(0, ${totalBob.toFixed(2)}px, 0) rotate(${totalSway.toFixed(2)}deg) rotateX(${state.tiltXDeg.toFixed(2)}deg)`;
 		}
 
@@ -255,7 +296,7 @@ export function mountHomeCourtyard() {
 			yuyukoShadow.style.transform = `translateX(-50%) scaleX(${state.shadowScale.toFixed(3)})`;
 		}
 
-		setActiveFrame(state.activeFrame);
+		applyYuyukoVisualFrame(state.activeFrame, blinking);
 
 		if (speechBubble) {
 			speechBubble.style.opacity = state.speechOpacity.toFixed(3);
@@ -447,6 +488,28 @@ export function mountHomeCourtyard() {
 			stroller.element.removeEventListener("click", onStrollerClick),
 		);
 	}
+
+	// 鼠标拂过幽幽子身边时轻轻闭眼微笑收扇（不拦截底层点击掉落）
+	const onHeroPointerMove = (event: PointerEvent) => {
+		if (reducedMotionQuery.matches || !yuyukoBlinkFrame || !yuyukoRig) return;
+		if (currentFrame !== "greet") return;
+		const nowSec = performance.now() / 1000;
+		if (nowSec < hoverSmileCooldownUntil) return;
+		const rect = yuyukoRig.getBoundingClientRect();
+		const inside =
+			event.clientX >= rect.left + rect.width * 0.14 &&
+			event.clientX <= rect.right - rect.width * 0.14 &&
+			event.clientY >= rect.top + rect.height * 0.08 &&
+			event.clientY <= rect.bottom - rect.height * 0.08;
+		if (!inside) return;
+		blinkEndAt = nowSec + 0.9;
+		nextBlinkAt = blinkEndAt + 3.1;
+		hoverSmileCooldownUntil = nowSec + 4.2;
+	};
+	hero.addEventListener("pointermove", onHeroPointerMove, { passive: true });
+	clickCleanups.push(() =>
+		hero.removeEventListener("pointermove", onHeroPointerMove),
+	);
 
 	const tick = (now: number) => {
 		if (disposed || !loopRunning) return;

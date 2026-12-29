@@ -95,12 +95,16 @@ export class PetFace {
 				? 0
 				: mood === "happy" || mood === "laugh" || mood === "shy"
 					? 1
-					: 0,
+					: mood === "squint"
+						? 0.85
+						: 0,
 		);
 		this.happyR.to(
 			mood === "happy" || mood === "laugh" || mood === "shy"
 				? 1
-				: 0.55 * (mood === "wink" ? 1 : 0),
+				: mood === "squint"
+					? 0.85
+					: 0.55 * (mood === "wink" ? 1 : 0),
 		);
 		this.wide.to(mood === "star" ? 0.3 : mood === "surprise" ? 0.35 : 0);
 		this.morph.to(

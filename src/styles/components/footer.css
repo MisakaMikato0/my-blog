@@ -28,7 +28,7 @@
 
 	position: relative;
 	width: 100%;
-	margin-top: 3.5rem;
+	margin-top: 1.5rem;
 	color: var(--ft-ink);
 	isolation: isolate;
 }
@@ -58,6 +58,74 @@
 }
 
 /* ==========================================================================
+   页脚上沿探头贴纸队列（统一等高，前臂齐平贴合顶部樱色虚线）
+   ========================================================================== */
+
+.site-footer__peek-strip {
+	--ft-peek-h: clamp(4.2rem, 7.6vw, 7.4rem);
+	position: relative;
+	z-index: 3;
+	display: flex;
+	justify-content: center;
+	width: 100%;
+	margin-bottom: -0.22rem;
+	padding-inline: 0.75rem;
+	box-sizing: border-box;
+	overflow-x: clip;
+	pointer-events: none;
+}
+
+.site-footer__peek-row {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	flex-wrap: nowrap;
+	max-width: 100%;
+}
+
+.site-footer__peek-item {
+	position: relative;
+	z-index: var(--peek-z, 2);
+	flex: 0 0 auto;
+	display: block;
+	width: auto;
+	height: var(--ft-peek-h);
+	margin-left: calc(var(--peek-gap, 0) * var(--ft-peek-h));
+	object-fit: contain;
+	transform-origin: center bottom;
+	filter: drop-shadow(0 3px 6px rgb(255 92 147 / 0.14));
+	pointer-events: auto;
+	user-select: none;
+	-webkit-user-drag: none;
+	transition:
+		transform 240ms cubic-bezier(0.22, 1.45, 0.36, 1),
+		filter 220ms ease;
+}
+
+.site-footer__peek-item:first-child {
+	margin-left: 0;
+}
+
+.site-footer__peek-item:hover {
+	z-index: 10;
+	transform: translateY(-7px) scale(1.07) rotate(var(--peek-tilt, 0deg));
+	filter: drop-shadow(0 8px 14px rgb(255 92 147 / 0.28));
+}
+
+:root.dark .site-footer__peek-item {
+	filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.42));
+}
+
+:root.dark .site-footer__peek-item:hover {
+	filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.56));
+}
+
+.site-footer__stage {
+	position: relative;
+	isolation: isolate;
+}
+
+/* ==========================================================================
    顶部全宽胶片分割带（贯通左右视口边缘）
    ========================================================================== */
 
@@ -65,16 +133,19 @@
 	position: relative;
 	z-index: 2;
 	display: flex;
-	align-items: center;
-	gap: 0.9rem;
+	align-items: flex-start;
+	justify-content: center;
 	width: 100%;
-	height: 2rem;
+	min-height: 2.25rem;
 	box-sizing: border-box;
 	padding-inline: clamp(1rem, 3vw, 3rem);
 }
 
 .site-footer__ribbon-track {
-	flex: 1;
+	position: absolute;
+	top: 0;
+	left: clamp(1rem, 3vw, 3rem);
+	width: calc(50% - clamp(1rem, 3vw, 3rem));
 	height: 2px;
 	background: repeating-linear-gradient(
 		90deg,
@@ -85,13 +156,17 @@
 }
 
 .site-footer__ribbon-track--right {
+	left: auto;
+	right: clamp(1rem, 3vw, 3rem);
 	mask-image: linear-gradient(90deg, #000 0%, #000 82%, transparent 100%);
 }
 
 .site-footer__crest-badge {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.45rem;
+	margin-top: 0.56rem;
 	padding: 0.28rem 0.88rem;
 	border-radius: 999px;
 	border: 1.5px solid var(--ft-border-strong);
@@ -127,7 +202,7 @@
 
 .site-footer__stage-bg {
 	position: absolute;
-	inset: 1rem 0 0 0;
+	inset: 0;
 	z-index: -1;
 	background: var(--ft-stage-bg);
 	pointer-events: none;
@@ -760,7 +835,13 @@
 
 @media (max-width: 768px) {
 	.site-footer {
-		margin-top: 2.75rem;
+		margin-top: 1.25rem;
+	}
+
+	.site-footer__peek-strip {
+		--ft-peek-h: clamp(3.35rem, 9.8vw, 4.7rem);
+		margin-bottom: -0.16rem;
+		padding-inline: 0.35rem;
 	}
 
 	/* 避让手机端底部悬浮 MobileDock（3.65rem + 安全区），防止备案号被遮挡 */
@@ -807,6 +888,20 @@
 }
 
 @media (max-width: 640px) {
+	.site-footer__peek-strip {
+		--ft-peek-h: clamp(2.65rem, 11.2vw, 3.6rem);
+		margin-bottom: -0.12rem;
+		padding-inline: 0.2rem;
+	}
+
+	.site-footer__peek-item {
+		margin-left: calc(var(--peek-gap, 0) * var(--ft-peek-h) * 1.18);
+	}
+
+	.site-footer__peek-item:first-child {
+		margin-left: 0;
+	}
+
 	.site-footer__avatar-frame {
 		flex-basis: 3.1rem;
 		width: 3.1rem;
@@ -879,7 +974,12 @@
 	.site-footer__avatar-frame,
 	.site-footer__portal-link,
 	.site-footer__social-link,
-	.site-footer__utility-chip {
+	.site-footer__utility-chip,
+	.site-footer__peek-item {
 		transition: none;
+	}
+
+	.site-footer__peek-item:hover {
+		transform: none;
 	}
 }

@@ -2697,7 +2697,6 @@ export class DynamicIsland {
 
 		const mood = frame.mood;
 		const isLove = mood === "love";
-		const isSquint = mood === "squint";
 		const isStar = mood === "star";
 		const setCatchlight = (
 			el: SVGCircleElement | null,
@@ -2713,13 +2712,11 @@ export class DynamicIsland {
 			el.setAttribute("cy", (eye.cy - eye.h * 0.22).toFixed(2));
 			el.setAttribute("r", (Math.min(eye.w, eye.h) * 0.21).toFixed(2));
 		};
-		const hideEye = isLove || isSquint;
-		setCatchlight(this.petCatchL, frame.left, hideEye);
-		setCatchlight(this.petCatchR, frame.right, hideEye);
-		// 特殊形状出现程度
-		const eyeOpacity = hideEye ? String(1 - frame.morph) : "1";
-		this.setStyle(this.petEyeL, "opacity", eyeOpacity);
-		this.setStyle(this.petEyeR, "opacity", eyeOpacity);
+		// 始终保留双眼可见：love 时在眼旁浮现跳动爱心，squint 时改为眯眼笑，不再把双眼透明隐藏成“没眼睛”
+		setCatchlight(this.petCatchL, frame.left, false);
+		setCatchlight(this.petCatchR, frame.right, false);
+		this.setStyle(this.petEyeL, "opacity", "1");
+		this.setStyle(this.petEyeR, "opacity", "1");
 		this.setStyle(
 			this.petHeart,
 			"opacity",
@@ -2727,20 +2724,23 @@ export class DynamicIsland {
 		);
 		if (isLove) {
 			const s =
-				15 *
+				16 *
 				(1 + 0.08 * Math.sin(performance.now() / 140)) *
 				(0.6 + 0.4 * frame.morph);
-			this.petHeart.setAttribute("d", heartPath(0, 1, s));
+			this.petHeart.setAttribute(
+				"d",
+				heartPath(frame.right.cx + 18, frame.right.cy - 20, s),
+			);
 		}
 		this.petSparkles.forEach((spark, index) => {
-			this.setStyle(spark, "opacity", isStar ? "0.9" : "0");
+			this.setStyle(spark, "opacity", isStar ? "0.95" : "0");
 			if (isStar)
 				spark.setAttribute(
 					"d",
 					sparklePath(
-						index === 0 ? 1.4 : -2.2,
-						index === 0 ? -2.2 : 3,
-						index === 0 ? 3.4 : 1.6,
+						index === 0 ? frame.left.cx - 12 : frame.right.cx + 12,
+						index === 0 ? frame.left.cy - 12 : frame.right.cy - 10,
+						index === 0 ? 6.2 : 4.6,
 					),
 				);
 		});

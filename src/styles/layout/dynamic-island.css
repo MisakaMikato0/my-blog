@@ -369,7 +369,7 @@
 .di-pet__eye { fill: #4c5a75; }
 .di-pet__catch { fill: #ffffff; pointer-events: none; transition: opacity 0.14s ease; }
 .di-pet__heart { fill: #ff5c93; }
-.di-pet__sparkle { fill: #fff6c2; }
+.di-pet__sparkle { fill: #ffb833; }
 .di-pet__blush { fill: url(#di-banling-blush-grad); }
 .di-pet__mouth { fill: none; stroke: #4c5a75; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 

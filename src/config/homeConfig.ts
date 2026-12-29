@@ -71,7 +71,7 @@ export const homeConfig: HomeConfig = {
 			// 标题按换行符分行，日期可选。
 			composite: {
 				title: "Hello,\nworld.",
-				sticker: "/assets/images/home-blinds/act4/1.webp",
+				sticker: "/assets/images/home-blinds/act4/youmu-wave-v1.webp",
 				description: "敲下第一行代码，我在网上盖了间小屋。",
 				alt: "黑发少女伏案回眸",
 				date: "2026 / 05 / 07",
@@ -90,7 +90,7 @@ export const homeConfig: HomeConfig = {
 					description: "窗边还有个位置，留给你。",
 					image: "/assets/images/home-blinds/act3/2.webp",
 					alt: "暖光书房里微笑望向镜头的蓝发少女",
-					sticker: "/assets/images/home-blinds/act4/1.webp",
+					sticker: "/assets/images/home-blinds/act4/youmu-dango-v1.webp",
 				},
 				{
 					title: "Be right\nback.",
@@ -105,14 +105,14 @@ export const homeConfig: HomeConfig = {
 					image: "/assets/images/home/hero-home.webp",
 					burnCover: "/assets/images/home/hero-home1.webp",
 					alt: "夜色里重新亮起灯火的主视觉插画",
-					sticker: "/assets/images/home-blinds/act4/1.webp",
+					sticker: "/assets/images/home-blinds/act4/youmu-sword-v1.webp",
 					date: "2026 / 08 / 18",
 				},
 				{
 					title: "See you\ndown the\nroad.",
 					description: "月亮升起来的时候，我朝你挥了挥手。",
 					image: "/assets/images/home-blinds/act3/4.webp",
-					sticker: "/assets/images/home-blinds/act4/1.webp",
+					sticker: "/assets/images/home-blinds/act4/youmu-hug-v1.webp",
 					alt: "月光下背对镜头抬手道别的少女",
 					date: "2026 / 09 / 01",
 				},

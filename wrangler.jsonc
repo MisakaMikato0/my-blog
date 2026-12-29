@@ -17,6 +17,6 @@
 		}
 	],
 	"vars": {
-		"MEDIA_CDN_HOST": "https://r2-media.hakugyokurou.fun"
+		"MEDIA_CDN_HOST": "https://media.hakugyokurou.fun"
 	}
 }

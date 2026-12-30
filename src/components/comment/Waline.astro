@@ -17,7 +17,15 @@ const config = {
 <!-- Waline -->
 <div class="relative w-full">
   <div id="waline"></div>
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@3.15.2/dist/waline.css" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/@waline/client@3.15.2/dist/waline.css"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link rel="stylesheet" href="https://unpkg.com/@waline/client@3.15.2/dist/waline.css" />
+  </noscript>
   <script type="module" is:inline define:vars={{ config }}>
     const cdnUrls = [
       'https://unpkg.com/@waline/client@3.15.2/dist/waline.js',

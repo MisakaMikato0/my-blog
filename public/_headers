@@ -1,5 +1,29 @@
-# 静态资源缓存策略（Cloudflare Workers Assets / EdgeOne Pages 均支持 _headers）
-# 仅覆盖内容哈希路径：/_astro/* 文件名含 hash，内容变则 URL 变，可安全 immutable。
-# /assets/*、/fonts/* 为非哈希路径，不设 immutable，以免资源更新后客户端长期持旧缓存。
+# 静态资源缓存策略（Cloudflare Pages / Workers Assets 均支持 _headers）
+# 内容哈希路径：/_astro/* 文件名含 hash，可安全 immutable。
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 非哈希静态目录：不设 immutable，避免资源更新后长期持旧缓存；同时让 EdgeOne 可命中节点缓存。
+/assets/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/pio/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/fonts/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/katex/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/favicon/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/gallery/.thumbs/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/gallery/gpt-img2-2026/*
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800
+
+/pagefind/*
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400

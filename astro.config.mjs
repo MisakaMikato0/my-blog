@@ -418,8 +418,8 @@ export default defineConfig({
 					warn(warning);
 				},
 			},
-			// CSS 优化
-			cssCodeSplit: false,
+			// 按页面拆分 CSS，避免全站下载未使用的页面样式（Swup updateHead 会按需切换）
+			cssCodeSplit: true,
 			cssMinify: "esbuild",
 			assetsInlineLimit: 4096,
 		},

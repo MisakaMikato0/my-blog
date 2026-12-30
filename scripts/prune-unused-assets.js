@@ -1,6 +1,6 @@
 /**
- * 清理 Astro 构建后没有被任何页面引用的 _astro WebP。
- * Astro 会为同一张源图生成并复制多套变体，其中一部分没有进入最终 HTML；
+ * 清理 Astro 构建后没有被任何页面引用的 _astro 图片（webp/png/jpg/jpeg）。
+ * Astro 会为同一张源图生成并复制多套变体（包括原图副本），其中一部分没有进入最终 HTML；
  * 只删图片，不处理可能被动态加载的 JS/CSS。
  */
 import fs from "node:fs";
@@ -54,8 +54,10 @@ collectReferences(DIST_DIR);
 let removed = 0;
 let removedBytes = 0;
 
+const IMAGE_EXT_RE = /\.(webp|png|jpe?g)$/i;
+
 for (const name of fs.readdirSync(ASTRO_DIR)) {
-	if (!name.endsWith(".webp") || references.has(name)) {
+	if (!IMAGE_EXT_RE.test(name) || references.has(name)) {
 		continue;
 	}
 	const file = path.join(ASTRO_DIR, name);
@@ -65,5 +67,5 @@ for (const name of fs.readdirSync(ASTRO_DIR)) {
 }
 
 console.log(
-	`[prune-assets] removed ${removed} unreferenced WebP (${(removedBytes / 1048576).toFixed(2)} MiB)`,
+	`[prune-assets] removed ${removed} unreferenced images (${(removedBytes / 1048576).toFixed(2)} MiB)`,
 );

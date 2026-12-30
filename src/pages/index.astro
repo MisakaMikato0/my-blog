@@ -29,7 +29,15 @@ import "@/styles/components/home-ticker.css";
 		<link
 			rel="stylesheet"
 			href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-kuaile@5/index.css"
+			media="print"
+			onload="this.media='all'"
 		/>
+		<noscript>
+			<link
+				rel="stylesheet"
+				href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-kuaile@5/index.css"
+			/>
+		</noscript>
 	</Fragment>
 	<div class="home-page home-page--motion-pending">
 		<HomeHero />

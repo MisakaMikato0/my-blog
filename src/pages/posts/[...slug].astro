@@ -202,6 +202,9 @@ const jsonLd = {
 	],
 };
 const serializedJsonLd = serializeJsonLd(jsonLd);
+const hasMathContent = /\$\$|\\\[|\\\(|(?<!\\)\$[^$\n]+\$/.test(
+	entry.body ?? "",
+);
 ---
 
 <MainGridLayout
@@ -223,8 +226,8 @@ const serializedJsonLd = serializeJsonLd(jsonLd);
     tags: entry.data.tags,
   }}
 >
-  <!-- KaTeX 按需加载 - 仅在文章页面 -->
-  <KatexManager slot="head" />
+  {/* KaTeX 按需加载 - 仅在包含数学公式的文章页面 */}
+  {hasMathContent && <KatexManager slot="head" />}
 
   <script
     is:inline

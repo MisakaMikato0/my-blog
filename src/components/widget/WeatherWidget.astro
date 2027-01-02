@@ -324,6 +324,19 @@ const pollutantItems = extendedItems.filter((item) =>
 </section>
 
 <style>
+	/* 注册为 <color> 以便天气主题切换时平滑插值渐变背景（默认 linear-gradient 不可 transition） */
+	@property --wt-top {
+		syntax: "<color>";
+		inherits: true;
+		initial-value: #64748b;
+	}
+
+	@property --wt-bottom {
+		syntax: "<color>";
+		inherits: true;
+		initial-value: #2d3646;
+	}
+
 	/* ===== 天气主题渐变：深色高对比背景，任何站点主题下都清晰 ===== */
 	.weather-widget {
 		/* 默认主题：阴天（蓝灰） */
@@ -343,7 +356,9 @@ const pollutantItems = extendedItems.filter((item) =>
 		padding: clamp(1rem, 1.8vw, 1.6rem);
 		overflow: hidden;
 		isolation: isolate;
-		transition: background 400ms ease;
+		transition:
+			--wt-top 400ms ease,
+			--wt-bottom 400ms ease;
 	}
 
 	/* 各天气主题配色 */
@@ -1106,6 +1121,7 @@ const pollutantItems = extendedItems.filter((item) =>
 
 	@media (prefers-reduced-motion: reduce) {
 		.weather-widget,
+		.weather-widget__visual img,
 		.weather-widget__layout,
 		.weather-widget__big-icon,
 		.weather-widget__details-grid,
@@ -1157,6 +1173,13 @@ const pollutantItems = extendedItems.filter((item) =>
 		height: 100%;
 		object-fit: cover;
 		filter: none;
+		transition:
+			transform 240ms ease,
+			opacity 360ms ease;
+	}
+
+	.weather-widget.layout-frame .weather-widget__visual img[data-cover-loaded="false"] {
+		opacity: 0;
 	}
 
 	.weather-widget.layout-frame .weather-widget__visual img[data-background-kind="mobile"] {
@@ -1507,6 +1530,11 @@ const pollutantItems = extendedItems.filter((item) =>
 			box-shadow: none;
 		}
 
+		/* playing 阶段由 .weather-widget__visual 承担渐变底并平滑淡入，避免父层在 930ms 硬切背景 */
+		.weather-widget.layout-frame[data-danmaku-state="playing"]:not(:has(.weather-widget__visual.weather-hidden)) {
+			background: transparent;
+		}
+
 		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__visual,
 		.weather-widget.layout-frame[data-danmaku-state="primed"] .layout-frame__wash,
 		.weather-widget.layout-frame[data-danmaku-state="primed"] .layout-frame__grain,
@@ -1523,7 +1551,8 @@ const pollutantItems = extendedItems.filter((item) =>
 			transition:
 				border-color 320ms ease,
 				box-shadow 420ms ease,
-				background-color 320ms ease;
+				--wt-top 400ms ease,
+				--wt-bottom 400ms ease;
 		}
 
 		.weather-widget.layout-frame[data-danmaku-state="playing"][data-danmaku-shell="visible"] .weather-widget__visual,
@@ -1534,7 +1563,8 @@ const pollutantItems = extendedItems.filter((item) =>
 		}
 
 		.weather-widget.layout-frame[data-danmaku-state="primed"] .weather-widget__content,
-		.weather-widget.layout-frame[data-danmaku-state="playing"] .weather-widget__content {
+		.weather-widget.layout-frame[data-danmaku-state="playing"] .weather-widget__content,
+		.weather-widget.layout-frame[data-danmaku-state="assembled"] .weather-widget__content {
 			animation: none;
 		}
 
@@ -2053,6 +2083,9 @@ const pollutantItems = extendedItems.filter((item) =>
 			}
 
 			let index = 1; // 0 号已由服务端设为 src
+			const markLoaded = () => {
+				img.dataset.coverLoaded = "true";
+			};
 			const onError = () => {
 				if (index < urls.length) {
 					img.addEventListener("error", onError, { once: true });
@@ -2060,6 +2093,7 @@ const pollutantItems = extendedItems.filter((item) =>
 					index += 1;
 					return;
 				}
+				img.removeEventListener("load", markLoaded);
 				img.classList.add("weather-hidden");
 				failedImages += 1;
 				if (failedImages === images.length) {
@@ -2067,10 +2101,16 @@ const pollutantItems = extendedItems.filter((item) =>
 				}
 			};
 
-			if (img.complete) {
-				if (img.naturalWidth === 0) onError();
+			if (img.complete && img.naturalWidth > 0) {
+				markLoaded();
 			} else {
-				img.addEventListener("error", onError, { once: true });
+				img.dataset.coverLoaded = "false";
+				img.addEventListener("load", markLoaded, { once: true });
+				if (img.complete) {
+					onError();
+				} else {
+					img.addEventListener("error", onError, { once: true });
+				}
 			}
 		});
 	}

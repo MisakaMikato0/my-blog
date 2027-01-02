@@ -65,4 +65,23 @@ describe("天气组件新版布局契约", () => {
 		expect(source).toContain("https://t.alcy.cc/pc");
 		expect(source).toContain("https://t.alcy.cc/mp");
 	});
+
+	it("弹幕拼合进入 assembled 态后继续禁用内容区淡入动画，避免闪烁重播", () => {
+		expect(source).toMatch(
+			/\[data-danmaku-state="primed"\][^}]*\[data-danmaku-state="playing"\][^}]*\[data-danmaku-state="assembled"\]\s+\.weather-widget__content\s*\{\s*animation:\s*none;\s*\}/s,
+		);
+	});
+
+	it("主题渐变通过可插值自定义属性过渡，并在背景图加载完成后淡入", () => {
+		expect(source).toContain("@property --wt-top");
+		expect(source).toContain("@property --wt-bottom");
+		expect(source).toContain("--wt-top 400ms ease");
+		expect(source).toContain("--wt-bottom 400ms ease");
+		expect(source).toMatch(
+			/\[data-danmaku-state="playing"\]\s*\{[^}]*--wt-top 400ms ease[^}]*--wt-bottom 400ms ease/s,
+		);
+		expect(source).toContain('img[data-cover-loaded="false"]');
+		expect(source).toContain('img.dataset.coverLoaded = "true"');
+		expect(source).toContain('img.dataset.coverLoaded = "false"');
+	});
 });

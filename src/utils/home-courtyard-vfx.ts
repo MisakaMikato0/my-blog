@@ -120,6 +120,8 @@ export interface CourtyardActorFrame {
 	/** 角色可见高度（px） */
 	height: number;
 	direction: 1 | -1;
+	/** 平滑翻转后的视觉朝向（-1..1），供绑定在立绘上的伴随特效锚点使用 */
+	facing?: number;
 	actionMode: StrollerGaitState["actionMode"];
 	alpha: number;
 }
@@ -1146,13 +1148,18 @@ export function createCourtyardVfx() {
 			if (a.alpha <= 0.05) continue;
 
 			if (a.id === "youmu") {
-				// 妖梦原图自带半灵（位于 x - dir * h * 0.27, y - h * 0.41）：为其牵引一条丝滑灵气尾带，不画重复白球
-				const anchorX = a.x - a.direction * a.height * 0.27;
-				const anchorY = a.y - a.height * 0.41 + Math.sin(f.time * 3.1) * 3.2;
+				// 妖梦原图自带半灵（位于 x - facing * h * 0.21, y - h * 0.52）：仅记录世界坐标尾迹，避免转身整条甩翻
+				const facing = a.facing ?? a.direction;
+				const anchorX = a.x - facing * a.height * 0.21;
+				const anchorY = a.y - a.height * 0.52 + Math.sin(f.time * 3.1) * 3.2;
 				let trail = ribbons.get(a.id);
 				if (!trail) {
 					trail = { points: [] };
 					ribbons.set(a.id, trail);
+				}
+				const head = trail.points[0];
+				if (head && Math.hypot(anchorX - head.x, anchorY - head.y) > 64) {
+					trail.points.length = 0;
 				}
 				trail.points.unshift({ x: anchorX, y: anchorY });
 				if (trail.points.length > 10) trail.points.pop();
@@ -1163,13 +1170,7 @@ export function createCourtyardVfx() {
 					const pt = trail.points[i];
 					const k = 1 - i / trail.points.length;
 					frontCtx.globalAlpha = a.alpha * k * 0.34;
-					drawGlow(
-						frontCtx,
-						glow.jade,
-						pt.x - a.direction * i * 2.2,
-						pt.y,
-						22 * k + 6,
-					);
+					drawGlow(frontCtx, glow.jade, pt.x, pt.y, 20 * k + 6);
 				}
 				frontCtx.restore();
 			} else if (a.id === "cirno") {
@@ -1206,16 +1207,17 @@ export function createCourtyardVfx() {
 					target.restore();
 				}
 			} else if (a.id === "alice") {
-				// 1. 精细金色操偶丝线：连接爱丽丝手部与原图自带的上海人偶（x - dir * h * 0.27, y - h * 0.31）
-				const handX = a.x - a.direction * a.height * 0.06;
-				const handY = a.y - a.height * 0.44;
-				const dollX = a.x - a.direction * a.height * 0.27;
-				const dollY = a.y - a.height * 0.31;
+				// 1. 精细金色操偶丝线：连接爱丽丝伸出的手（x - facing * h * 0.18, y - h * 0.37）与上海人偶（x - facing * h * 0.24, y - h * 0.52）
+				const facing = a.facing ?? a.direction;
+				const handX = a.x - facing * a.height * 0.18;
+				const handY = a.y - a.height * 0.37;
+				const dollX = a.x - facing * a.height * 0.24;
+				const dollY = a.y - a.height * 0.52 + Math.sin(f.time * 2.6) * 2.2;
 				frontCtx.save();
 				frontCtx.strokeStyle = rgba(COURTYARD_PALETTE.lantern, 0.62 * a.alpha);
 				frontCtx.lineWidth = 0.85;
 				for (let sIdx = 0; sIdx < 2; sIdx++) {
-					const sag = 7 + sIdx * 4 + Math.sin(f.time * 2.6 + sIdx) * 2.2;
+					const sag = 5 + sIdx * 3.5 + Math.sin(f.time * 2.6 + sIdx) * 1.8;
 					frontCtx.beginPath();
 					frontCtx.moveTo(handX, handY + sIdx * 2);
 					frontCtx.quadraticCurveTo(

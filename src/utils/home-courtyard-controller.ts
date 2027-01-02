@@ -6,10 +6,12 @@ import {
 	COURTYARD_STROLLERS,
 	COURTYARD_TIMELINE,
 	type CourtyardStrollerLane,
+	computeStrollerClickReaction,
 	computeYuyukoWalkState,
 	createInitialStrollerGaitState,
 	type StrollerGaitState,
 	type YuyukoFrame,
+	type YuyukoWalkState,
 } from "@/utils/home-courtyard-motion";
 import {
 	type CourtyardActorFrame,
@@ -28,8 +30,14 @@ interface StrollerRuntime {
 	element: HTMLElement;
 	sprite: HTMLElement;
 	shadow: HTMLElement;
-	hopBoost: number;
-	recoilBoost: number;
+	hovering: boolean;
+	reactElapsed: number;
+	reactDuration: number;
+	reactOffsetX: number;
+	reactOffsetY: number;
+	reactTiltDeg: number;
+	reactScaleX: number;
+	reactScaleY: number;
 	pauseTimer: number;
 	bubbleTimer: number;
 	lastX: number;
@@ -39,6 +47,15 @@ interface StrollerRuntime {
 }
 
 const ROOT_FONT_PX = 16;
+
+function damp(current: number, target: number, rate: number, dt: number) {
+	return current + (target - current) * (1 - Math.exp(-rate * dt));
+}
+
+function smoothstep01(value: number) {
+	const t = Math.min(1, Math.max(0, value));
+	return t * t * (3 - 2 * t);
+}
 
 function strollerSpriteHeight(depthScale: number) {
 	const w = Math.min(
@@ -124,8 +141,14 @@ export function mountHomeCourtyard() {
 				element,
 				sprite,
 				shadow,
-				hopBoost: 0,
-				recoilBoost: 0,
+				hovering: false,
+				reactElapsed: 1,
+				reactDuration: 0.56,
+				reactOffsetX: 0,
+				reactOffsetY: 0,
+				reactTiltDeg: 0,
+				reactScaleX: 1,
+				reactScaleY: 1,
 				pauseTimer: 0,
 				bubbleTimer: 0,
 				lastX: 0,
@@ -142,6 +165,8 @@ export function mountHomeCourtyard() {
 	let blinkCyclePhase = 0;
 	let nextBlinkAt = performance.now() / 1000 + 2.8;
 	let blinkEndAt = 0;
+	let yuyukoIdleBlend = 0;
+	let yuyukoBlinkBlend = 0;
 	let hoverSmileCooldownUntil = 0;
 	let lastGreetingSlice = "";
 	let rafId = 0;
@@ -226,9 +251,15 @@ export function mountHomeCourtyard() {
 		return false;
 	};
 
-	const applyWalkProgress = (rawProgress: number, idleTime = 0) => {
+	const applyWalkProgress = (
+		rawProgress: number,
+		idleTime = 0,
+		dt = 0.016,
+		precomputedState?: YuyukoWalkState,
+	) => {
 		currentProgress = Math.min(1, Math.max(0, rawProgress));
-		const state = computeYuyukoWalkState(currentProgress, greetingText);
+		const state =
+			precomputedState ?? computeYuyukoWalkState(currentProgress, greetingText);
 		hero.dataset.scrolled = String(currentProgress > 0.025);
 		hero.dataset.arrived = String(state.progress >= 0.72);
 
@@ -278,14 +309,15 @@ export function mountHomeCourtyard() {
 		}
 
 		const blinking = updateYuyukoBlinkState(state.activeFrame, idleTime);
+		const idleTarget = state.activeFrame === "greet" ? 1 : 0;
+		yuyukoIdleBlend = damp(yuyukoIdleBlend, idleTarget, 5.5, dt);
+		yuyukoBlinkBlend = damp(yuyukoBlinkBlend, blinking ? 1 : 0, 12, dt);
 
 		if (yuyukoRig) {
-			const idleSway =
-				state.activeFrame === "greet" ? Math.sin(idleTime * 2.1) * 1.1 : 0;
-			const idleBob =
-				state.activeFrame === "greet" ? Math.sin(idleTime * 2.1) * -3.5 : 0;
-			const blinkNodBob = blinking ? -2.2 : 0;
-			const blinkNodSway = blinking ? 0.65 : 0;
+			const idleSway = Math.sin(idleTime * 2.1) * 1.1 * yuyukoIdleBlend;
+			const idleBob = Math.sin(idleTime * 2.1) * -3.5 * yuyukoIdleBlend;
+			const blinkNodBob = yuyukoBlinkBlend * -2.6;
+			const blinkNodSway = yuyukoBlinkBlend * 0.72;
 			const totalBob = state.bobY + idleBob + blinkNodBob;
 			const totalSway = state.swayDeg + idleSway + blinkNodSway;
 			yuyukoRig.style.transform = `perspective(900px) translate3d(0, ${totalBob.toFixed(2)}px, 0) rotate(${totalSway.toFixed(2)}deg) rotateX(${state.tiltXDeg.toFixed(2)}deg)`;
@@ -319,10 +351,17 @@ export function mountHomeCourtyard() {
 		}
 	};
 
-	const renderStrollers = (dt: number) => {
-		const walkState = computeYuyukoWalkState(currentProgress, greetingText);
+	const renderStrollers = (dt: number, walkState: YuyukoWalkState) => {
 		const partFactor = walkState.crowdPartFactor;
 		actorFrames.length = 0;
+
+		// 0.42 -> 0.62 先平滑收步减速，0.62 后再停步转向幽幽子，彻底消除倒着走的“太空步”
+		const approachSpeedScale =
+			partFactor <= 0.42
+				? 1
+				: partFactor >= 0.62
+					? 0
+					: 1 - smoothstep01((partFactor - 0.42) / 0.2);
 
 		for (const stroller of strollers) {
 			if (stroller.bubbleTimer > 0) {
@@ -332,44 +371,84 @@ export function mountHomeCourtyard() {
 				}
 			}
 
-			if (stroller.hopBoost > 0) {
-				stroller.hopBoost = Math.max(0, stroller.hopBoost - dt * 2.8);
-			}
-
-			if (stroller.recoilBoost > 0) {
-				stroller.recoilBoost = Math.max(0, stroller.recoilBoost - dt * 2.4);
-			}
-
 			if (stroller.pauseTimer > 0) {
 				stroller.pauseTimer = Math.max(0, stroller.pauseTimer - dt);
 			}
+
+			const yieldingToYuyuko = partFactor >= 0.62;
+			const frozen =
+				yieldingToYuyuko || stroller.pauseTimer > 0 || stroller.hovering;
+			const effectiveDir: 1 | -1 =
+				yieldingToYuyuko && stroller.pauseTimer <= 0 && !stroller.hovering
+					? (-stroller.lane.partDirection as 1 | -1)
+					: stroller.gait.direction;
 
 			const gaitState = advanceStrollerGait(
 				stroller.gait,
 				stroller.lane,
 				dt,
-				partFactor >= 0.72 || stroller.pauseTimer > 0,
+				frozen,
+				{
+					speedScale: approachSpeedScale,
+					targetFacing: effectiveDir,
+				},
+			);
+
+			if (stroller.reactElapsed < stroller.reactDuration) {
+				stroller.reactElapsed = Math.min(
+					stroller.reactDuration,
+					stroller.reactElapsed + dt,
+				);
+			}
+			const reactP = stroller.reactElapsed / stroller.reactDuration;
+			const reaction = computeStrollerClickReaction(
+				stroller.lane.id,
+				reactP,
+				stroller.lastDir,
+			);
+			stroller.reactOffsetX = damp(
+				stroller.reactOffsetX,
+				reaction.offsetX,
+				20,
+				dt,
+			);
+			stroller.reactOffsetY = damp(
+				stroller.reactOffsetY,
+				reaction.offsetY,
+				20,
+				dt,
+			);
+			stroller.reactTiltDeg = damp(
+				stroller.reactTiltDeg,
+				reaction.tiltDeg,
+				18,
+				dt,
+			);
+			stroller.reactScaleX = damp(
+				stroller.reactScaleX,
+				reaction.scaleXMul,
+				20,
+				dt,
+			);
+			stroller.reactScaleY = damp(
+				stroller.reactScaleY,
+				reaction.scaleYMul,
+				20,
+				dt,
 			);
 
 			// 按角色所在内外圈施加强弱有别的退避幅度，并钳制在画面安全边界内
 			const partOffsetX =
 				stroller.lane.partDirection * partFactor * stroller.lane.partSpan;
-			const recoilPx =
-				-stroller.lastDir * Math.sin(stroller.recoilBoost * Math.PI) * 14;
 			const displayX = Math.min(93.5, Math.max(5.5, gaitState.x + partOffsetX));
 			const displayBottom =
 				stroller.lane.baseBottomPercent +
 				gaitState.bottomOffsetPercent * (1 - partFactor * 0.35);
 
-			// 当幽幽子走近至迎宾位（partFactor >= 0.62）且非点击对话态时，两侧角色自然转向中央迎接
-			const effectiveDir: 1 | -1 =
-				partFactor >= 0.62 && stroller.pauseTimer <= 0
-					? (-stroller.lane.partDirection as 1 | -1)
-					: gaitState.direction;
-
-			const boostHop = Math.sin(stroller.hopBoost * Math.PI) * 24;
-			const bobY = gaitState.yOffsetPx - boostHop;
-			const flipX = effectiveDir * stroller.lane.naturalFacing;
+			const bobY = gaitState.yOffsetPx + stroller.reactOffsetY;
+			const rawFlipX = gaitState.facingVisual * stroller.lane.naturalFacing;
+			const flipX =
+				Math.abs(rawFlipX) < 0.06 ? (rawFlipX < 0 ? -0.06 : 0.06) : rawFlipX;
 			const perspectiveScale =
 				stroller.lane.depthScale * gaitState.depthScaleMul;
 			const opacity =
@@ -380,11 +459,12 @@ export function mountHomeCourtyard() {
 			stroller.element.style.opacity = opacity.toFixed(3);
 			stroller.element.style.filter =
 				partFactor > 0.18 ? `blur(${(partFactor * 1.9).toFixed(2)}px)` : "none";
-			stroller.sprite.style.transform = `translate3d(${recoilPx.toFixed(1)}px, ${bobY.toFixed(2)}px, 0) scaleX(${(flipX * gaitState.scaleXMul * perspectiveScale).toFixed(3)}) scaleY(${(gaitState.scaleYMul * perspectiveScale).toFixed(3)}) rotate(${gaitState.tiltDeg.toFixed(2)}deg)`;
+			stroller.sprite.style.transform = `translate3d(${stroller.reactOffsetX.toFixed(1)}px, ${bobY.toFixed(2)}px, 0) scaleX(${(flipX * gaitState.scaleXMul * stroller.reactScaleX * perspectiveScale).toFixed(3)}) scaleY(${(gaitState.scaleYMul * stroller.reactScaleY * perspectiveScale).toFixed(3)}) rotate(${(gaitState.tiltDeg + stroller.reactTiltDeg).toFixed(2)}deg)`;
 
+			const reactLiftRatio = Math.max(0, -stroller.reactOffsetY) / 28;
 			const shadowScale = Math.max(
 				0.2,
-				gaitState.shadowScaleMul * (1 - stroller.hopBoost * 0.25),
+				gaitState.shadowScaleMul * (1 - reactLiftRatio * 0.25),
 			);
 			stroller.shadow.style.transform = `translateX(-50%) scaleX(${(shadowScale * perspectiveScale).toFixed(3)})`;
 			stroller.shadow.style.opacity = (
@@ -422,7 +502,7 @@ export function mountHomeCourtyard() {
 			}
 
 			const groundY = canvasH * (1 - displayBottom / 100);
-			const footX = (displayX / 100) * canvasW + recoilPx;
+			const footX = (displayX / 100) * canvasW + stroller.reactOffsetX;
 			const footY = groundY + bobY;
 			const spriteH = strollerSpriteHeight(perspectiveScale);
 			stroller.lastX = footX;
@@ -438,11 +518,12 @@ export function mountHomeCourtyard() {
 				groundY,
 				height: spriteH,
 				direction: effectiveDir,
+				facing: gaitState.facingVisual,
 				actionMode: gaitState.actionMode,
 				alpha: opacity,
 			});
 
-			if (canvasW > 0 && partFactor < 0.72) {
+			if (canvasW > 0 && partFactor < 0.62) {
 				if (gaitState.emitAccent) {
 					vfx.accent(
 						stroller.lane.particle,
@@ -468,11 +549,14 @@ export function mountHomeCourtyard() {
 	const clickCleanups: Array<() => void> = [];
 	for (const stroller of strollers) {
 		const onStrollerClick = () => {
-			stroller.hopBoost = stroller.lane.id === "marisa" ? 0.45 : 1;
-			if (stroller.lane.id === "marisa") {
-				stroller.recoilBoost = 1;
-			}
-			stroller.pauseTimer = 1.65;
+			stroller.reactDuration =
+				stroller.lane.id === "cirno"
+					? 0.72
+					: stroller.lane.id === "youmu"
+						? 0.48
+						: 0.56;
+			stroller.reactElapsed = 0;
+			stroller.pauseTimer = 2.45;
 			stroller.bubbleTimer = 2.7;
 			stroller.element.classList.add("is-chatting");
 			vfx.burst(
@@ -483,10 +567,24 @@ export function mountHomeCourtyard() {
 				stroller.lastGroundY,
 			);
 		};
+		const onHoverEnter = () => {
+			stroller.hovering = true;
+		};
+		const onHoverLeave = () => {
+			stroller.hovering = false;
+		};
 		stroller.element.addEventListener("click", onStrollerClick);
-		clickCleanups.push(() =>
-			stroller.element.removeEventListener("click", onStrollerClick),
-		);
+		stroller.element.addEventListener("pointerenter", onHoverEnter);
+		stroller.element.addEventListener("pointerleave", onHoverLeave);
+		stroller.element.addEventListener("focusin", onHoverEnter);
+		stroller.element.addEventListener("focusout", onHoverLeave);
+		clickCleanups.push(() => {
+			stroller.element.removeEventListener("click", onStrollerClick);
+			stroller.element.removeEventListener("pointerenter", onHoverEnter);
+			stroller.element.removeEventListener("pointerleave", onHoverLeave);
+			stroller.element.removeEventListener("focusin", onHoverEnter);
+			stroller.element.removeEventListener("focusout", onHoverLeave);
+		});
 	}
 
 	// 鼠标拂过幽幽子身边时轻轻闭眼微笑收扇（不拦截底层点击掉落）
@@ -517,7 +615,7 @@ export function mountHomeCourtyard() {
 		lastTime = now;
 		const elapsed = now / 1000;
 		const walkState = computeYuyukoWalkState(currentProgress, greetingText);
-		renderStrollers(dt);
+		renderStrollers(dt, walkState);
 		if (frontCtx) {
 			const rigH = Math.min(window.innerHeight * 0.64, 540);
 			const isWalking =
@@ -540,7 +638,7 @@ export function mountHomeCourtyard() {
 				actors: actorFrames,
 			});
 		}
-		applyWalkProgress(currentProgress, elapsed);
+		applyWalkProgress(currentProgress, elapsed, dt, walkState);
 		rafId = window.requestAnimationFrame(tick);
 	};
 

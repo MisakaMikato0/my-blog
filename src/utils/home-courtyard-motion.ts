@@ -67,6 +67,10 @@ function smoothstep(t: number) {
 	return x * x * (3 - 2 * x);
 }
 
+function damp(current: number, target: number, rate: number, dt: number) {
+	return current + (target - current) * (1 - Math.exp(-rate * dt));
+}
+
 export function computeYuyukoWalkState(
 	rawProgress: number,
 	greetingText: string = COURTYARD_GREETING_TEXT,
@@ -385,6 +389,8 @@ export const COURTYARD_STROLLERS: readonly CourtyardStrollerLane[] = [
 export type StrollerGaitState = {
 	x: number;
 	direction: 1 | -1;
+	/** 平滑翻转后的视觉朝向（-1..1），避免转身瞬间 1 帧硬镜像 */
+	facingVisual: number;
 	phase: number;
 	actionTimer: number;
 	actionMode: "move" | "pause" | "gap-out" | "gap-in";
@@ -408,6 +414,105 @@ export type StrollerGaitState = {
 	subStepFlag: boolean;
 };
 
+export type AdvanceStrollerOptions = {
+	/** 外部减速系数（0..1），如幽幽子走近时在停下转向之前先自然收步 */
+	speedScale?: number;
+	/** 外部强制朝向（如迎宾转向中央），默认跟随 gaitState.direction */
+	targetFacing?: 1 | -1;
+};
+
+export type StrollerClickReaction = {
+	offsetX: number;
+	offsetY: number;
+	tiltDeg: number;
+	scaleXMul: number;
+	scaleYMul: number;
+};
+
+export function computeStrollerClickReaction(
+	id: string,
+	rawProgress: number,
+	dir: 1 | -1,
+): StrollerClickReaction {
+	const p = clamp01(rawProgress);
+	const env = Math.sin(p * Math.PI);
+	switch (id) {
+		case "youmu":
+			// 利落踏步收刀行礼
+			return {
+				offsetX: dir * env * 12,
+				offsetY: env * 3,
+				tiltDeg: dir * env * 6.5,
+				scaleXMul: 1 + env * 0.04,
+				scaleYMul: 1 - env * 0.04,
+			};
+		case "yukari":
+			// 优雅执扇轻浮致意
+			return {
+				offsetX: 0,
+				offsetY: -env * 13,
+				tiltDeg: Math.sin(p * Math.PI * 2) * 3.2,
+				scaleXMul: 1,
+				scaleYMul: 1,
+			};
+		case "cirno": {
+			// 「咱最强」双连蹦跳炫耀
+			const doubleHop = Math.abs(Math.sin(p * Math.PI * 2)) * (1 - p * 0.22);
+			return {
+				offsetX: 0,
+				offsetY: -doubleHop * 24,
+				tiltDeg: Math.sin(p * Math.PI * 2) * 8.5,
+				scaleXMul: 1 - doubleHop * 0.05,
+				scaleYMul: 1 + doubleHop * 0.06,
+			};
+		}
+		case "marisa":
+			// 扫帚魔炮后坐力微退 + 上扬
+			return {
+				offsetX: -dir * env * 15,
+				offsetY: -env * 12,
+				tiltDeg: -dir * env * 9.5,
+				scaleXMul: 1,
+				scaleYMul: 1,
+			};
+		case "reimu":
+			// 懒洋洋小幅上浮
+			return {
+				offsetX: 0,
+				offsetY: -env * 9,
+				tiltDeg: -dir * env * 2.5,
+				scaleXMul: 1,
+				scaleYMul: 1,
+			};
+		case "alice":
+			// 提裙屈膝礼微倾
+			return {
+				offsetX: 0,
+				offsetY: env * 4.5,
+				tiltDeg: dir * env * 4.5,
+				scaleXMul: 1 + env * 0.045,
+				scaleYMul: 1 - env * 0.05,
+			};
+		case "remilia":
+			// 贵族振翅高傲轻跃
+			return {
+				offsetX: 0,
+				offsetY: -env * 21,
+				tiltDeg: -dir * env * 5,
+				scaleXMul: 1 + env * 0.045,
+				scaleYMul: 1 + env * 0.03,
+			};
+		default:
+			return {
+				offsetX: 0,
+				offsetY: -env * 16,
+				tiltDeg: 0,
+				scaleXMul: 1,
+				scaleYMul: 1,
+			};
+	}
+}
+
 export function createInitialStrollerGaitState(
 	lane: CourtyardStrollerLane,
 ): StrollerGaitState {
@@ -417,6 +522,7 @@ export function createInitialStrollerGaitState(
 	return {
 		x: lane.initialX,
 		direction: lane.direction,
+		facingVisual: lane.direction,
 		phase: lane.phaseOffset,
 		actionTimer:
 			lane.gait === "gap-teleport" ? 2.5 : 1.8 + (lane.phaseOffset % 1.4),
@@ -491,41 +597,69 @@ export function advanceStrollerGait(
 	lane: CourtyardStrollerLane,
 	rawDt: number,
 	frozen: boolean,
+	options: AdvanceStrollerOptions = {},
 ): StrollerGaitState {
 	const dt = Math.max(0, Math.min(0.06, Number.isFinite(rawDt) ? rawDt : 0));
+	const speedScale = clamp01(options.speedScale ?? 1);
 	state.emitParticle = false;
 	state.emitAccent = false;
 	state.particleCooldown -= dt;
 
 	if (frozen) {
 		state.phase += dt * 1.8;
-		state.gapPortalScale = Math.max(0, state.gapPortalScale - dt * 3.2);
-		state.opacityMul = Math.min(1, state.opacityMul + dt * 4);
-		// 迎宾驻足时保持轻柔的悬浮/呼吸姿态，而不是僵死在半空倾斜角
+		// 若在隙间迁跃中途被点击/悬停/迎宾打断，安全复原为常态，避免解冻后闪回半透明传送门
+		if (state.actionMode === "gap-out" || state.actionMode === "gap-in") {
+			if (state.actionMode === "gap-in") {
+				state.gapOriginX = state.gapTargetX;
+			}
+			state.actionMode = "move";
+			state.actionTimer = 2.4;
+		}
+		state.gapPortalScale = damp(state.gapPortalScale, 0, 8, dt);
+		if (state.gapPortalScale < 0.01) state.gapPortalScale = 0;
+		state.opacityMul = damp(state.opacityMul, 1, 9, dt);
+		if (state.opacityMul > 0.995) state.opacityMul = 1;
+		// 迎宾/驻足时保持轻柔的悬浮或呼吸姿态，而不是僵死在半空倾斜角
 		const floatIdle =
 			lane.gait === "broom-fly" ||
 			lane.gait === "bat-glide" ||
 			lane.gait === "shrine-float"
 				? -16 + Math.sin(state.phase) * 3.5
 				: Math.sin(state.phase) * -1.5;
-		state.yOffsetPx += (floatIdle - state.yOffsetPx) * Math.min(1, dt * 6);
-		state.tiltDeg *= 0.12 ** dt;
-		state.scaleXMul += (1 - state.scaleXMul) * Math.min(1, dt * 8);
-		state.scaleYMul += (1 - state.scaleYMul) * Math.min(1, dt * 8);
-		state.shadowScaleMul += (0.88 - state.shadowScaleMul) * Math.min(1, dt * 6);
+		state.yOffsetPx = damp(state.yOffsetPx, floatIdle, 7, dt);
+		state.tiltDeg = damp(state.tiltDeg, 0, 8, dt);
+		state.scaleXMul = damp(state.scaleXMul, 1, 10, dt);
+		state.scaleYMul = damp(state.scaleYMul, 1, 10, dt);
+		state.shadowScaleMul = damp(state.shadowScaleMul, 0.88, 7, dt);
+		const idleFacing = options.targetFacing ?? state.direction;
+		state.facingVisual = damp(state.facingVisual, idleFacing, 16, dt);
 		return state;
 	}
 
 	const prevPhase = state.phase;
-	state.phase += dt * lane.hopFreq;
-	state.actionTimer -= dt;
+	const motionFreqScale =
+		lane.gait === "shrine-float" ? speedScale : 0.35 + 0.65 * speedScale;
+	state.phase += dt * lane.hopFreq * motionFreqScale;
+	// 即将停步迎宾减速时暂停倒计时，避免刚停下来就立刻触发跃迁/停顿状态跳变
+	if (speedScale > 0.25) {
+		state.actionTimer -= dt;
+	}
 
 	const emitEvery = (interval: number) => {
-		if (state.particleCooldown <= 0) {
+		if (speedScale > 0.2 && state.particleCooldown <= 0) {
 			state.emitParticle = true;
 			state.particleCooldown = interval;
 		}
 	};
+
+	let targetY = state.yOffsetPx;
+	let targetTilt = state.tiltDeg;
+	let targetScaleX = 1;
+	let targetScaleY = 1;
+	let targetShadow = state.shadowScaleMul;
+	let poseRate = 16;
+	let tiltRate = 11;
+	let scaleRate = 14;
 
 	switch (lane.gait) {
 		case "patrol": {
@@ -533,7 +667,7 @@ export function advanceStrollerGait(
 			if (state.actionMode === "pause") {
 				const atEdge = state.x <= lane.minX + 0.6 || state.x >= lane.maxX - 0.6;
 				// 中途驻足时：0.88s 回头警觉一瞥，0.32s 转回原巡逻方向继续前进
-				if (!atEdge) {
+				if (!atEdge && speedScale > 0.25) {
 					if (
 						!state.subStepFlag &&
 						state.actionTimer < 0.88 &&
@@ -560,18 +694,20 @@ export function advanceStrollerGait(
 					}
 					state.emitAccent = true; // 起步拔刀剑气弧
 				}
-				state.yOffsetPx = Math.sin(state.phase * 0.35) * -1.6;
-				state.tiltDeg = Math.sin(state.phase * 0.4) * 1.1;
-				state.scaleXMul += (1 - state.scaleXMul) * Math.min(1, dt * 10);
-				state.scaleYMul = 1 + Math.sin(state.phase * 0.35) * 0.018;
-				state.shadowScaleMul = 1;
+				targetY = Math.sin(state.phase * 0.35) * -1.6;
+				targetTilt = Math.sin(state.phase * 0.4) * 1.1;
+				targetScaleX = 1;
+				targetScaleY = 1 + Math.sin(state.phase * 0.35) * 0.018;
+				targetShadow = 1;
+				poseRate = 12;
+				tiltRate = 10;
 				state.opacityMul = 1;
 			} else {
 				const ease = edgeEaseFactor(state.x, lane.minX, lane.maxX, 0.55);
 				const stepped = stepStrollerPosition(
 					state.x,
 					state.direction,
-					lane.speed * ease,
+					lane.speed * ease * speedScale,
 					dt,
 					lane.minX,
 					lane.maxX,
@@ -586,14 +722,22 @@ export function advanceStrollerGait(
 					state.scaleXMul = 1.06;
 					state.scaleYMul = 0.94;
 					state.emitAccent = true; // 急停收刀剑气弧
+					targetY = Math.sin(state.phase * 0.35) * -1.6;
+					targetTilt = 0;
+					targetShadow = 1;
+					poseRate = 12;
+					tiltRate = 10;
 				} else {
-					const stride = Math.abs(Math.sin(state.phase));
-					state.yOffsetPx = -stride * lane.hopHeight;
-					state.tiltDeg =
-						7.2 * state.direction * ease + Math.sin(state.phase) * 2.2;
-					state.scaleYMul = 1 - Math.max(0, 0.25 - stride) * 0.18;
-					state.scaleXMul = 1 / Math.sqrt(state.scaleYMul);
-					state.shadowScaleMul = 1 - stride * 0.22;
+					const stride = Math.abs(Math.sin(state.phase)) * speedScale;
+					targetY = -stride * lane.hopHeight;
+					targetTilt =
+						7.2 * state.direction * ease * speedScale +
+						Math.sin(state.phase) * 2.2 * speedScale;
+					targetScaleY = 1 - Math.max(0, 0.25 - stride) * 0.18 * speedScale;
+					targetScaleX = 1 / Math.sqrt(targetScaleY);
+					targetShadow = 1 - stride * 0.22;
+					poseRate = 22;
+					tiltRate = 10;
 					emitEvery(0.18);
 				}
 				state.opacityMul = 1;
@@ -608,15 +752,18 @@ export function advanceStrollerGait(
 				const t = clamp01(1 - state.actionTimer / 0.55);
 				state.gapPortalScale = Math.min(1, t * 1.45);
 				state.opacityMul = Math.max(0, 1 - t * 1.15);
-				state.scaleXMul = 1 - t * 0.55;
-				state.scaleYMul = 1 + t * 0.14;
-				state.yOffsetPx = -10 - Math.sin(state.phase) * 3;
-				state.tiltDeg = Math.sin(t * Math.PI) * 7;
-				state.shadowScaleMul = 0.55 * (1 - t * 0.6);
+				targetScaleX = 1 - t * 0.55;
+				targetScaleY = 1 + t * 0.14;
+				targetY = -10 - Math.sin(state.phase) * 3;
+				targetTilt = Math.sin(t * Math.PI) * 7;
+				targetShadow = 0.55 * (1 - t * 0.6);
+				scaleRate = 22;
+				poseRate = 16;
 				emitEvery(0.08);
 				if (state.actionTimer <= 0) {
 					state.x = state.gapTargetX;
 					state.direction = state.x > (lane.minX + lane.maxX) * 0.5 ? -1 : 1;
+					state.facingVisual = state.direction;
 					state.actionMode = "gap-in";
 					state.actionTimer = 0.55;
 					state.emitAccent = true;
@@ -625,11 +772,13 @@ export function advanceStrollerGait(
 				const t = clamp01(1 - state.actionTimer / 0.55);
 				state.gapPortalScale = Math.max(0, 1 - Math.max(0, t - 0.35) / 0.65);
 				state.opacityMul = smoothstep(t);
-				state.scaleXMul = 0.45 + smoothstep(t) * 0.55;
-				state.scaleYMul = 1.14 - smoothstep(t) * 0.14;
-				state.yOffsetPx = -10 - Math.sin(state.phase) * 3;
-				state.tiltDeg = (1 - t) * -5;
-				state.shadowScaleMul = 0.25 + smoothstep(t) * 0.55;
+				targetScaleX = 0.45 + smoothstep(t) * 0.55;
+				targetScaleY = 1.14 - smoothstep(t) * 0.14;
+				targetY = -10 - Math.sin(state.phase) * 3;
+				targetTilt = (1 - t) * -5;
+				targetShadow = 0.25 + smoothstep(t) * 0.55;
+				scaleRate = 22;
+				poseRate = 16;
 				emitEvery(0.08);
 				if (state.actionTimer <= 0) {
 					state.actionMode = "move";
@@ -641,22 +790,24 @@ export function advanceStrollerGait(
 				const stepped = stepStrollerPosition(
 					state.x,
 					state.direction,
-					lane.speed * ease,
+					lane.speed * ease * speedScale,
 					dt,
 					lane.minX,
 					lane.maxX,
 				);
 				state.x = stepped.x;
 				state.direction = stepped.direction;
-				state.gapPortalScale = 0;
-				state.opacityMul = 1;
-				state.yOffsetPx = -(9 + Math.sin(state.phase) * 5.2);
-				state.tiltDeg = Math.sin(state.phase * 0.7) * 2.0;
-				state.scaleXMul = 1;
-				state.scaleYMul = 1;
-				state.shadowScaleMul = 0.76 - Math.sin(state.phase) * 0.08;
+				state.gapPortalScale = damp(state.gapPortalScale, 0, 10, dt);
+				if (state.gapPortalScale < 0.01) state.gapPortalScale = 0;
+				state.opacityMul = damp(state.opacityMul, 1, 10, dt);
+				targetY = -(9 + Math.sin(state.phase) * 5.2);
+				targetTilt = Math.sin(state.phase * 0.7) * 2.0;
+				targetScaleX = 1;
+				targetScaleY = 1;
+				targetShadow = 0.76 - Math.sin(state.phase) * 0.08;
+				poseRate = 12;
 				emitEvery(0.48);
-				if (state.actionTimer <= 0) {
+				if (state.actionTimer <= 0 && speedScale > 0.5) {
 					const span = lane.maxX - lane.minX;
 					state.gapOriginX = state.x;
 					state.gapTargetX =
@@ -676,11 +827,13 @@ export function advanceStrollerGait(
 			// Cirno: 「小跳-小跳-大欢跃」三拍妖精蹦跳 + 悬空叉腰得意晃脑 + 落地凝霜触发
 			if (state.actionMode === "pause") {
 				const wobble = Math.sin(state.phase * 1.85);
-				state.yOffsetPx = -(21 + Math.sin(state.phase * 0.9) * 4.5);
-				state.tiltDeg = wobble * 8.5;
-				state.scaleXMul = 1 + Math.abs(wobble) * 0.045;
-				state.scaleYMul = 1 - Math.abs(wobble) * 0.035;
-				state.shadowScaleMul = 0.56;
+				targetY = -(21 + Math.sin(state.phase * 0.9) * 4.5);
+				targetTilt = wobble * 8.5;
+				targetScaleX = 1 + Math.abs(wobble) * 0.045;
+				targetScaleY = 1 - Math.abs(wobble) * 0.035;
+				targetShadow = 0.56;
+				poseRate = 9;
+				tiltRate = 10;
 				state.opacityMul = 1;
 				emitEvery(0.13);
 				if (state.actionTimer <= 0) {
@@ -692,27 +845,29 @@ export function advanceStrollerGait(
 				const stepped = stepStrollerPosition(
 					state.x,
 					state.direction,
-					lane.speed * ease,
+					lane.speed * ease * speedScale,
 					dt,
 					lane.minX,
 					lane.maxX,
 				);
 				state.x = stepped.x;
 				state.direction = stepped.direction;
-				// 三拍子：第 3 拍跳得更高（1, 1, 1.38）
+				// 三拍子：第 3 拍跳得更高（0.88, 0.88, 1.32）
 				const hopIdx = Math.floor(state.phase / Math.PI);
 				const prevHopIdx = Math.floor(prevPhase / Math.PI);
-				if (hopIdx !== prevHopIdx) {
+				if (hopIdx !== prevHopIdx && speedScale > 0.2) {
 					state.emitAccent = true; // 精确在脚尖落地瞬间凝结冰霜环！
 				}
 				const amp = hopIdx % 3 === 2 ? 1.32 : 0.88;
 				const hop = Math.abs(Math.sin(state.phase));
-				const boost = hop ** 0.75 * amp;
-				state.yOffsetPx = -(boost * lane.hopHeight);
-				state.tiltDeg = Math.sin(state.phase) * 6.8;
-				state.scaleYMul = 1 + (Math.min(1.2, boost) - 0.5) * 0.13;
-				state.scaleXMul = 1 / Math.sqrt(state.scaleYMul);
-				state.shadowScaleMul = Math.max(0.45, 0.95 - boost * 0.34);
+				const boost = hop ** 0.75 * amp * speedScale;
+				targetY = -(boost * lane.hopHeight);
+				targetTilt = Math.sin(state.phase) * 6.8 * speedScale;
+				targetScaleY = 1 + (Math.min(1.2, boost) - 0.5) * 0.13 * speedScale;
+				targetScaleX = 1 / Math.sqrt(targetScaleY);
+				targetShadow = Math.max(0.45, 0.95 - boost * 0.34);
+				poseRate = 18;
+				tiltRate = 12;
 				state.opacityMul = 1;
 				emitEvery(0.16);
 				if (state.actionTimer <= 0) {
@@ -727,10 +882,9 @@ export function advanceStrollerGait(
 		case "broom-fly": {
 			// Marisa: 回廊檐下抛物俯冲弧线巡航（中段低掠加速，两端拉升压弯转向）
 			const span = Math.max(1, lane.maxX - lane.minX);
-			const norm = clamp01((state.x - lane.minX) / span); // 0..1
-			// 中段 (norm=0.5) 速度最快，两端拉升减速转弯
-			const arch = Math.sin(norm * Math.PI); // 0 at ends, 1 at center
-			const speedMul = 0.48 + 0.72 * arch;
+			const norm = clamp01((state.x - lane.minX) / span);
+			const arch = Math.sin(norm * Math.PI);
+			const speedMul = (0.48 + 0.72 * arch) * speedScale;
 			const stepped = stepStrollerPosition(
 				state.x,
 				state.direction,
@@ -743,16 +897,16 @@ export function advanceStrollerGait(
 			state.x = stepped.x;
 			state.direction = stepped.direction;
 			if (turning) state.emitAccent = true;
-			// 两端拉升至 36px，中段俯冲至 16px，叠加柔和呼吸波
 			const swoopAltitude =
 				16 + (1 - arch) * 20 + Math.sin(state.phase * 1.1) * 4.5;
-			state.yOffsetPx = -swoopAltitude;
-			// 俯冲前倾角随速度变化，转弯时收平
-			const bank = (0.35 + 0.65 * arch) * 10.5 * state.direction;
-			state.tiltDeg = bank + Math.cos(state.phase * 1.1) * 3.8;
-			state.scaleXMul = turning ? 0.92 : 1.02;
-			state.scaleYMul = turning ? 1.05 : 0.98;
-			state.shadowScaleMul = Math.max(0.35, 0.74 - swoopAltitude / 100);
+			targetY = -swoopAltitude;
+			const bank = (0.35 + 0.65 * arch) * 10.5 * state.direction * speedScale;
+			targetTilt = bank + Math.cos(state.phase * 1.1) * 3.8;
+			targetScaleX = turning ? 0.92 : 1.02;
+			targetScaleY = turning ? 1.05 : 0.98;
+			targetShadow = Math.max(0.35, 0.74 - swoopAltitude / 100);
+			poseRate = 14;
+			tiltRate = 8;
 			state.opacityMul = 1;
 			emitEvery(0.075);
 			updatePerspectiveDepth(state, lane, (1 - arch) * 1.4);
@@ -768,20 +922,21 @@ export function advanceStrollerGait(
 			const curSin = Math.sin(state.phase * omega);
 			const velCos = Math.cos(state.phase * omega);
 			state.x = midX + curSin * halfSpan;
-			if (Math.abs(velCos) > 0.08) {
+			if (Math.abs(velCos) > 0.08 && speedScale > 0.05) {
 				state.direction = velCos >= 0 ? 1 : -1;
 			}
-			if (Math.sign(prevSin) !== Math.sign(curSin)) {
+			if (Math.sign(prevSin) !== Math.sign(curSin) && speedScale > 0.1) {
 				state.emitAccent = true;
 			}
-			// ∞ 字二倍频纵向漂浮（x 过中心时上下交错）
 			const figure8Y = Math.sin(state.phase * omega * 2) * 9.5;
 			const altitude = 19 + figure8Y;
-			state.yOffsetPx = -altitude;
-			state.tiltDeg = velCos * 3.2 + Math.cos(state.phase * omega * 2) * 2.4;
-			state.scaleXMul = 1;
-			state.scaleYMul = 1;
-			state.shadowScaleMul = 0.7 - figure8Y * 0.012;
+			targetY = -altitude;
+			targetTilt = velCos * 3.2 + Math.cos(state.phase * omega * 2) * 2.4;
+			targetScaleX = 1;
+			targetScaleY = 1;
+			targetShadow = 0.7 - figure8Y * 0.012;
+			poseRate = 12;
+			tiltRate = 9;
 			state.opacityMul = 1;
 			emitEvery(0.26);
 			updatePerspectiveDepth(state, lane, Math.cos(state.phase * omega) * 1.2);
@@ -789,15 +944,15 @@ export function advanceStrollerGait(
 		}
 
 		case "waltz-read": {
-			// Alice: 优雅 3/4 拍华尔兹漫步 + 驻足微倾翻阅魔导书（展开七色魔导阵）
+			// Alice: 平滑连续 3/4 拍华尔兹漫步 + 驻足微倾翻阅魔导书（展开七色魔导阵）
 			if (state.actionMode === "pause") {
-				state.yOffsetPx = -Math.abs(Math.sin(state.phase * 0.35)) * 2.2;
-				// 读书时微微低头前倾
-				state.tiltDeg =
-					state.direction * 2.2 + Math.sin(state.phase * 0.45) * 1.1;
-				state.scaleXMul = 1;
-				state.scaleYMul = 1 + Math.sin(state.phase * 0.5) * 0.014;
-				state.shadowScaleMul = 0.98;
+				targetY = -Math.abs(Math.sin(state.phase * 0.35)) * 2.2;
+				targetTilt = state.direction * 2.2 + Math.sin(state.phase * 0.45) * 1.1;
+				targetScaleX = 1;
+				targetScaleY = 1 + Math.sin(state.phase * 0.5) * 0.014;
+				targetShadow = 0.98;
+				poseRate = 10;
+				tiltRate = 8;
 				state.opacityMul = 1;
 				emitEvery(0.2);
 				if (state.actionTimer <= 0) {
@@ -806,26 +961,28 @@ export function advanceStrollerGait(
 				}
 			} else {
 				const ease = edgeEaseFactor(state.x, lane.minX, lane.maxX, 0.48);
-				// 三拍华尔兹律动：第 1 拍迈步起伏较大，2、3 拍轻盈滑步
-				const beat = (state.phase / Math.PI) % 3;
-				const waltzVel = beat < 1 ? 1.18 : 0.86;
+				// 连续周期 3/4 拍重音包络（周期 3π，绝无跨拍跳变）
+				const waltzAccent = 0.5 + 0.5 * Math.cos((state.phase * 2) / 3 - 0.9);
+				const waltzVel = 0.8 + 0.38 * waltzAccent;
 				const stepped = stepStrollerPosition(
 					state.x,
 					state.direction,
-					lane.speed * ease * waltzVel,
+					lane.speed * ease * waltzVel * speedScale,
 					dt,
 					lane.minX,
 					lane.maxX,
 				);
 				state.x = stepped.x;
 				state.direction = stepped.direction;
-				const stepAmp = beat < 1 ? 1.15 : 0.65;
-				const step = Math.abs(Math.sin(state.phase)) * stepAmp;
-				state.yOffsetPx = -step * lane.hopHeight;
-				state.tiltDeg = Math.sin(state.phase * 0.5) * 2.6;
-				state.scaleXMul = 1;
-				state.scaleYMul = 1;
-				state.shadowScaleMul = 0.96 - step * 0.07;
+				const stepAmp = 0.66 + 0.46 * waltzAccent;
+				const step = Math.abs(Math.sin(state.phase)) * stepAmp * speedScale;
+				targetY = -step * lane.hopHeight;
+				targetTilt = Math.sin(state.phase * 0.5) * 2.6 * speedScale;
+				targetScaleX = 1;
+				targetScaleY = 1;
+				targetShadow = 0.96 - step * 0.07;
+				poseRate = 16;
+				tiltRate = 10;
 				state.opacityMul = 1;
 				emitEvery(0.24);
 				if (state.actionTimer <= 0) {
@@ -842,12 +999,11 @@ export function advanceStrollerGait(
 			// Remilia: 右上夜空贵族俯冲与振翅攀升滑翔 + 高点短暂悬停俯瞰庭院
 			const ease = edgeEaseFactor(state.x, lane.minX, lane.maxX, 0.45);
 			const wave = Math.sin(state.phase);
-			// 俯冲（wave < 0）更快，攀升到高点（wave > 0.7）优雅悬停慢滑
 			const soarFactor = wave > 0.72 ? 0.42 : 0.78 + 0.52 * Math.max(0, -wave);
 			const stepped = stepStrollerPosition(
 				state.x,
 				state.direction,
-				lane.speed * ease * soarFactor,
+				lane.speed * ease * soarFactor * speedScale,
 				dt,
 				lane.minX,
 				lane.maxX,
@@ -857,18 +1013,28 @@ export function advanceStrollerGait(
 			state.direction = stepped.direction;
 			if (turning) state.emitAccent = true;
 			const altitude = 16 + ((wave + 1) * 0.5) ** 1.35 * 24;
-			state.yOffsetPx = -altitude;
-			state.tiltDeg =
-				6.2 * state.direction * ease + Math.cos(state.phase) * 5.8;
-			state.scaleXMul = 1 + Math.max(0, wave) * 0.04;
-			state.scaleYMul = 1 - Math.max(0, wave) * 0.02;
-			state.shadowScaleMul = Math.max(0.36, 0.8 - altitude / 92);
+			targetY = -altitude;
+			targetTilt =
+				6.2 * state.direction * ease * speedScale + Math.cos(state.phase) * 5.8;
+			targetScaleX = 1 + Math.max(0, wave) * 0.04;
+			targetScaleY = 1 - Math.max(0, wave) * 0.02;
+			targetShadow = Math.max(0.36, 0.8 - altitude / 92);
+			poseRate = 13;
+			tiltRate = 8;
 			state.opacityMul = 1;
 			emitEvery(0.14);
 			updatePerspectiveDepth(state, lane, Math.sin(state.phase * 0.5) * 1.1);
 			break;
 		}
 	}
+
+	state.yOffsetPx = damp(state.yOffsetPx, targetY, poseRate, dt);
+	state.tiltDeg = damp(state.tiltDeg, targetTilt, tiltRate, dt);
+	state.scaleXMul = damp(state.scaleXMul, targetScaleX, scaleRate, dt);
+	state.scaleYMul = damp(state.scaleYMul, targetScaleY, scaleRate, dt);
+	state.shadowScaleMul = damp(state.shadowScaleMul, targetShadow, poseRate, dt);
+	const desiredFacing = options.targetFacing ?? state.direction;
+	state.facingVisual = damp(state.facingVisual, desiredFacing, 16, dt);
 
 	return state;
 }

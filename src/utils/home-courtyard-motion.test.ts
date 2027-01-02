@@ -3,6 +3,7 @@ import {
 	advanceStrollerGait,
 	COURTYARD_GREETING_TEXT,
 	COURTYARD_STROLLERS,
+	computeStrollerClickReaction,
 	computeYuyukoWalkState,
 	createInitialStrollerGaitState,
 	stepStrollerPosition,
@@ -171,5 +172,101 @@ describe("home courtyard motion", () => {
 			expect(rState.x).toBeGreaterThanOrEqual(reimu.minX - 0.01);
 			expect(rState.x).toBeLessThanOrEqual(reimu.maxX + 0.01);
 		}
+	});
+
+	it("smoothly damps turns, Cirno mode switches, and Alice waltz beats without single-frame snaps", () => {
+		const cirno = COURTYARD_STROLLERS.find((s) => s.id === "cirno");
+		const alice = COURTYARD_STROLLERS.find((s) => s.id === "alice");
+		const marisa = COURTYARD_STROLLERS.find((s) => s.id === "marisa");
+		expect(cirno && alice && marisa).toBeDefined();
+		if (!cirno || !alice || !marisa) return;
+
+		// Cirno entering pause from ground hop must ease vertically instead of teleporting ~20px in 1 frame
+		const cState = createInitialStrollerGaitState(cirno);
+		cState.actionMode = "move";
+		cState.actionTimer = 0.01;
+		cState.yOffsetPx = -2;
+		advanceStrollerGait(cState, cirno, 0.016, false);
+		expect(cState.actionMode).toBe("pause");
+		expect(cState.yOffsetPx).toBeGreaterThan(-10);
+
+		// Marisa reversing direction must damp facingVisual and tiltDeg instead of flipping +1 -> -1 in 1 frame
+		const mState = createInitialStrollerGaitState(marisa);
+		mState.x = marisa.maxX - 0.02;
+		mState.direction = 1;
+		mState.facingVisual = 1;
+		mState.tiltDeg = 4;
+		advanceStrollerGait(mState, marisa, 0.016, false);
+		expect(mState.direction).toBe(-1);
+		expect(mState.facingVisual).toBeGreaterThan(0);
+		expect(mState.tiltDeg).toBeGreaterThan(0);
+
+		// Alice waltz beat crossing beat 1 -> 2 must remain continuous
+		const aState = createInitialStrollerGaitState(alice);
+		aState.actionMode = "move";
+		aState.actionTimer = 5;
+		aState.phase = Math.PI * 0.99;
+		advanceStrollerGait(aState, alice, 0.002, false);
+		const beforeBeatCross = aState.yOffsetPx;
+		advanceStrollerGait(aState, alice, 0.004, false);
+		expect(Math.abs(aState.yOffsetPx - beforeBeatCross)).toBeLessThan(2);
+	});
+
+	it("recovers Yukari cleanly when frozen mid-gap and supports smooth pre-stop deceleration", () => {
+		const yukari = COURTYARD_STROLLERS.find((s) => s.id === "yukari");
+		const youmu = COURTYARD_STROLLERS.find((s) => s.id === "youmu");
+		expect(yukari && youmu).toBeDefined();
+		if (!yukari || !youmu) return;
+
+		const ykState = createInitialStrollerGaitState(yukari);
+		ykState.actionMode = "gap-out";
+		ykState.actionTimer = 0.2;
+		ykState.gapPortalScale = 0.9;
+		ykState.opacityMul = 0.25;
+		for (let i = 0; i < 40; i++) {
+			advanceStrollerGait(ykState, yukari, 0.04, true);
+		}
+		expect(ykState.actionMode).toBe("move");
+		expect(ykState.gapPortalScale).toBeCloseTo(0, 2);
+		expect(ykState.opacityMul).toBeCloseTo(1, 2);
+
+		// speedScale = 0 holds horizontal position even when not frozen (pre-greeting deceleration)
+		const ymState = createInitialStrollerGaitState(youmu);
+		const startX = ymState.x;
+		advanceStrollerGait(ymState, youmu, 0.05, false, {
+			speedScale: 0,
+			targetFacing: -1,
+		});
+		expect(ymState.x).toBe(startX);
+		expect(ymState.facingVisual).toBeLessThan(1);
+		expect(ymState.facingVisual).toBeGreaterThan(-1);
+
+		// Interrupted gap-in keeps closing portal anchored at gapTargetX
+		const ykIn = createInitialStrollerGaitState(yukari);
+		ykIn.actionMode = "gap-in";
+		ykIn.gapOriginX = yukari.minX;
+		ykIn.gapTargetX = yukari.maxX - 1;
+		advanceStrollerGait(ykIn, yukari, 0.04, true);
+		expect(ykIn.actionMode).toBe("move");
+		expect(ykIn.gapOriginX).toBe(yukari.maxX - 1);
+
+		// Every stroller click reaction starts & ends neutrally with distinct mid-pose
+		for (const lane of COURTYARD_STROLLERS) {
+			const start = computeStrollerClickReaction(lane.id, 0, lane.direction);
+			const end = computeStrollerClickReaction(lane.id, 1, lane.direction);
+			expect(start.offsetY).toBeCloseTo(0, 5);
+			expect(end.offsetY).toBeCloseTo(0, 5);
+			expect(end.scaleXMul).toBeCloseTo(1, 5);
+			expect(end.scaleYMul).toBeCloseTo(1, 5);
+		}
+		expect(computeStrollerClickReaction("marisa", 0.5, 1).offsetX).toBeLessThan(
+			0,
+		);
+		expect(
+			computeStrollerClickReaction("youmu", 0.5, 1).offsetX,
+		).toBeGreaterThan(0);
+		expect(
+			computeStrollerClickReaction("alice", 0.5, 1).offsetY,
+		).toBeGreaterThan(0);
 	});
 });

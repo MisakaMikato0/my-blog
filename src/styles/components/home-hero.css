@@ -405,7 +405,6 @@ html:has(.home-hero) #top-row {
 	transform: translateX(-50%);
 	transform-origin: center bottom;
 	will-change: transform, opacity;
-	transition: opacity 0.25s ease;
 }
 
 .courtyard-stroller:focus-visible {
